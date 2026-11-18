@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 # Estado local de plugins/sesión (no versionar)
 .anchor/
 .claude/odoo-timesheet/
+.claude/chat-exports/
