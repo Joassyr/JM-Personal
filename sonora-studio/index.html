@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonora Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ PANTALLA DE INICIO ============ -->
+<div id="splash">
+  <div class="splash-card">
+    <div class="logo-big"><span class="logo-wave"></span>SONORA<em>studio</em></div>
+    <p>Estación de trabajo para crear, editar, mezclar y masterizar bandas sonoras.</p>
+    <ul class="splash-features">
+      <li><b>Arreglo</b> multipista estilo línea de tiempo</li>
+      <li><b>Sesión</b> con clips en vivo y escenas</li>
+      <li><b>Editor</b> de diseño sonoro por muestras</li>
+      <li><b>Mezclador</b> con inserts por canal</li>
+      <li><b>Máster</b> con EQ, compresión, imagen y limitador</li>
+    </ul>
+    <button id="btn-start" class="btn primary big">Entrar al estudio</button>
+    <div id="splash-progress"><div class="bar"><i></i></div><span>Generando biblioteca de sonidos…</span></div>
+  </div>
+</div>
+
+<!-- ============ BARRA SUPERIOR ============ -->
+<header class="topbar">
+  <div class="logo"><span class="logo-wave"></span>SONORA<em>studio</em></div>
+
+  <div class="transport">
+    <button class="tbtn" id="t-home" title="Al inicio (Inicio)">⏮</button>
+    <button class="tbtn" id="t-stop" title="Detener (doble = volver al inicio)">■</button>
+    <button class="tbtn play" id="t-play" title="Reproducir / Pausa (Espacio)">▶</button>
+    <button class="tbtn rec" id="t-rec" title="Grabar en pista armada (R)">●</button>
+    <button class="tbtn toggle" id="t-loop" title="Bucle (L)">⟲</button>
+    <button class="tbtn toggle" id="t-metro" title="Metrónomo (M)">♩</button>
+  </div>
+
+  <div class="lcd">
+    <div class="lcd-main" id="lcd-bars">1.1.1</div>
+    <div class="lcd-sub" id="lcd-time">00:00.000</div>
+  </div>
+
+  <div class="tempo">
+    <label>BPM <input type="number" id="bpm" min="40" max="240" value="100"></label>
+    <label>Compás <select id="sig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select></label>
+  </div>
+
+  <nav class="views" id="views">
+    <button data-view="arrange" class="active"><span>1</span>Arreglo</button>
+    <button data-view="session"><span>2</span>Sesión</button>
+    <button data-view="mixer"><span>3</span>Mezclador</button>
+    <button data-view="editor"><span>4</span>Editor</button>
+    <button data-view="master"><span>5</span>Máster</button>
+  </nav>
+
+  <div class="top-actions">
+    <button class="btn" id="btn-undo" title="Deshacer (Ctrl+Z)">↶</button>
+    <button class="btn" id="btn-redo" title="Rehacer (Ctrl+Shift+Z)">↷</button>
+    <button class="btn" id="btn-help" title="Atajos (?)">?</button>
+    <button class="btn primary" id="btn-export">⤓ Exportar WAV</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- ============ BIBLIOTECA ============ -->
+  <aside class="browser">
+    <div class="browser-head">
+      <h3>Biblioteca</h3>
+      <input type="search" id="lib-search" placeholder="Buscar sonidos…">
+      <div class="browser-btns">
+        <label class="btn small" title="Importar audio (WAV, MP3, OGG, FLAC…)">＋ Importar<input type="file" id="file-input" accept="audio/*" multiple hidden></label>
+        <button class="btn small" id="btn-regen" title="Regenerar loops al tempo actual">↻ Al tempo</button>
+      </div>
+    </div>
+    <div class="lib-list" id="lib-list"></div>
+    <div class="browser-foot">Arrastra un sonido a una pista o a un slot de sesión · Suelta archivos aquí</div>
+  </aside>
+
+  <section class="workspace">
+    <!-- ============ ARREGLO ============ -->
+    <div id="view-arrange" class="view active">
+      <div class="toolbar">
+        <button class="btn" id="btn-add-track">＋ Pista</button>
+        <span class="sep"></span>
+        <label>Rejilla
+          <select id="snap">
+            <option value="0">Libre</option>
+            <option value="0.25">1/16</option>
+            <option value="0.5">1/8</option>
+            <option value="1" selected>1/4</option>
+            <option value="bar">Compás</option>
+          </select>
+        </label>
+        <label>Zoom <input type="range" id="zoom" min="8" max="200" value="36"></label>
+        <span class="sep"></span>
+        <button class="btn" id="btn-split" title="Dividir en el cursor (S)">✂ Dividir</button>
+        <button class="btn" id="btn-dup" title="Duplicar (Ctrl+D)">⧉ Duplicar</button>
+        <button class="btn" id="btn-del" title="Borrar (Supr)">✕ Borrar</button>
+        <button class="btn" id="btn-edit" title="Abrir en editor (E)">✎ Editar clip</button>
+        <span class="grow"></span>
+        <span class="hint">Alt+arrastrar duplica · Bordes: recortar · Esquinas superiores: fundidos · Arrastra en la regla para el bucle</span>
+      </div>
+      <div class="arr-scroll" id="arr-scroll">
+        <div class="arr-inner" id="arr-inner">
+          <div class="ruler-row"><div class="corner">PISTAS</div><canvas id="ruler" height="28"></canvas></div>
+          <div id="arr-rows"></div>
+          <div class="loop-region" id="loop-region"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SESIÓN ============ -->
+    <div id="view-session" class="view">
+      <div class="toolbar">
+        <button class="btn" id="btn-add-track2">＋ Pista</button>
+        <button class="btn" id="btn-stop-all">■ Detener todos los clips</button>
+        <label>Cuantizar lanzamiento <select id="quant"><option value="1">1 compás</option><option value="0.25">1 tiempo</option><option value="0">Ninguna</option></select></label>
+        <span class="sep"></span>
+        <button class="btn" id="btn-capture" title="Pasa lo que suena en sesión al arreglo, en la posición del cursor">⇩ Capturar escena al arreglo</button>
+        <span class="grow"></span>
+        <span class="hint">Clic en un clip para lanzarlo (cuantizado) · Clic derecho para vaciar · Las escenas lanzan una fila completa</span>
+      </div>
+      <div class="session-scroll"><div id="session-grid" class="session-grid"></div></div>
+    </div>
+
+    <!-- ============ MEZCLADOR ============ -->
+    <div id="view-mixer" class="view">
+      <div class="mixer-scroll"><div id="mixer" class="mixer"></div></div>
+    </div>
+
+    <!-- ============ EDITOR ============ -->
+    <div id="view-editor" class="view">
+      <div class="ed-head">
+        <div>
+          <h2 id="ed-title">Editor de diseño sonoro</h2>
+          <div class="ed-info" id="ed-info">Haz doble clic en un clip del arreglo para editarlo aquí.</div>
+        </div>
+        <div class="ed-transport">
+          <button class="btn" id="ed-play">▶ Escuchar selección</button>
+          <button class="btn" id="ed-stop">■</button>
+          <button class="btn" id="ed-selall">Seleccionar todo</button>
+        </div>
+      </div>
+      <div class="ed-tools" id="ed-tools">
+        <div class="ed-group"><span>Edición</span>
+          <button data-op="crop">Recortar a selección</button>
+          <button data-op="cut">Eliminar selección</button>
+          <button data-op="silence">Silenciar</button>
+          <button data-op="stutter">Stutter ×4</button>
+        </div>
+        <div class="ed-group"><span>Dinámica</span>
+          <button data-op="normalize">Normalizar</button>
+          <button data-op="gainUp">+3 dB</button>
+          <button data-op="gainDown">−3 dB</button>
+          <button data-op="fadeIn">Fade in</button>
+          <button data-op="fadeOut">Fade out</button>
+        </div>
+        <div class="ed-group"><span>Diseño sonoro</span>
+          <button data-op="reverse">Invertir</button>
+          <button data-op="pitchDown12">−12 st</button>
+          <button data-op="pitchDown1">−1 st</button>
+          <button data-op="pitchUp1">+1 st</button>
+          <button data-op="pitchUp12">+12 st</button>
+          <button data-op="lofi">Lo‑Fi</button>
+          <button data-op="reverb">Imprimir reverb</button>
+          <button data-op="reverseReverb">Reverb invertida</button>
+        </div>
+        <div class="ed-group"><span>Corrección</span>
+          <button data-op="dc">Quitar DC</button>
+          <button data-op="denoise">Puerta de ruido</button>
+          <button data-op="mono">A mono</button>
+          <button data-op="phase">Invertir fase</button>
+        </div>
+      </div>
+      <div class="ed-canvas-wrap" id="ed-wrap">
+        <canvas id="ed-canvas"></canvas>
+        <div class="ed-empty" id="ed-empty">Selecciona un clip (doble clic en el arreglo) para empezar el diseño sonoro.</div>
+      </div>
+      <div class="ed-bottom">
+        <canvas id="ed-spectrum"></canvas>
+      </div>
+    </div>
+
+    <!-- ============ MÁSTER ============ -->
+    <div id="view-master" class="view">
+      <div class="master-top">
+        <div class="master-spec"><canvas id="master-spectrum"></canvas><div class="spec-label">Analizador de espectro · Bus máster</div></div>
+        <div class="master-meters">
+          <canvas id="master-meter" width="90" height="240"></canvas>
+          <div class="readouts">
+            <div><span>Pico</span><b id="ro-peak">-∞</b></div>
+            <div><span>RMS</span><b id="ro-rms">-∞</b></div>
+            <div><span>Pico máx.</span><b id="ro-hold">-∞</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="master-presets">
+        <span>Presets de masterización:</span>
+        <button data-preset="flat">Plano</button>
+        <button data-preset="cinema">Cinemático</button>
+        <button data-preset="trailer">Tráiler (fuerte)</button>
+        <button data-preset="stream">Streaming</button>
+        <button data-preset="warm">Cálido / Vintage</button>
+        <button data-preset="ambient">Ambiental amplio</button>
+      </div>
+      <div class="master-chain" id="master-chain"></div>
+      <div class="master-export">
+        <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
+        <button class="btn" id="btn-stems">⤓ Exportar stems por pista</button>
+        <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ PANEL DE DISPOSITIVOS ============ -->
+<footer class="devices" id="devices"></footer>
+
+<div id="toast"></div>
+<div id="help" class="modal hidden">
+  <div class="modal-card">
+    <h2>Atajos de teclado</h2>
+    <div class="keys">
+      <div><kbd>Espacio</kbd> Reproducir / pausa</div>
+      <div><kbd>Inicio</kbd> Volver al inicio</div>
+      <div><kbd>R</kbd> Grabar</div>
+      <div><kbd>L</kbd> Bucle</div>
+      <div><kbd>M</kbd> Metrónomo</div>
+      <div><kbd>S</kbd> Dividir clip en cursor</div>
+      <div><kbd>E</kbd> Editar clip seleccionado</div>
+      <div><kbd>Ctrl+D</kbd> Duplicar clip</div>
+      <div><kbd>Supr</kbd> Borrar clip</div>
+      <div><kbd>Ctrl+Z</kbd> Deshacer</div>
+      <div><kbd>Ctrl+Shift+Z</kbd> Rehacer</div>
+      <div><kbd>1‑5</kbd> Cambiar vista</div>
+      <div><kbd>+ / −</kbd> Zoom</div>
+      <div><kbd>Doble clic</kbd> en perilla: valor por defecto</div>
+      <div><kbd>Shift+arrastrar</kbd> perilla: ajuste fino</div>
+    </div>
+    <button class="btn primary" id="help-close">Cerrar</button>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
