@@ -14,15 +14,18 @@
 <div id="splash">
   <div class="splash-card">
     <div class="logo-big"><span class="logo-wave"></span>SONORA<em>studio</em></div>
-    <p>Estación de trabajo para crear, editar, mezclar y masterizar bandas sonoras.</p>
+    <p>Estudio de sonido para teatro y cine: score, ambientes, foley, walla, voz, diseño sonoro y la función en vivo.</p>
     <ul class="splash-features">
-      <li><b>Arreglo</b> multipista estilo línea de tiempo</li>
-      <li><b>Sesión</b> con clips en vivo y escenas</li>
-      <li><b>Editor</b> de diseño sonoro por muestras</li>
-      <li><b>Mezclador</b> con inserts por canal</li>
-      <li><b>Máster</b> con EQ, compresión, imagen y limitador</li>
+      <li><b>Producción</b>: el plan del guion técnico como tablero de trabajo</li>
+      <li><b>Diseño</b>: generadores de ambientes, foley, walla y efectos</li>
+      <li><b>Función</b>: reproductor de cues con GO para el operador</li>
+      <li><b>Estudio</b>: arreglo, sesión en vivo, mezcla y máster</li>
+      <li><b>Equipo</b>: usuarios, roles y edición en tiempo real</li>
     </ul>
-    <button id="btn-start" class="btn primary big">Entrar al estudio</button>
+    <div id="splash-actions" class="splash-actions">
+      <button id="btn-start" class="btn primary big">Abrir la obra «Se nos ha dado un niño»</button>
+      <button id="btn-demo" class="btn big ghost">Proyecto de demostración</button>
+    </div>
     <div id="splash-progress"><div class="bar"><i></i></div><span>Generando biblioteca de sonidos…</span></div>
   </div>
 </div>
@@ -50,14 +53,8 @@
     <label>Compás <select id="sig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select></label>
   </div>
 
-  <nav class="views" id="views">
-    <button data-view="arrange" class="active"><span>1</span>Arreglo</button>
-    <button data-view="session"><span>2</span>Sesión</button>
-    <button data-view="mixer"><span>3</span>Mezclador</button>
-    <button data-view="editor"><span>4</span>Editor</button>
-    <button data-view="master"><span>5</span>Máster</button>
-  </nav>
 
+  <span class="grow"></span>
   <div class="top-actions">
     <button class="btn" id="btn-undo" title="Deshacer (Ctrl+Z)">↶</button>
     <button class="btn" id="btn-redo" title="Rehacer (Ctrl+Shift+Z)">↷</button>
@@ -65,6 +62,24 @@
     <button class="btn primary" id="btn-export">⤓ Exportar WAV</button>
   </div>
 </header>
+<div class="viewbar">
+  <nav class="views" id="views" aria-label="Vistas">
+    <div class="vgroup"><em>Estudio</em>
+      <button data-view="arrange" class="active"><span>1</span>Arreglo</button>
+      <button data-view="session"><span>2</span>Sesión</button>
+      <button data-view="mixer"><span>3</span>Mezcla</button>
+      <button data-view="editor"><span>4</span>Editor</button>
+      <button data-view="master"><span>5</span>Máster</button>
+    </div>
+    <div class="vgroup obra"><em>Obra</em>
+      <button data-view="production"><span>6</span>Producción</button>
+      <button data-view="design"><span>7</span>Diseño</button>
+      <button data-view="show"><span>8</span>Función</button>
+    </div>
+  </nav>
+
+  <div class="people" id="people"></div>
+</div>
 
 <div class="main">
   <!-- ============ BIBLIOTECA ============ -->
@@ -171,6 +186,15 @@
           <button data-op="reverb">Imprimir reverb</button>
           <button data-op="reverseReverb">Reverb invertida</button>
         </div>
+        <div class="ed-group"><span>Voz y loops</span>
+          <button data-op="vozNarrador">Narrador</button>
+          <button data-op="vozTinieblas">Voz tinieblas</button>
+          <button data-op="vozCelestial">Voz celestial</button>
+          <button data-op="vozFuera">Fuera de escena</button>
+          <button data-op="pitchKeepDown" title="Baja el tono sin cambiar la duración">Tono −3</button>
+          <button data-op="pitchKeepUp" title="Sube el tono sin cambiar la duración">Tono +3</button>
+          <button data-op="loopify" title="Funde el final con el principio para un loop sin salto">Loop sin costura</button>
+        </div>
         <div class="ed-group"><span>Corrección</span>
           <button data-op="dc">Quitar DC</button>
           <button data-op="denoise">Puerta de ruido</button>
@@ -186,6 +210,11 @@
         <canvas id="ed-spectrum"></canvas>
       </div>
     </div>
+
+    <!-- ============ OBRA ============ -->
+    <div id="view-production" class="view scroll"></div>
+    <div id="view-design" class="view design"></div>
+    <div id="view-show" class="view show"></div>
 
     <!-- ============ MÁSTER ============ -->
     <div id="view-master" class="view">
@@ -212,7 +241,8 @@
       <div class="master-chain" id="master-chain"></div>
       <div class="master-export">
         <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
-        <button class="btn" id="btn-stems">⤓ Exportar stems por pista</button>
+        <button class="btn" id="btn-stems">⤓ Stems por pista</button>
+        <button class="btn" id="btn-stems-role">⤓ Stems por categoría</button>
         <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
       </div>
     </div>
@@ -238,7 +268,10 @@
       <div><kbd>Supr</kbd> Borrar clip</div>
       <div><kbd>Ctrl+Z</kbd> Deshacer</div>
       <div><kbd>Ctrl+Shift+Z</kbd> Rehacer</div>
-      <div><kbd>1‑5</kbd> Cambiar vista</div>
+      <div><kbd>1‑8</kbd> Cambiar vista</div>
+      <div><kbd>Espacio</kbd> en Función: GO</div>
+      <div><kbd>Esc</kbd> en Función: fundir todo</div>
+      <div><kbd>Shift+Esc</kbd> en Función: pánico</div>
       <div><kbd>+ / −</kbd> Zoom</div>
       <div><kbd>Doble clic</kbd> en perilla: valor por defecto</div>
       <div><kbd>Shift+arrastrar</kbd> perilla: ajuste fino</div>
@@ -248,6 +281,10 @@
 </div>
 
 <script src="js/engine.js"></script>
+<script src="js/sfxgen.js"></script>
+<script src="js/obra-template.js"></script>
 <script src="js/app.js"></script>
+<script src="js/production.js"></script>
+<script src="js/collab.js"></script>
 </body>
 </html>

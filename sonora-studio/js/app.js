@@ -30,7 +30,7 @@
   const COLORS = ['#8b6cff', '#00d9b0', '#ff4d7d', '#ffb020', '#3aa0ff', '#9fe05a', '#ff7a45', '#d05cff', '#4de0ff'];
   const HEADER_W = 220;
   let uid = 1;
-  const nid = (p) => p + (uid++);
+  const nid = (p) => p + Date.now().toString(36).slice(-5) + (uid++).toString(36) + Math.random().toString(36).slice(2, 6);
 
   /* =================== ESTADO =================== */
   const S = {
@@ -43,6 +43,11 @@
     ed: { s0: 0, s1: 0, preview: null },
     master: null,
   };
+  /* Puntos de extensión para módulos (producción, colaboración). */
+  const Hooks = { bufferAdded() {}, canEdit() { return true; }, canCreate() { return true; }, transport() {}, changed() {}, presenceFor: null };
+  const Views = {};
+  S.production = null;
+  S.libBpms = new Set();
   const MASTER_DEFAULT = { eqLow: 0, eqMid: 0, eqHigh: 0, sat: 0, compThresh: -12, compRatio: 1.5, compAttack: 0.02, compRelease: 0.25, width: 1, ceiling: -1, outDb: 0 };
   const PRESETS = {
     flat: { ...MASTER_DEFAULT, compRatio: 1, ceiling: -0.3 },
@@ -58,6 +63,27 @@
   const master = Engine.buildMaster(ctx, ctx.destination);
   master.apply(S.master);
   const channels = new Map();
+  /* Categorías de sonido (roles de pista). Cada una tiene su bus → máster. */
+  const ROLES = [
+    { id: 'score', name: 'Score · Leitmotiv', code: 'SC', color: '#8b6cff' },
+    { id: 'soundtrack', name: 'Soundtrack · Cortinilla', code: 'ST', color: '#6c8cff' },
+    { id: 'amb', name: 'Ambiente · Fondo', code: 'AMB', color: '#34d399' },
+    { id: 'foley', name: 'Foley', code: 'FOL', color: '#f59e0b' },
+    { id: 'walla', name: 'Walla · Multitud', code: 'WAL', color: '#fb923c' },
+    { id: 'voz', name: 'Voz · Narración', code: 'VOZ', color: '#f472b6' },
+    { id: 'sfx', name: 'SFX · Diseño sonoro', code: 'SFX', color: '#f43f5e' },
+  ];
+  const roleOf = (id) => ROLES.find((r) => r.id === id) || ROLES[0];
+  S.buses = Object.fromEntries(ROLES.map((r) => [r.id, { volDb: 0, mute: false }]));
+  const buses = {};
+  function buildBus(c, dest) {
+    const b = { input: c.createGain(), analyser: c.createAnalyser() };
+    b.analyser.fftSize = 2048; b.input.connect(dest); b.input.connect(b.analyser);
+    return b;
+  }
+  ROLES.forEach((r) => { buses[r.id] = buildBus(ctx, master.input); });
+  const applyBus = (id) => { const p = S.buses[id]; buses[id].input.gain.setTargetAtTime(p.mute ? 0 : dbToGain(p.volDb), ctx.currentTime, 0.02); };
+  const applyBuses = () => ROLES.forEach((r) => applyBus(r.id));
 
   const spb = () => 60 / S.bpm;
   const snapBeat = (b) => {
@@ -79,9 +105,10 @@
     }
     return { rate, mins, maxs };
   }
-  function addBuffer(name, buffer, cat = 'Importados', hidden = false) {
-    const id = nid('b');
+  function addBuffer(name, buffer, cat = 'Importados', hidden = false, forcedId = null) {
+    const id = forcedId || nid('u-');
     S.buffers[id] = { id, name, buffer, cat, hidden, peaks: computePeaks(buffer) };
+    if (!forcedId || !id.startsWith('lib:')) Hooks.bufferAdded(id);
     return id;
   }
   function drawWave(cv, b, offset, dur, color, h0 = 0, h1 = cv.height) {
@@ -103,13 +130,18 @@
   function createTrack(name, opts = {}) {
     const t = {
       id: nid('t'), name, color: opts.color || COLORS[S.tracks.length % COLORS.length],
-      volDb: opts.volDb ?? -3, pan: opts.pan ?? 0, mute: false, solo: false, arm: false,
+      volDb: opts.volDb ?? -3, pan: opts.pan ?? 0, mute: false, solo: false, arm: false, role: opts.role || 'score',
       fx: Object.assign(defaultFx(), opts.fx || {}), clips: [], slots: Array(S.scenes).fill(null), session: null,
     };
     S.tracks.push(t); attachChannel(t); applyTrack(t);
     return t;
   }
-  function attachChannel(t) { if (!channels.has(t.id)) channels.set(t.id, Engine.buildChannel(ctx, master.input, impulse)); }
+  function attachChannel(t) {
+    if (!channels.has(t.id)) { const c = Engine.buildChannel(ctx, buses[t.role || 'score'].input, impulse); c.role = t.role || 'score'; channels.set(t.id, c); }
+    const c = channels.get(t.id);
+    if (c.role !== (t.role || 'score')) { c.pan.disconnect(); c.pan.connect(buses[t.role].input); c.pan.connect(c.analyser); c.role = t.role; }
+  }
+  const canEdit = (t) => Hooks.canEdit(t);
   const ch = (t) => channels.get(t.id);
   const getTrack = (id) => S.tracks.find((t) => t.id === id);
   const selTrack = () => getTrack(S.selTrack);
@@ -133,9 +165,12 @@
   const hist = { undo: [], redo: [] };
   function snapshot() {
     return JSON.stringify({
-      tracks: S.tracks.map((t) => ({ id: t.id, name: t.name, color: t.color, volDb: t.volDb, pan: t.pan, mute: t.mute, solo: t.solo, fx: t.fx, clips: t.clips, slots: t.slots })),
-      master: S.master,
+      tracks: S.tracks.map(serializeTrack),
+      master: S.master, buses: S.buses, production: S.production,
     });
+  }
+  function serializeTrack(t) {
+    return { id: t.id, createdBy: t.createdBy, name: t.name, color: t.color, role: t.role, volDb: t.volDb, pan: t.pan, mute: t.mute, solo: t.solo, fx: t.fx, clips: t.clips, slots: t.slots };
   }
   function commit() { hist.undo.push(snapshot()); if (hist.undo.length > 150) hist.undo.shift(); hist.redo = []; }
   function restore(snap) {
@@ -146,6 +181,8 @@
     S.tracks = data.tracks.map((d) => ({ ...d, arm: false, session: null }));
     S.tracks.forEach((t) => { attachChannel(t); applyTrack(t); });
     S.master = data.master; master.apply(S.master);
+    if (data.buses) { S.buses = data.buses; applyBuses(); }
+    if (data.production) S.production = data.production;
     if (S.selTrack && !getTrack(S.selTrack)) S.selTrack = S.tracks[0]?.id || null;
     if (S.selClip && !findClip(S.selClip)) S.selClip = null;
     if (S.playing) restartPlayback();
@@ -195,10 +232,11 @@
     ctx.resume();
     S.playing = true; S.startCtx = ctx.currentTime + 0.06; S.startBeat = S.posBeat;
     S.nextClick = Math.ceil(S.startBeat - 1e-6);
-    startClips(); updateTransportUI();
+    startClips(); updateTransportUI(); Hooks.transport('play', S.startBeat);
   }
   function pause() {
     if (!S.playing) return;
+    Hooks.transport('pause', curBeat());
     if (S.recording) stopRecording();
     S.posBeat = curBeat(); S.playing = false; stopClips(); stopAllSession(0); updateTransportUI();
   }
@@ -335,17 +373,21 @@
     for (const t of S.tracks) for (const c of t.clips) end = Math.max(end, c.start * spb() + c.duration);
     return end;
   }
-  async function renderOffline(onlyTrack) {
+  async function renderOffline(onlyTrack, onlyRole) {
     const end = arrangementEndSec();
     if (end <= 0) { toast('El arreglo está vacío'); return null; }
     const sr = 44100, len = end + 3;
     const off = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
     const imp = Engine.makeImpulse(off, 3.2, 2.6);
     let dest = off.destination;
-    if (!onlyTrack) { const m = Engine.buildMaster(off, off.destination); m.apply(S.master); dest = m.input; }
+    const stem = onlyTrack || onlyRole;
+    if (!stem) { const m = Engine.buildMaster(off, off.destination); m.apply(S.master); dest = m.input; }
+    const obuses = {};
+    ROLES.forEach((r) => { const g = off.createGain(); const p = S.buses[r.id]; g.gain.value = p.mute && !onlyRole ? 0 : dbToGain(p.volDb); g.connect(dest); obuses[r.id] = g; });
     for (const t of S.tracks) {
       if (onlyTrack && t !== onlyTrack) continue;
-      const c = Engine.buildChannel(off, dest, imp);
+      if (onlyRole && (t.role || 'score') !== onlyRole) continue;
+      const c = Engine.buildChannel(off, obuses[t.role || 'score'], imp);
       c.apply(t.fx, onlyTrack ? dbToGain(t.volDb) : effGain(t), t.pan, S.bpm);
       for (const clip of t.clips) { const b = S.buffers[clip.bufferId]; if (b) scheduleClip(off, c.input, clip, b.buffer, 0, 0, spb()); }
     }
@@ -372,6 +414,16 @@
     }
     toast(`${ts.length} stems exportados`);
   }
+  async function exportRoleStems() {
+    const roles = ROLES.filter((r) => S.tracks.some((t) => (t.role || 'score') === r.id && t.clips.length));
+    if (!roles.length) return toast('No hay pistas con clips');
+    for (const r of roles) {
+      toast('Renderizando stem de ' + r.name);
+      const buf = await renderOffline(null, r.id);
+      if (buf) download(Engine.encodeWav(buf), `stem-${r.code}.wav`);
+    }
+    toast(`${roles.length} stems por categoría exportados`);
+  }
 
   /* =================== PREVIEW DE BIBLIOTECA =================== */
   let previewSrc = null;
@@ -389,7 +441,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
   }
   function setView(v) {
-    S.view = v;
+    S.view = v; document.body.dataset.view = v;
     $$('#views button').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $$('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
     if (v === 'session') renderSession();
@@ -397,6 +449,7 @@
     if (v === 'editor') renderEditor();
     if (v === 'master') renderMaster();
     if (v === 'arrange') renderArrange();
+    if (Views[v]) Views[v].render();
   }
   function renderAll() {
     renderArrange();
@@ -404,7 +457,9 @@
     if (S.view === 'mixer') renderMixer();
     if (S.view === 'editor') renderEditor();
     if (S.view === 'master') renderMaster();
+    if (Views[S.view]) Views[S.view].render();
     renderDevices();
+    Hooks.changed();
   }
   function updateTransportUI() {
     $('#t-play').classList.toggle('on', S.playing);
@@ -507,6 +562,8 @@
   }
   async function handleDrop(e, t, laneEl) {
     e.preventDefault(); laneEl.classList.remove('dragover');
+    if (t && !canEdit(t)) return toast('No tienes permiso para editar esta pista');
+    if (!t && !Hooks.canCreate()) return toast('No tienes permiso para crear pistas');
     const rect = laneEl.getBoundingClientRect();
     const beat = snapBeat((e.clientX - rect.left) / S.ppb);
     const bid = e.dataTransfer.getData('application/x-sonora-buffer');
@@ -534,9 +591,16 @@
     vol.addEventListener('pointerdown', (e) => { e.stopPropagation(); commit(); });
     vol.addEventListener('input', () => { t.volDb = +vol.value; applyTrack(t); });
     const meter = el('div', { class: 'meter' }, el('i', { 'data-meter': t.id }));
-    return el('div', { class: 'th', style: `--c:${t.color}`, onpointerdown: () => selectTrack(t.id) },
+    const r = roleOf(t.role);
+    const roleSel = el('select', { class: 'rolesel', title: 'Categoría de sonido: ' + r.name, style: `--rc:${r.color}` },
+      ROLES.map((x) => el('option', { value: x.id, selected: x.id === r.id }, x.code + ' — ' + x.name)));
+    roleSel.addEventListener('pointerdown', (e) => e.stopPropagation());
+    roleSel.addEventListener('change', () => { commit(); t.role = roleSel.value; attachChannel(t); renderAll(); });
+    const locked = !canEdit(t);
+    const roleBadge = el('span', { class: 'rolebadge', style: `--rc:${r.color}`, title: 'Categoría: ' + r.name + ' (clic para cambiar)' }, r.code, roleSel);
+    return el('div', { class: 'th' + (locked ? ' locked' : ''), style: `--c:${t.color}`, onpointerdown: () => selectTrack(t.id) },
       el('div', { class: 'tstrip' }),
-      el('div', { class: 'thc' }, nameEl,
+      el('div', { class: 'thc' }, el('div', { class: 'tnrow' }, roleBadge, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null),
         el('div', { class: 'tbtns' },
           btn('m', 'M', 'mute', 'Mute'), btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'),
           vol,
@@ -544,6 +608,7 @@
       meter);
   }
   function deleteTrack(t) {
+    if (!canEdit(t) || !Hooks.canCreate()) return toast('No tienes permiso para eliminar pistas');
     commit();
     stopSessionTrack(t, 0);
     ch(t).disconnect(); channels.delete(t.id);
@@ -593,6 +658,7 @@
       e.stopPropagation();
       const f = findClip(c.id); if (!f) return;
       selectClip(c.id);
+      if (!canEdit(f.t)) return toast('No tienes permiso para editar esta pista');
       beginClipDrag(e, f.t, f.c, e.target.dataset.h || 'move', node);
     });
     node.addEventListener('dblclick', (e) => { e.stopPropagation(); openEditor(c.id); });
@@ -845,6 +911,22 @@
         db,
         el('div', { class: 'sbtns' }, btn('m', 'M', 'mute'), btn('s', 'S', 'solo'), btn('r', '●', 'arm'))));
     });
+    mx.append(el('div', { class: 'mix-sep' }, el('span', {}, 'Buses')));
+    ROLES.forEach((r) => {
+      const p = S.buses[r.id], n = S.tracks.filter((t) => (t.role || 'score') === r.id).length;
+      const f = el('input', { type: 'range', class: 'vfader', min: -60, max: 6, step: 0.1, value: p.volDb });
+      const d = el('div', { class: 'db' }, fmtDb(p.volDb) + ' dB');
+      f.addEventListener('pointerdown', () => commit());
+      f.addEventListener('input', () => { p.volDb = +f.value; applyBus(r.id); d.textContent = fmtDb(p.volDb) + ' dB'; });
+      mx.append(el('div', { class: 'strip bus' + (n ? '' : ' empty'), style: `--c:${r.color}` },
+        el('div', { class: 'sname' }, r.code),
+        el('div', { class: 'bus-name' }, r.name.split(' · ')[0]),
+        el('div', { class: 'bus-n' }, n + (n === 1 ? ' pista' : ' pistas')),
+        el('div', { class: 'fadarea' }, el('canvas', { class: 'smeter', 'data-smeter': 'bus:' + r.id, width: 14, height: 200 }), f),
+        d,
+        el('div', { class: 'sbtns' }, el('button', { class: 'mbtn m' + (p.mute ? ' on' : ''), title: 'Silenciar categoría', onclick: (e) => { e.stopPropagation(); commit(); p.mute = !p.mute; applyBus(r.id); renderMixer(); } }, 'M'))));
+    });
+    mx.append(el('div', { class: 'mix-sep' }));
     const mf = el('input', { type: 'range', class: 'vfader', min: -24, max: 12, step: 0.1, value: S.master.outDb });
     const mdb = el('div', { class: 'db' }, fmtDb(S.master.outDb) + ' dB');
     mf.addEventListener('pointerdown', () => commit());
@@ -1114,7 +1196,7 @@
     const all = z - a < sr * 0.002;
     if (all) { a = 0; z = base.length; }
     a = clamp(a, 0, base.length); z = clamp(z, a, base.length);
-    const res = await OPS[op](base, a, z, all);
+    const res = await (OPS[op] || SonoraFX.OPS[op])(base, a, z, all);
     if (!res) return toast('Esta operación necesita una selección');
     commit();
     const prevStartSec = c.start * spb();
@@ -1126,7 +1208,7 @@
     if (op === 'cut' || op === 'stutter') { S.ed.s1 = S.ed.s0 = Math.min(S.ed.s0, S.ed.s1); }
     if (/^pitch|reverb|reverseReverb/.test(op)) { S.ed.s0 = S.ed.s1 = 0; }
     renderAll(); if (S.playing) restartPlayback();
-    toast(OP_NAMES[op] || 'Hecho');
+    toast(OP_NAMES[op] || { loopify: 'Loop sin costura', pitchKeepDown: 'Tono −3 st (misma duración)', pitchKeepUp: 'Tono +3 st (misma duración)', vozTinieblas: 'Voz de tinieblas', vozCelestial: 'Voz celestial', vozNarrador: 'Voz de narrador', vozFuera: 'Voz fuera de escena', vozEco: 'Eco' }[op] || 'Hecho');
   }
 
   /* =================== MÁSTER UI =================== */
@@ -1205,6 +1287,7 @@
       const v = meterNorm(gainToDb(l.peak));
       lvl[t.id] = Math.max(v, (lvl[t.id] || 0) * 0.9);
     }
+    ROLES.forEach((r) => { const l = levels(buses[r.id].analyser); lvl['bus:' + r.id] = Math.max(meterNorm(gainToDb(l.peak)), (lvl['bus:' + r.id] || 0) * 0.9); });
     $$('[data-meter]').forEach((i) => { i.style.height = (lvl[i.dataset.meter] || 0) * 100 + '%'; });
     const L = levels(master.anL), R = levels(master.anR);
     lvl.mL = Math.max(meterNorm(gainToDb(L.peak)), (lvl.mL || 0) * 0.9);
@@ -1275,11 +1358,11 @@
     $('#zoom').oninput = (e) => setZoom(+e.target.value);
     $$('#views button').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
     $('#btn-undo').onclick = undo; $('#btn-redo').onclick = redo;
-    $('#btn-export').onclick = exportMix; $('#btn-export2').onclick = exportMix; $('#btn-stems').onclick = exportStems;
+    $('#btn-export').onclick = exportMix; $('#btn-export2').onclick = exportMix; $('#btn-stems').onclick = exportStems; $('#btn-stems-role').onclick = exportRoleStems;
     $('#btn-help').onclick = () => $('#help').classList.remove('hidden');
     $('#help-close').onclick = () => $('#help').classList.add('hidden');
     $('#help').onclick = (e) => { if (e.target.id === 'help') $('#help').classList.add('hidden'); };
-    const addT = () => { commit(); const t = createTrack('Pista ' + (S.tracks.length + 1)); S.selTrack = t.id; renderAll(); };
+    const addT = () => { if (!Hooks.canCreate()) return toast('No tienes permiso para crear pistas'); commit(); const t = createTrack('Pista ' + (S.tracks.length + 1), { role: roleOf(S.tracks.find((x) => x.id === S.selTrack)?.role).id }); S.selTrack = t.id; renderAll(); };
     $('#btn-add-track').onclick = addT; $('#btn-add-track2').onclick = addT;
     $('#btn-stop-all').onclick = () => stopAllSession(nextQuantTime());
     $('#btn-capture').onclick = captureScene;
@@ -1321,6 +1404,8 @@
     const tag = e.target.tagName;
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'SELECT' || e.target.isContentEditable) return;
     const k = e.key, mod = e.ctrlKey || e.metaKey;
+    if (!$('#help').classList.contains('hidden') && k !== 'Escape' && k !== '?') return;
+    if (Views[S.view]?.onKey && !mod && Views[S.view].onKey(e)) return;
     if (k === ' ') { e.preventDefault(); S.playing ? pause() : play(); }
     else if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && k.toLowerCase() === 'y') { e.preventDefault(); redo(); }
@@ -1337,14 +1422,15 @@
     else if (k === '-') setZoom(S.ppb / 1.25);
     else if (k === '?') $('#help').classList.toggle('hidden');
     else if (k === 'Escape') { $('#help').classList.add('hidden'); selectClip(null); }
-    else if (/^[1-5]$/.test(k)) setView(['arrange', 'session', 'mixer', 'editor', 'master'][+k - 1]);
+    else if (/^[1-8]$/.test(k)) setView(['arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show'][+k - 1]);
   }
 
   /* =================== BIBLIOTECA / DEMO =================== */
   async function loadLibrary(onProgress) {
     const lib = await Engine.generateLibrary(S.bpm, onProgress);
     const ids = {};
-    lib.forEach((x) => { ids[x.name] = addBuffer(x.name, x.buffer, x.cat); });
+    lib.forEach((x) => { ids[x.name] = addBuffer(x.name, x.buffer, x.cat, false, `lib:${x.name}@${S.bpm}`); });
+    S.libBpms.add(S.bpm);
     renderLibrary();
     return ids;
   }
@@ -1363,9 +1449,9 @@
     const bass = createTrack('Bajo', { color: '#00d9b0', volDb: -6, fx: { drive: 0.25, filterType: 'lowpass', filterFreq: 1800 } });
     const strings = createTrack('Cuerdas', { color: '#3aa0ff', volDb: -9, pan: -0.15, fx: { reverbMix: 0.3, delayMix: 0.15 } });
     const pad = createTrack('Pad', { color: '#8b6cff', volDb: -8, pan: 0.1, fx: { reverbMix: 0.45, eqHigh: -3 } });
-    const fx = createTrack('FX Cinemáticos', { color: '#ff4d7d', volDb: -5, fx: { reverbMix: 0.2 } });
+    const fx = createTrack('FX Cinemáticos', { role: 'sfx', color: '#ff4d7d', volDb: -5, fx: { reverbMix: 0.2 } });
     pad.clips.push(makeClip(ids['Pad Cm (4 compases)'], 0, { fadeIn: 1.5 }), makeClip(ids['Pad Cm (4 compases)'], 4 * bar), makeClip(ids['Pad Cm (4 compases)'], 8 * bar, { fadeOut: 2 }));
-    const drone = createTrack('Atmósfera', { color: '#d05cff', volDb: -12, fx: { reverbMix: 0.35 } });
+    const drone = createTrack('Atmósfera', { role: 'amb', color: '#d05cff', volDb: -12, fx: { reverbMix: 0.35 } });
     drone.clips.push(makeClip(ids['Drone Oscuro'], 0, { fadeIn: 2, fadeOut: 2 }));
     for (let b = 4; b < 12; b++) strings.clips.push(makeClip(ids['Ostinato Cuerdas'], b * bar));
     for (let b = 6; b < 12; b++) bass.clips.push(makeClip(ids['Bajo Pulsante'], b * bar));
@@ -1392,15 +1478,28 @@
       $('#splash-progress i').style.width = p * 100 + '%';
       $('#splash-progress span').textContent = 'Generando: ' + name;
     });
-    buildDemo(ids);
+    if (Hooks.beforeStart) await Hooks.beforeStart(ids, buildDemo); else buildDemo(ids);
     bind(); renderAll(); updateTransportUI();
     $('#splash').classList.add('hidden');
     setTimeout(() => $('#splash').remove(), 600);
     requestAnimationFrame(tick);
     toast('Proyecto de demostración cargado · Pulsa Espacio para reproducir');
   }
-  $('#btn-start').addEventListener('click', start);
+  const startApp = start;
+  $('#btn-start').addEventListener('click', () => (Hooks.onStartClick ? Hooks.onStartClick() : start()));
 
   // API de depuración
-  window.Sonora = { S, play, pause, stop, seek, launchScene, exportMix, renderOffline, edApply, openEditor, setView };
+  window.Sonora = {
+    S, Hooks, Views, ROLES, roleOf, ctx, master, buses, channels, ch,
+    el, $, $$, knob, toast, clamp, fmtDb, fmtSec, dbToGain, nid,
+    play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
+    commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
+    renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
+  };
+  async function loadLibraryAt(bpm) {
+    if (S.libBpms.has(bpm)) return;
+    S.libBpms.add(bpm);
+    const lib = await Engine.generateLibrary(bpm);
+    lib.forEach((x) => addBuffer(x.name, x.buffer, x.cat, bpm !== S.bpm, `lib:${x.name}@${bpm}`));
+  }
 })();
