@@ -43,6 +43,7 @@
     <button class="tbtn" id="t-stop" title="Detener (doble = volver al inicio)">■</button>
     <button class="tbtn play" id="t-play" title="Reproducir / Pausa (Espacio)">▶</button>
     <button class="tbtn rec" id="t-rec" title="Grabar en pista armada (R)">●</button>
+    <button class="tbtn rec-set" id="t-rec-set" title="Grabación: entrada, nivel, cuenta previa, latencia">▾<span class="rec-meter" title="Nivel de entrada"><i></i></span></button>
     <button class="tbtn toggle" id="t-loop" title="Bucle (L)">⟲</button>
     <button class="tbtn toggle" id="t-metro" title="Metrónomo (M)">♩</button>
   </div>
@@ -188,10 +189,8 @@
         </div>
         <div class="ed-group"><span>Diseño sonoro</span>
           <button data-op="reverse">Invertir</button>
-          <button data-op="pitchDown12">−12 st</button>
-          <button data-op="pitchDown1">−1 st</button>
-          <button data-op="pitchUp1">+1 st</button>
-          <button data-op="pitchUp12">+12 st</button>
+          <button data-op="pitchDown12" title="Efecto de cinta lenta: baja una octava y dura el doble">Cinta lenta</button>
+          <button data-op="pitchUp12" title="Efecto de cinta rápida: sube una octava y dura la mitad">Cinta rápida</button>
           <button data-op="lofi">Lo‑Fi</button>
           <button data-op="reverb">Imprimir reverb</button>
           <button data-op="reverseReverb">Reverb invertida</button>
@@ -201,9 +200,16 @@
           <button data-op="vozTinieblas">Voz tinieblas</button>
           <button data-op="vozCelestial">Voz celestial</button>
           <button data-op="vozFuera">Fuera de escena</button>
-          <button data-op="pitchKeepDown" title="Baja el tono sin cambiar la duración">Tono −3</button>
-          <button data-op="pitchKeepUp" title="Sube el tono sin cambiar la duración">Tono +3</button>
           <button data-op="loopify" title="Funde el final con el principio para un loop sin salto">Loop sin costura</button>
+        </div>
+        <div class="ed-group"><span>Tono sin deformar</span>
+          <button data-op="pt:-12" title="Una octava abajo, misma duración">−12</button>
+          <button data-op="pt:-2">−2</button>
+          <button data-op="pt:-1">−1</button>
+          <button data-op="pt:1">+1</button>
+          <button data-op="pt:2">+2</button>
+          <button data-op="pt:12" title="Una octava arriba, misma duración">+12</button>
+          <label class="check ed-check" title="Para voces: cambia la nota sin cambiar el timbre (no suena a ardilla ni a monstruo)"><input type="checkbox" id="ed-formants" checked> Conservar formantes</label>
         </div>
         <div class="ed-group"><span>Corrección</span>
           <button data-op="dc">Quitar DC</button>
@@ -212,6 +218,7 @@
           <button data-op="phase">Invertir fase</button>
         </div>
       </div>
+      <div class="ed-versions" id="ed-versions"></div>
       <div class="ed-canvas-wrap" id="ed-wrap">
         <canvas id="ed-canvas"></canvas>
         <div class="ed-empty" id="ed-empty">Selecciona un clip (doble clic en el arreglo) para empezar el diseño sonoro.</div>
@@ -303,6 +310,7 @@
 <script src="js/dsp.js"></script>
 <script src="js/obra-template.js"></script>
 <script src="js/app.js"></script>
+  <script src="js/recorder.js"></script>
 <script src="js/plugins.js"></script>
 <script src="js/production.js"></script>
 <script src="js/script-import.js"></script>

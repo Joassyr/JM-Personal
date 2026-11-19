@@ -2,20 +2,26 @@
 
 Estudio de sonido en el navegador para **teatro y cine**: score, soundtrack, ambientes, foley, walla, voz y narración, diseño sonoro, mezcla, masterización y **la función en vivo**. Incluye el plan completo de la obra **«Se nos ha dado un niño» (Obra navideña 2026)**, transcrito del guion técnico musical v3.
 
-## Dos formas de usarlo
+## Cómo abrirlo
 
-### 1. Solo, en tu computadora
-Abre `index.html` en Chrome, Edge, Firefox o Safari. El proyecto se guarda en un archivo `.sonora` con **⤓ Guardar** y se abre con **⤒ Abrir** (barra de vistas, a la derecha).
+**La primera vez (5 minutos):**
 
-### 2. En equipo, en tiempo real (recomendado)
-Una computadora hace de servidor y el resto entra desde el navegador.
+1. Instala **Node.js**, versión «LTS», desde https://nodejs.org (siguiente, siguiente, finalizar).
+2. Descarga la carpeta `sonora-studio` y guárdala donde quieras, por ejemplo en el Escritorio.
+3. Usa **Chrome** o **Edge** como navegador: son los que manejan MIDI y grabación.
 
-1. Instala **Node.js** (https://nodejs.org). No hace falta instalar nada más.
-2. Inicia el servidor:
-   - Windows: doble clic en `iniciar-servidor.bat`
-   - Mac / Linux: `./iniciar-servidor.sh` (o `node server/server.js`)
-3. La consola muestra las direcciones, por ejemplo `http://192.168.1.20:8080`. Los demás músicos la abren desde su PC en la misma red.
-4. La **primera persona** que entra crea la cuenta de **administrador**. Desde **👥 Equipo** crea las cuentas de los demás y asigna permisos.
+**Cada vez que lo uses:**
+
+- **Windows:** doble clic en **`ABRIR SONORA.bat`**.
+- **Mac:** doble clic en **`Abrir Sonora.command`**. La primera vez: clic derecho → Abrir, porque macOS pide confirmación.
+- **Linux:** `./abrir-sonora.sh`.
+
+Se abre el navegador con Sonora. Deja abierta la ventana negra (la consola): mientras esté abierta, Sonora funciona. Para cerrar el programa, ciérrala.
+
+- **La primera vez** Sonora te pide crear tu cuenta. Esa cuenta es la del **administrador**. Desde **👥 Equipo** creas después las cuentas de los demás músicos.
+- **Si no instalaste Node.js**, el mismo archivo abre Sonora en modo «solo en esta PC». Sirve para producir, pero sin trabajo en equipo, control desde el celular ni separación con IA.
+
+**Los otros dos músicos** abren desde su PC, en la misma red, la dirección que muestra la consola, por ejemplo `http://192.168.1.20:8080`. No instalan nada.
 
 **Fuera de la red de la iglesia:** usa un túnel seguro, como Tailscale (gratuito, crea una red privada entre sus equipos) o Cloudflare Tunnel. La grabación con micrófono exige `https` o `localhost`. Con Tailscale o Cloudflare Tunnel (https), o en la propia PC del servidor, funciona sin cambios.
 
@@ -35,7 +41,54 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 **En tiempo real:** los cambios se sincronizan por pista en menos de medio segundo, junto con el audio. Además hay presencia (quién está en qué pista), chat del equipo y **⇄ Escucha conjunta**: cuando alguien da Play, reproducen todos los que la tengan activa. Cada persona escucha el audio en su propia computadora; el servidor no transmite el sonido en vivo.
 
-## Lo nuevo (v0.3)
+## Lo nuevo (v0.4)
+
+| Qué | Dónde | Notas |
+|---|---|---|
+| **Abrir con doble clic** | `ABRIR SONORA.bat` / `.command` | Arranca el servidor y abre el navegador. Si ya estaba abierto, solo abre la ventana. |
+| **El controlador MIDI como controlador general** | 🎹 → «Asignar un control del aparato a una función» | Cualquier tecla, pad o perilla hace lo que le asignes: más de 45 funciones de botón y 30 continuas (detalle abajo). |
+| **Separación completa** | Separar → «IA · Completa» | Voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. Se instala una vez con `instalar-separacion-ia`. |
+| **Grabación de calidad** | ▾ junto al botón ● | Sin pérdida (24 bits). Eliges la entrada de la interfaz, ves el medidor, tienes cuenta previa, compensación de latencia, tomas y punch con el bucle. |
+| **Tono sin deformar** | Separar y Editor | Conserva los formantes en las voces y cuida los golpes de la batería al estirar. |
+| **Edición no destructiva** | Editor → Versiones | Cada edición crea una versión. El original nunca se borra y puedes volver a cualquier versión. |
+| **Pads para efectos** | Live → Pads | 4 capas que suenan a la vez, cada una con su volumen. Por pad: volumen, fundido al parar, modo exclusivo. Cualquier pad puede llevar otra función. |
+| **Visual oculta** | ⚙ → Vistas en la barra | La vista de proyección queda guardada. Actívala si algún día la necesitas. |
+
+### El controlador MIDI (AKAI MPK mini)
+
+Conéctalo por USB y abre 🎹. El preajuste ya trae esto:
+
+- **Pads A1–A8:** efectos (Impacto, Whoosh, Riser, Downlifter, Braaam, Sub Drop, Drone en loop, Campanas).
+- **Pads B1–B8:** GO, Fundir, Pánico, Play/pausa, Live ▶/■, Siguiente sección, Repetir, Parar pads.
+- **Perillas K1–K8:** máster, volumen de la pista seleccionada, bus SFX, bus Ambiente, capa 1 y capa 2 de pads, volumen de secuencia y de guía en Live.
+- **Teclas:** tocan el Instrumento. El joystick afina (pitch bend) y el pedal hace sustain.
+
+**Para asignar otra cosa:** en 🎹 eliges la función, pulsas **Aprender** y tocas la tecla, el pad o mueves la perilla. Lo que asignas ahí manda sobre todo lo demás: una tecla del teclado puede ser «Reproducir» en lugar de una nota. Las funciones disponibles:
+
+- **Transporte:** reproducir, play/pausa, detener, grabar, bucle, metrónomo, un compás atrás o adelante, ir al inicio, deshacer, rehacer.
+- **Pistas:** siguiente, anterior, mute, solo, armar. Perillas: volumen y paneo de la pista seleccionada, y volumen de las pistas 1 a 8.
+- **Instrumento:** sonido siguiente o anterior, elegir sonido, arpegiador on/off, octava + y −, sustain, grabar. Perillas: filtro y volumen.
+- **Mezcla:** máster y volumen de cada bus de categoría. También silenciar una categoría.
+- **Función:** GO, fundir todo, pánico, disparar una cue concreta.
+- **Live, pads y vistas:** reproducir y parar, cambiar sección o canción, tocar o parar pads y capas, ir a una vista.
+
+Si tus perillas giran sin tope (encoders), elige «Relativa» en su fila.
+
+### Grabar
+
+1. Arma la pista con ● en su cabecera. Si no hay ninguna armada, Sonora crea una pista «Grabación».
+2. En **▾**, junto al botón de grabar, elige la entrada (tu interfaz y la entrada 1, la 2 o las dos en estéreo). Revisa que el medidor no llegue al rojo.
+3. Pulsa ● o la tecla R. Con la cuenta previa suenan 1 o 2 compases de click antes de grabar.
+4. ¿No salió? Graba encima. Cada intento queda como **toma** del mismo clip, y en Editor → Versiones eliges la mejor.
+5. Para regrabar solo una parte, marca un **bucle** (L): la grabación se detiene sola al final del bucle.
+
+Se graba sin compresión y se guarda en WAV de 24 bits. La latencia se corrige sola. Si al escuchar la toma la notas un poco corrida respecto al click, ajusta los ms en **▾**.
+
+### Edición no destructiva
+
+Nada de lo que haces en el Editor borra audio. Cada operación (normalizar, recortar, cambiar el tono, procesar la voz…) crea una **versión nueva** del clip. La barra **Versiones** muestra todas: Original, Tono +2, Normalizado… Un clic vuelve a cualquiera, y «↺ Volver al original» deshace todo de golpe. Además, el archivo que importas nunca se modifica, y Ctrl+Z sigue funcionando.
+
+## Novedades anteriores (v0.3)
 
 | Qué | Dónde | Notas |
 |---|---|---|
@@ -51,18 +104,38 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 | **Interfaz personalizable** | ⚙ en la barra | Temas, acento, tamaño, paneles que se mueven y redimensionan; se guarda por usuario. |
 | **Autoguardado** | Modo local | El proyecto se guarda solo en el navegador; al volver aparece «Continuar». |
 
-### Separación de pistas: dos métodos
+### Separación de pistas
 
-- **Rápida (incluida):** análisis de señal en tu navegador (separación armónico‑percusiva + extracción del centro estéreo). No instala nada. Funciona mejor cuando la voz está al centro de una mezcla estéreo; con archivos mono o mezclas densas deja restos. Es útil para ensayar y armar pistas, no iguala a las apps de IA.
-- **IA · Demucs (opcional):** el mismo tipo de modelo que usan las apps comerciales. Se instala una vez en la PC del servidor y aparece la opción en *Separar*:
+| Método | Pistas | Necesita |
+|---|---|---|
+| Rápida | voz, batería, bajo, otros | nada, funciona en el navegador |
+| IA · 4 pistas | voz, batería, bajo, otros | separación con IA instalada |
+| IA · 6 pistas | + guitarras, piano y teclados | separación con IA instalada |
+| **IA · Completa** | voz principal, **coros**, batería, bajo, guitarras, piano, **vientos**, otros | separación con IA instalada |
 
-```bash
-pip install demucs
-```
+**Para instalar la IA (una sola vez):**
 
-Necesita Python y descarga el modelo la primera vez (varios cientos de MB). Sin tarjeta gráfica tarda unos minutos por canción.
+1. Instala **Python** desde https://www.python.org/downloads/. En Windows, marca «Add python.exe to PATH» en el instalador.
+2. Doble clic en **`instalar-separacion-ia.bat`** (en Mac o Linux: `instalar-separacion-ia.sh`). Instala Demucs y audio-separator, los mismos tipos de modelo que usan las apps comerciales.
+3. Vuelve a abrir Sonora. La primera separación descarga los modelos (varios cientos de MB).
 
-El **cambio de tono y tempo** usa *phase vocoder* con enganche de fase: conserva la duración al transponer y el tono al cambiar la velocidad. No conserva formantes: con cambios grandes las voces se notan procesadas, como ocurre en cualquier programa sin esa función.
+La separación corre en la PC donde abriste Sonora, con barra de progreso. Sin tarjeta gráfica, la completa tarda varios minutos por canción. Sonora le envía el audio ya decodificado, así que sirve igual para mp3, m4a o el audio de un video mp4.
+
+**Límites honestos:**
+
+- **Violines y cuerdas:** no existe un modelo libre fiable para aislarlos, así que quedan dentro de «Otros». Si en el futuro consigues un modelo de cuerdas compatible con audio-separator, actívalo con la variable `SONORA_STRINGS_MODEL=<archivo del modelo>` y aparecerá su pista.
+- **Coros:** la separación entre voz principal y coros funciona mejor cuando los coros están en armonía o paneados.
+- **Método rápido:** funciona mejor cuando la voz está al centro de una mezcla estéreo. Con archivos mono o mezclas densas deja restos; sirve para ensayar, no iguala a la IA.
+
+### Cambiar el tono sin deformar
+
+Sonora usa un *phase vocoder* con enganche de fase. Al transponer conserva la duración, y al cambiar la velocidad conserva el tono. Además:
+
+- **Formantes:** con «Voces naturales» activado, la voz cambia de nota sin cambiar su timbre, así que no suena a ardilla al subir ni a monstruo al bajar. En Separar se aplica solo a las pistas de voz y coros; los instrumentos se transponen tal cual.
+- **Golpes:** en los transitorios (batería, ataques) la fase se reinicia, para que al estirar no suenen «lavados».
+- **Sin pérdida acumulada:** siempre se calcula desde el original, por muchas veces que cambies el tono.
+
+Hasta ±3 o ±4 semitonos el resultado es muy natural. Con cambios de una octava se nota el proceso, como en cualquier programa.
 
 ### Live: reproducir secuencias
 
@@ -77,7 +150,7 @@ Arrastra generadores, imágenes, videos o sonidos a las celdas. Cada fila es una
 
 ### MIDI (AKAI MPK mini)
 
-Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado).
+Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado). Ver «El controlador MIDI» arriba para asignar funciones.
 
 ### Control desde el celular y OSC
 
@@ -133,8 +206,10 @@ sonora-studio/
 ├── js/stems.js · instrument.js · pads.js · live.js · visual.js · midi.js
 ├── js/remote.js         receptor del control remoto
 ├── js/layout.js         personalización, «Acerca de», edición
+├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado
 ├── plugins/             ejemplo de plugin
-├── server/server.js     servidor: equipo, audio, OSC, Demucs (Node.js, sin dependencias)
-└── iniciar-servidor.bat / .sh
+├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js, sin dependencias)
+├── ABRIR SONORA.bat · Abrir Sonora.command · abrir-sonora.sh   abrir con doble clic
+└── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
 ```

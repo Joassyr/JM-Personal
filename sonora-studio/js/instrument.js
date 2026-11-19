@@ -26,6 +26,10 @@
   };
   const ins = { preset: 'pad', over: {}, octave: 0, dest: null, vel: 0.8, sustain: false, voices: new Map(), sustained: new Set(), plugin: null, pluginInst: null, rec: null };
   const out = ctx.createGain(); out.gain.value = 1;
+  ins.bend = 0; ins.bendRange = 2;
+  const liveOscs = new Set();
+  /** Pitch bend del controlador: v en −1…1 (rango ±2 semitonos). */
+  function setBend(v) { ins.bend = v * ins.bendRange * 100; liveOscs.forEach((o) => o.detune.setTargetAtTime((o.baseDetune || 0) + ins.bend, ctx.currentTime, 0.01)); }
   function route() {
     try { out.disconnect(); } catch (e) { /* */ }
     const t = SN.getTrack(ins.dest) || S.tracks.find((x) => x.id === S.selTrack) || S.tracks[0];
@@ -42,7 +46,7 @@
     const cut = Math.min(18000, p.cutoff * (0.6 + 0.6 * vel));
     if (p.fenv) { flt.frequency.setValueAtTime(cut * (1 + p.fenv), t); flt.frequency.setTargetAtTime(cut, t + 0.01, 0.12); } else flt.frequency.setValueAtTime(cut, t);
     const nodes = [];
-    const osc = (type, freq, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = det; o.start(t); nodes.push(o); return o; };
+    const osc = (type, freq, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = det + ins.bend; o.baseDetune = det; o.start(t); nodes.push(o); liveOscs.add(o); o.onended = () => liveOscs.delete(o); return o; };
     if (p.kind === 'sub') {
       const n = p.waves.length;
       p.waves.forEach((w, i) => { const o = osc(w, f, n > 1 ? (i / (n - 1) - 0.5) * 2 * p.detune : 0), og = ctx.createGain(); og.gain.value = 1 / n; o.connect(og); og.connect(flt); });
@@ -236,5 +240,11 @@
     },
   };
   document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (downKeys.has(k)) { downKeys.delete(k); noteOff(base() + KEYMAP[k]); } });
-  window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route };
+  /* ---------------- control desde MIDI / pads / celular ---------------- */
+  const presetIds = () => Object.keys(PRESETS);
+  function setPreset(id) { if (!PRESETS[id]) return; allOff(); ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst = null; render(); toast('Sonido: ' + PRESETS[id].name); }
+  function stepPreset(d) { const ids = presetIds(), i = ids.indexOf(ins.preset); setPreset(ids[(i + d + ids.length) % ids.length]); }
+  function shiftOctave(d) { ins.octave = Math.max(-3, Math.min(3, ins.octave + d)); render(); toast('Octava ' + (ins.octave > 0 ? '+' : '') + ins.octave); }
+  function toggleArp() { arp.on = !arp.on; arp.held = []; allOff(); render(); toast('Arpegiador ' + (arp.on ? 'encendido' : 'apagado')); }
+  window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route, setBend, setPreset, stepPreset, shiftOctave, toggleArp, toggleRec, ensureWorklet, render };
 })();

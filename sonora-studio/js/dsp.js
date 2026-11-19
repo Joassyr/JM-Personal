@@ -40,7 +40,7 @@ const SonoraDSP = (() => {
     const progress = (id, p, msg) => { const t = Date.now(); if (t - lastPost > 120 || p >= 1) { lastPost = t; postMessage({ id, progress: p, msg }); } };
 
     /* ---------------- cambio de tono / tempo ---------------- */
-    function pitchTempo(id, { channels, semitones = 0, tempo = 1 }) {
+    function pitchTempo(id, { channels, semitones = 0, tempo = 1, sr = 44100, formants = false }) {
       const r = Math.pow(2, semitones / 12), alpha = r / tempo;
       const len = channels[0].length;
       if (Math.abs(alpha - 1) < 1e-4 && Math.abs(r - 1) < 1e-4) return channels.map((c) => c.slice());
@@ -53,6 +53,11 @@ const SonoraDSP = (() => {
       const inst = new Float64Array(B), peakOf = new Int32Array(B), mono = new Float64Array(B);
       const frames = Math.ceil(len / Ha) + 2;
       let prevPa = 0;
+      // transitorios: reinicio de fase en los golpes (evita que la batería suene «lavada»)
+      const prevLog = new Float64Array(B); let fluxMean = 0;
+      // formantes: envolvente espectral por cepstrum; se conserva al transponer (la voz no suena a ardilla ni a monstruo)
+      const keepF = formants && Math.abs(r - 1) > 1e-4, lift = Math.max(20, Math.round(sr / 1000));
+      const cr = keepF ? new Float64Array(N) : null, ci = keepF ? new Float64Array(N) : null, fgain = keepF ? new Float64Array(B) : null;
       for (let m = 0; m < frames; m++) {
         const pa = Math.round(m * Ha), ps = m * Hs;
         for (let c = 0; c < nch; c++) {
@@ -63,8 +68,25 @@ const SonoraDSP = (() => {
         }
         // picos sobre la magnitud combinada
         for (let k = 0; k < B; k++) { let s = 0; for (let c = 0; c < nch; c++) s += mag[c][k]; mono[k] = s; }
+        let flux = 0;
+        for (let k = 0; k < B; k++) { const lg = Math.log(1 + 1000 * mono[k]); flux += Math.max(0, lg - prevLog[k]); prevLog[k] = lg; }
+        const transient = m > 2 && fluxMean > 1e-6 && flux > 3 * fluxMean && flux > B * 0.02;
+        fluxMean = m < 2 ? flux : fluxMean * 0.9 + flux * 0.1;
+        if (keepF) {
+          for (let k = 0; k < B; k++) { cr[k] = Math.log(mono[k] + 1e-9); ci[k] = 0; }
+          for (let k = 1; k < N / 2; k++) { cr[N - k] = cr[k]; ci[N - k] = 0; }
+          fft(cr, ci, true);
+          for (let n = lift; n <= N - lift; n++) { cr[n] = 0; ci[n] = 0; }
+          fft(cr, ci, false);
+          for (let k = 0; k < B; k++) {
+            const src = k * r, i0 = Math.floor(src);
+            const le = i0 >= B - 1 ? cr[B - 1] : cr[i0] + (cr[i0 + 1] - cr[i0]) * (src - i0);
+            fgain[k] = Math.exp(Math.max(-3, Math.min(3, le - cr[k])));
+          }
+          for (let c = 0; c < nch; c++) for (let k = 0; k < B; k++) mag[c][k] *= fgain[k];
+        }
         const dt = pa - prevPa;
-        if (m === 0 || dt <= 0) {
+        if (m === 0 || dt <= 0 || transient) {
           for (let c = 0; c < nch; c++) synth[c].set(ph[c]);
         } else {
           const ref = 0; // canal de referencia: el primero; los demás conservan la diferencia de fase entre canales
@@ -257,10 +279,10 @@ const SonoraDSP = (() => {
   const chans = (buf) => { const a = []; for (let c = 0; c < buf.numberOfChannels; c++) a.push(buf.getChannelData(c).slice()); return a; };
   function toBuffer(channels, sr) { const b = Engine.ctx.createBuffer(channels.length, channels[0].length, sr); channels.forEach((d, c) => b.copyToChannel(d, c)); return b; }
 
-  /** Cambia tono (semitonos) y/o tempo (factor) sin deformar. */
-  async function pitchTempo(buf, semitones, tempo = 1, onProgress) {
+  /** Cambia tono (semitonos) y/o tempo (factor) sin deformar. opts.formants: conserva el timbre de la voz. */
+  async function pitchTempo(buf, semitones, tempo = 1, onProgress, opts = {}) {
     const ch = chans(buf);
-    const r = await run('pitchTempo', { channels: ch, semitones, tempo }, ch.map((x) => x.buffer), onProgress);
+    const r = await run('pitchTempo', { channels: ch, semitones, tempo, sr: buf.sampleRate, formants: !!opts.formants }, ch.map((x) => x.buffer), onProgress);
     return toBuffer(r, buf.sampleRate);
   }
   function stereo(buf) { const L = buf.getChannelData(0).slice(); const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(); return { L, R }; }

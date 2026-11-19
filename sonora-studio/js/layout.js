@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Sonora Studio', version: '0.3.0', edition: cfg.edition || 'community',
+    name: 'Sonora Studio', version: '0.4.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -24,9 +24,16 @@ const SonoraLayout = (() => {
   const { S, el, $, $$, toast } = SN;
   const uid = () => window.SonoraCollab?.me?.()?.id || 'local';
   const KEY = () => 'sonora_ui_' + uid();
-  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: [], grids: {} };
+  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: ['visual'], grids: {}, v4: true };
   let ui = load();
-  function load() { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY()) || '{}') }; } catch (e) { return { ...DEFAULT }; } }
+  function load() {
+    try {
+      const u = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY()) || '{}') };
+      // v0.4: «Visual» (proyección) queda oculta por defecto; se activa en ⚙ → Vistas en la barra
+      if (!u.v4) { u.v4 = true; if (!u.hidden.includes('visual')) u.hidden = [...u.hidden, 'visual']; }
+      return u;
+    } catch (e) { return { ...DEFAULT }; }
+  }
   function save() { try { localStorage.setItem(KEY(), JSON.stringify(ui)); } catch (e) { /* */ } }
   const THEMES = {
     studio: { name: 'Estudio', vars: { '--bg': '#0c0e14', '--bg2': '#12151e', '--panel': '#171b26', '--panel2': '#1d2230', '--line': '#262c3c', '--line2': '#323a4e' } },
@@ -141,7 +148,7 @@ const SonoraLayout = (() => {
     if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     SonoraMIDI.init(false);
   }
-  return { panelGrid, openCustomize, openAbout, init, reload: () => { ui = load(); applyUI(); } };
+  return { panelGrid, openCustomize, openAbout, init, reload: () => { ui = load(); applyUI(); }, viewVisible: (v) => !ui.hidden.includes(v) };
 })();
 
 window.SonoraEdition = SonoraEdition;

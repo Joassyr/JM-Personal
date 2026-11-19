@@ -40,7 +40,7 @@
     const b = S.buffers[id];
     setTimeout(async () => {
       try {
-        const blob = Engine.encodeWav(b.buffer);
+        const blob = Engine.encodeWav(b.buffer, b.cat === 'Grabaciones' ? 24 : 16);
         await api(`/api/audio/${encodeURIComponent(id)}?name=${encodeURIComponent(b.name)}&cat=${encodeURIComponent(b.cat)}`, { method: 'PUT', body: blob, headers: { 'Content-Type': 'audio/wav' } });
         setSync('ok');
       } catch (e) { C.uploaded.delete(id); toast('No se pudo subir el audio: ' + e.message); }
@@ -77,7 +77,7 @@
   }
   function referencedBuffers(doc) {
     const ids = new Set();
-    Object.values(doc.tracks || {}).forEach((t) => { (t.clips || []).forEach((c) => ids.add(c.bufferId)); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
+    Object.values(doc.tracks || {}).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
     const p = doc.production;
     if (p) { [...p.assets, ...p.cues].forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
     return [...ids].filter(Boolean);
@@ -413,7 +413,7 @@
     if (C.online || document.getElementById('splash') || !window.SonoraStore) return;
     const doc = docNow(), j = JSON.stringify(doc);
     if (j === lastAuto) return; lastAuto = j;
-    for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || savedBufs.has(id) || !S.buffers[id]) continue; savedBufs.add(id); const b = S.buffers[id]; await SonoraStore.set('buf:' + id, { name: b.name, cat: b.cat, hidden: !!b.hidden, wav: Engine.encodeWav(b.buffer) }); }
+    for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || savedBufs.has(id) || !S.buffers[id]) continue; savedBufs.add(id); const b = S.buffers[id]; await SonoraStore.set('buf:' + id, { name: b.name, cat: b.cat, hidden: !!b.hidden, wav: Engine.encodeWav(b.buffer, b.cat === 'Grabaciones' ? 24 : 16) }); }
     await SonoraStore.set('project', { doc, savedAt: Date.now(), title: S.production?.title || 'Proyecto' });
     setSaved(Date.now());
   }

@@ -314,8 +314,8 @@
       { id: 'pads', title: 'Pads', body: () => SonoraPads.panel(), span: 1 },
       { id: 'tracks', title: 'Pistas de la canción', body: panelTracks, span: 1 },
       { id: 'output', title: 'Salida, click y guía', body: panelOutput, span: 1 },
-      { id: 'visual', title: 'Visual (pantalla LED)', body: () => window.SonoraVisual?.miniPanel() || el('div'), span: 1 },
-    ];
+      window.SonoraLayout?.viewVisible?.('visual') ? { id: 'visual', title: 'Visual (pantalla LED)', body: () => window.SonoraVisual?.miniPanel() || el('div'), span: 1 } : null,
+    ].filter(Boolean);
     box.append(window.SonoraLayout ? SonoraLayout.panelGrid('live', panels) : el('div', {}, panels.map((p) => p.body())));
     box.scrollTop = scroll;
   }

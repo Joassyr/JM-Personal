@@ -325,6 +325,7 @@
 
   /* =================== GRABACIÓN =================== */
   async function toggleRecord() {
+    if (window.SonoraRecorder) return SonoraRecorder.toggle();
     if (S.recording) { stopRecording(); return; }
     let stream;
     try {
@@ -349,7 +350,8 @@
     S.recStart = curBeat();
     rec.start(); updateTransportUI(); toast('Grabando en ' + t.name);
   }
-  function stopRecording() {
+  function stopRecording(at) {
+    if (window.SonoraRecorder) return SonoraRecorder.stop(at);
     if (!S.recording) return;
     S.recording = false; try { S.recorder.stop(); } catch (e) { /* */ }
     updateTransportUI();
@@ -404,7 +406,7 @@
   async function exportMix() {
     toast('Renderizando mezcla…');
     const buf = await renderOffline(null); if (!buf) return;
-    download(Engine.encodeWav(buf), `sonora-mezcla-${S.bpm}bpm.wav`);
+    download(Engine.encodeWav(buf, 24), `sonora-mezcla-${S.bpm}bpm.wav`);
     toast('Mezcla exportada (WAV 44.1 kHz / 16 bit)');
   }
   async function exportStems() {
@@ -413,7 +415,7 @@
     for (const t of ts) {
       toast('Renderizando stem: ' + t.name);
       const buf = await renderOffline(t);
-      if (buf) download(Engine.encodeWav(buf), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`);
+      if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`);
     }
     toast(`${ts.length} stems exportados`);
   }
@@ -423,7 +425,7 @@
     for (const r of roles) {
       toast('Renderizando stem de ' + r.name);
       const buf = await renderOffline(null, r.id);
-      if (buf) download(Engine.encodeWav(buf), `stem-${r.code}.wav`);
+      if (buf) download(Engine.encodeWav(buf, 24), `stem-${r.code}.wav`);
     }
     toast(`${roles.length} stems por categoría exportados`);
   }
@@ -1014,9 +1016,10 @@
   function renderEditor() {
     const f = selClip();
     $('#ed-empty').style.display = f ? 'none' : 'grid';
-    if (!f) { $('#ed-title').textContent = 'Editor de diseño sonoro'; $('#ed-info').textContent = 'Haz doble clic en un clip del arreglo para editarlo aquí.'; const cv = $('#ed-canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+    if (!f) { renderVersions(); $('#ed-title').textContent = 'Editor de diseño sonoro'; $('#ed-info').textContent = 'Haz doble clic en un clip del arreglo para editarlo aquí.'; const cv = $('#ed-canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
     const { t, c } = f, b = S.buffers[c.bufferId];
     $('#ed-title').textContent = c.name;
+    renderVersions();
     const sel = Math.abs(S.ed.s1 - S.ed.s0) > 0.001;
     $('#ed-info').textContent = `Pista: ${t.name} · ${b.buffer.numberOfChannels === 2 ? 'Estéreo' : 'Mono'} · ${b.buffer.sampleRate} Hz · Duración ${c.duration.toFixed(3)}s` +
       (sel ? ` · Selección ${Math.min(S.ed.s0, S.ed.s1).toFixed(3)}–${Math.max(S.ed.s0, S.ed.s1).toFixed(3)}s (${Math.abs(S.ed.s1 - S.ed.s0).toFixed(3)}s)` : ' · Sin selección: las operaciones afectan a todo el clip');
@@ -1174,6 +1177,19 @@
     phase: (b, a, z) => { forRange(b, a, z, (v) => -v); return b; },
     pitchUp1: (b) => renderThrough(b, (c, s, d) => s.connect(d), 0, Math.pow(2, 1 / 12)),
     pitchDown1: (b) => renderThrough(b, (c, s, d) => s.connect(d), 0, Math.pow(2, -1 / 12)),
+    /* tono sin deformar: phase vocoder (misma duración), opcionalmente conservando formantes */
+    pitchKeep: async (b, a, z, all, st) => {
+      const formants = !!$('#ed-formants')?.checked;
+      toast(`Cambiando el tono ${st > 0 ? '+' : ''}${st}…`);
+      if (all) return SonoraDSP.pitchTempo(b, st, 1, null, { formants });
+      const seg = await SonoraDSP.pitchTempo(sliceBuf(b, a, z), st, 1, null, { formants });
+      const fadeN = Math.min(256, Math.floor((z - a) / 4));
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const d = b.getChannelData(c), sd = seg.getChannelData(Math.min(c, seg.numberOfChannels - 1));
+        for (let i = 0; i < z - a; i++) { const w = i < fadeN ? i / fadeN : i > z - a - fadeN ? (z - a - i) / fadeN : 1; d[a + i] = d[a + i] * (1 - w) + (sd[i] || 0) * w; }
+      }
+      return b;
+    },
     pitchUp12: (b) => renderThrough(b, (c, s, d) => s.connect(d), 0, 2),
     pitchDown12: (b) => renderThrough(b, (c, s, d) => s.connect(d), 0, 0.5),
     reverb: (b) => renderThrough(b, (c, s, d) => {
@@ -1190,30 +1206,65 @@
       return OPS.reverse(wet, 0, wet.length);
     },
   };
-  const OP_NAMES = { crop: 'Recortado', cut: 'Selección eliminada', silence: 'Silenciado', stutter: 'Stutter', normalize: 'Normalizado', gainUp: '+3 dB', gainDown: '−3 dB', fadeIn: 'Fade in', fadeOut: 'Fade out', reverse: 'Invertido', lofi: 'Lo‑Fi', dc: 'DC eliminado', denoise: 'Puerta de ruido aplicada', mono: 'Convertido a mono', phase: 'Fase invertida', pitchUp1: '+1 semitono', pitchDown1: '−1 semitono', pitchUp12: '+12 semitonos', pitchDown12: '−12 semitonos', reverb: 'Reverb impresa', reverseReverb: 'Reverb invertida' };
+  const OP_NAMES = { crop: 'Recortado', cut: 'Selección eliminada', silence: 'Silenciado', stutter: 'Stutter', normalize: 'Normalizado', gainUp: '+3 dB', gainDown: '−3 dB', fadeIn: 'Fade in', fadeOut: 'Fade out', reverse: 'Invertido', lofi: 'Lo‑Fi', dc: 'DC eliminado', denoise: 'Puerta de ruido aplicada', mono: 'Convertido a mono', phase: 'Fase invertida', pitchUp1: '+1 semitono', pitchDown1: '−1 semitono', pitchUp12: 'Cinta rápida', pitchDown12: 'Cinta lenta', reverb: 'Reverb impresa', reverseReverb: 'Reverb invertida' };
+  /* =================== VERSIONES (edición no destructiva) ===================
+   * Cada operación crea una versión nueva del audio; las anteriores, incluida la
+   * original, se conservan en el clip y se puede volver a cualquiera. */
+  function ensureVersions(c) {
+    if (!c.versions) { c.versions = [{ bufferId: c.bufferId, offset: c.offset, duration: c.duration, label: 'Original' }]; c.vi = 0; }
+    return c.versions;
+  }
+  function useVersion(c, i) {
+    const v = ensureVersions(c)[i]; if (!v || !S.buffers[v.bufferId]) return toast('Esa versión no está disponible');
+    commit();
+    Object.assign(c, { bufferId: v.bufferId, offset: v.offset, duration: v.duration, vi: i });
+    if (v.start != null) c.start = v.start; // tomas grabadas: cada una conserva su posición
+    c.fadeIn = Math.min(c.fadeIn, c.duration / 2); c.fadeOut = Math.min(c.fadeOut, c.duration / 2);
+    S.ed.s0 = S.ed.s1 = 0;
+    renderAll(); if (S.playing) restartPlayback();
+    toast(i === 0 ? 'Volviste al audio original' : 'Versión: ' + v.label);
+  }
+  function renderVersions() {
+    const box = $('#ed-versions'); if (!box) return;
+    box.innerHTML = '';
+    const f = selClip(); if (!f) return;
+    const c = f.c, vs = c.versions || [{ label: 'Original' }], cur = c.vi ?? 0;
+    box.append(...[el('span', { class: 'mini', title: 'Las ediciones nunca borran el audio: cada una crea una versión nueva' }, 'Versiones'),
+      ...vs.map((v, i) => el('button', { class: 'ver' + (i === cur ? ' on' : ''), title: i === cur ? 'Versión actual' : 'Volver a esta versión', onclick: () => i !== cur && useVersion(c, i) }, `${i}. ${v.label}`)),
+      cur !== 0 ? el('button', { class: 'btn small ghost', onclick: () => useVersion(c, 0) }, '↺ Volver al original') : null,
+      el('span', { class: 'dim ver-note' }, vs.length > 1 ? 'Nada se borra: puedes volver a cualquier versión.' : 'Edición no destructiva: el audio original siempre se conserva.')].filter(Boolean));
+  }
   async function edApply(op) {
     const f = selClip(); if (!f) return toast('Abre un clip en el editor primero');
     edStop();
+    let stArg = 0;
+    if (op.startsWith('pt:')) { stArg = +op.slice(3); op = 'pitchKeep'; }
     const { c } = f, b = S.buffers[c.bufferId], sr = b.buffer.sampleRate;
     const base = sliceBuf(b.buffer, Math.floor(c.offset * sr), Math.floor((c.offset + c.duration) * sr));
     let a = Math.floor(Math.min(S.ed.s0, S.ed.s1) * sr), z = Math.floor(Math.max(S.ed.s0, S.ed.s1) * sr);
     const all = z - a < sr * 0.002;
     if (all) { a = 0; z = base.length; }
     a = clamp(a, 0, base.length); z = clamp(z, a, base.length);
-    const res = await (OPS[op] || SonoraFX.OPS[op])(base, a, z, all);
+    let res;
+    try { res = await (OPS[op] || SonoraFX.OPS[op])(base, a, z, all, stArg); } catch (e) { return toast('No se pudo aplicar: ' + e.message); }
     if (!res) return toast('Esta operación necesita una selección');
     commit();
     const prevStartSec = c.start * spb();
+    const label = op === 'pitchKeep' ? `Tono ${stArg > 0 ? '+' : ''}${stArg}${$('#ed-formants')?.checked ? ' (formantes)' : ''}` : (OP_NAMES[op] || SFX_NAMES[op] || op) + (all ? '' : ' (selección)');
     const id = addBuffer(c.name, res, 'Ediciones', true);
+    const vs = ensureVersions(c);
+    vs.push({ bufferId: id, offset: 0, duration: res.duration, label });
+    c.vi = vs.length - 1;
     c.bufferId = id; c.offset = 0; c.duration = res.duration;
     c.fadeIn = Math.min(c.fadeIn, c.duration / 2); c.fadeOut = Math.min(c.fadeOut, c.duration / 2);
     c.start = prevStartSec / spb();
     if (op === 'crop') { S.ed.s0 = S.ed.s1 = 0; }
     if (op === 'cut' || op === 'stutter') { S.ed.s1 = S.ed.s0 = Math.min(S.ed.s0, S.ed.s1); }
-    if (/^pitch|reverb|reverseReverb/.test(op)) { S.ed.s0 = S.ed.s1 = 0; }
+    if (/^pitch(Up|Down)|reverb|reverseReverb/.test(op)) { S.ed.s0 = S.ed.s1 = 0; }
     renderAll(); if (S.playing) restartPlayback();
-    toast(OP_NAMES[op] || { loopify: 'Loop sin costura', pitchKeepDown: 'Tono −3 st (misma duración)', pitchKeepUp: 'Tono +3 st (misma duración)', vozTinieblas: 'Voz de tinieblas', vozCelestial: 'Voz celestial', vozNarrador: 'Voz de narrador', vozFuera: 'Voz fuera de escena', vozEco: 'Eco' }[op] || 'Hecho');
+    toast(label + ' · versión ' + c.vi + ' (el original se conserva)');
   }
+  const SFX_NAMES = { loopify: 'Loop sin costura', pitchKeepDown: 'Tono −3', pitchKeepUp: 'Tono +3', vozTinieblas: 'Voz de tinieblas', vozCelestial: 'Voz celestial', vozNarrador: 'Voz de narrador', vozFuera: 'Voz fuera de escena', vozEco: 'Eco' };
 
   /* =================== MÁSTER UI =================== */
   function renderMaster() {
@@ -1330,7 +1381,10 @@
   function tick() {
     if (S.playing) {
       let b = curBeat();
-      if (S.loop.on && S.loop.end > S.loop.start && b >= S.loop.end) { seek(S.loop.start); b = S.loop.start; }
+      if (S.loop.on && S.loop.end > S.loop.start && b >= S.loop.end) {
+        if (S.recording) stopRecording(S.startCtx + (S.loop.end - S.startBeat) * spb()); // punch out
+        seek(S.loop.start); b = S.loop.start;
+      }
       S.posBeat = b;
       updatePlayhead(); drawRuler();
     }
@@ -1499,6 +1553,7 @@
     play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
     commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
     renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
+    toggleRecord, stopRecording, undo, redo, updateTransportUI,
   };
   async function loadLibraryAt(bpm) {
     if (S.libBpms.has(bpm)) return;

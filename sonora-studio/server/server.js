@@ -36,26 +36,42 @@ let audioIndex = load('audio-index.json', {});
 let settings = load('settings.json', { osc: { enabled: false, port: 9000 } });
 let lastCtlState = null;
 
-/* ---------------- separación con IA (Demucs, opcional) ---------------- */
+/* ---------------- separación con IA (opcional) ----------------
+ *  Demucs (htdemucs / htdemucs_6s): voz, batería, bajo, guitarra, piano, otros.
+ *  audio-separator (UVR) encadenado: voz → voz principal + coros; otros → vientos
+ *  (+ cuerdas si se configura un modelo con SONORA_STRINGS_MODEL).
+ *  Corre en segundo plano: POST /api/separate inicia el trabajo, GET /api/separate/<id> informa.
+ */
 const { spawn, spawnSync } = require('child_process');
 const os = require('os');
-function detectDemucs() {
-  if (process.env.SONORA_DEMUCS_CMD) return process.env.SONORA_DEMUCS_CMD.split(' ');
-  for (const c of [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]) {
-    try { const r = spawnSync(c[0], [...c.slice(1), '--help'], { timeout: 20000, stdio: 'ignore', shell: process.platform === 'win32' }); if (r.status === 0) return c; } catch (e) { /* no está */ }
+function detectCmd(envVar, candidates) {
+  if (process.env[envVar]) return process.env[envVar].split(' ');
+  for (const c of candidates) {
+    try { const r = spawnSync(c[0], [...c.slice(1), '--help'], { timeout: 30000, stdio: 'ignore', shell: process.platform === 'win32' }); if (r.status === 0) return c; } catch (e) { /* no está */ }
   }
   return null;
 }
-const DEMUCS = detectDemucs();
-let separating = false;
-function runDemucs(input, outDir) {
+const DEMUCS = detectCmd('SONORA_DEMUCS_CMD', [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]);
+const SEPARATOR = detectCmd('SONORA_SEPARATOR_CMD', [['audio-separator'], ['python3', '-m', 'audio_separator.utils.cli'], ['python', '-m', 'audio_separator.utils.cli'], ['py', '-m', 'audio_separator.utils.cli']]);
+const SEP_MODELS = {
+  karaoke: process.env.SONORA_KARAOKE_MODEL || 'UVR_MDXNET_KARA_2.onnx',
+  winds: process.env.SONORA_WIND_MODEL || '17_HP-Wind_Inst-UVR.pth',
+  strings: process.env.SONORA_STRINGS_MODEL || '',
+};
+const SEP_MODES = {
+  4: { name: '4 pistas', stems: ['vocals', 'drums', 'bass', 'other'] },
+  6: { name: '6 pistas', stems: ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] },
+  full: { name: 'Completa', stems: ['vocals', 'backing', 'drums', 'bass', 'guitar', 'piano', 'winds', 'strings', 'other'] },
+};
+const STEM_LABEL = { vocals: 'Voz principal', backing: 'Coros', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarras', piano: 'Piano y teclados', winds: 'Vientos', strings: 'Cuerdas', other: 'Otros' };
+function runTool(cmd, args, onLine) {
   return new Promise((resolve, reject) => {
-    const args = [...DEMUCS.slice(1), '-n', process.env.SONORA_DEMUCS_MODEL || 'htdemucs', '-o', outDir, input];
-    const ch = spawn(DEMUCS[0], args, { shell: process.platform === 'win32' });
+    const ch = spawn(cmd[0], [...cmd.slice(1), ...args], { shell: process.platform === 'win32' });
     let err = '';
-    ch.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-4000); });
+    const feed = (d) => { const t = String(d); err += t; if (err.length > 8000) err = err.slice(-4000); onLine?.(t); };
+    ch.stderr.on('data', feed); ch.stdout.on('data', feed);
     ch.on('error', reject);
-    ch.on('close', (code) => (code === 0 ? resolve() : reject(new Error('Demucs terminó con error: ' + err.split('\n').filter(Boolean).slice(-2).join(' ')))));
+    ch.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.split('\n').map((x) => x.trim()).filter(Boolean).slice(-2).join(' ') || 'código ' + code))));
   });
 }
 function findStem(dir, name) {
@@ -66,6 +82,59 @@ function findStem(dir, name) {
   }
   return null;
 }
+/** audio-separator deja dos archivos «nombre_(Etiqueta)_modelo.wav»: uno es el instrumento buscado y el otro el resto. */
+async function splitWith(model, input, outDir, onPct) {
+  fs.mkdirSync(outDir, { recursive: true });
+  await runTool(SEPARATOR, [input, '--model_filename', model, '--output_dir', outDir, '--output_format', 'WAV'], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) onPct(+m[1] / 100); });
+  const files = fs.readdirSync(outDir).filter((f) => /\.wav$/i.test(f)).map((f) => ({ f: path.join(outDir, f), label: (f.match(/_\(([^)]+)\)/) || [])[1] || '' }));
+  if (files.length < 2) throw new Error('el modelo ' + model + ' no generó las dos pistas');
+  const isRest = (l) => /^(no[ _]|instrumental|other|without|rest)/i.test(l);
+  const rest = files.find((x) => isRest(x.label)) || files[1], target = files.find((x) => x !== rest);
+  return { target: target.f, rest: rest.f };
+}
+const jobs = new Map();
+let separating = false;
+async function runSeparation(job, input, work, name, me) {
+  const set = (p, msg) => { job.progress = Math.max(job.progress, Math.min(0.99, p)); if (msg) job.msg = msg; };
+  const want = SEP_MODES[job.mode];
+  const six = job.mode !== '4' && job.mode !== 4;
+  const stages = 1 + (job.mode === 'full' && SEPARATOR ? 2 + (SEP_MODELS.strings ? 1 : 0) : 0);
+  let stage = 0;
+  const stageP = (x) => (stage + x) / stages;
+  set(0.02, six ? 'Separando en 6 pistas (IA)…' : 'Separando en 4 pistas (IA)…');
+  const outDir = path.join(work, 'out');
+  await runTool(DEMUCS, ['-n', six ? process.env.SONORA_DEMUCS_MODEL_6 || 'htdemucs_6s' : process.env.SONORA_DEMUCS_MODEL || 'htdemucs', '-o', outDir, input], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) set(stageP(+m[1] / 100) * 0.95); });
+  const files = {};
+  for (const st of six ? ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] : ['vocals', 'drums', 'bass', 'other']) {
+    const f = findStem(outDir, st); if (!f) throw new Error('Demucs no generó la pista ' + st); files[st] = f;
+  }
+  stage++;
+  if (job.mode === 'full' && SEPARATOR) {
+    set(stageP(0), 'Separando voz principal y coros…');
+    const v = await splitWith(SEP_MODELS.karaoke, files.vocals, path.join(work, 'kara'), (x) => set(stageP(x) * 0.95));
+    files.vocals = v.target; files.backing = v.rest; stage++;
+    set(stageP(0), 'Separando los vientos…');
+    const w = await splitWith(SEP_MODELS.winds, files.other, path.join(work, 'wind'), (x) => set(stageP(x) * 0.95));
+    files.winds = w.target; files.other = w.rest; stage++;
+    if (SEP_MODELS.strings) {
+      set(stageP(0), 'Separando las cuerdas…');
+      const s2 = await splitWith(SEP_MODELS.strings, files.other, path.join(work, 'str'), (x) => set(stageP(x) * 0.95));
+      files.strings = s2.target; files.other = s2.rest; stage++;
+    }
+  }
+  const stems = {}, names = {};
+  for (const st of want.stems) {
+    if (!files[st]) continue;
+    const id = 'u-sep-' + crypto.randomBytes(6).toString('hex') + '-' + st;
+    fs.copyFileSync(files[st], audioPath(id));
+    audioIndex[id] = { name: `${name.replace(/\.[^.]+$/, '')} · ${STEM_LABEL[st]}`, cat: 'Stems', type: 'audio/wav', by: me.id, at: Date.now() };
+    stems[st] = id; names[st] = STEM_LABEL[st];
+  }
+  saveSoon('audio-index.json', () => audioIndex, 200);
+  const missing = job.mode === 'full' ? ['backing', 'winds'].filter((k) => !stems[k]) : [];
+  Object.assign(job, { state: 'done', progress: 1, msg: 'Listo', stems, names, note: missing.length ? 'Para separar coros y vientos instala también audio-separator (ver instalar-separacion-ia).' : SEP_MODELS.strings ? '' : 'Las cuerdas (violines) quedan en «Otros»: no hay un modelo libre fiable para aislarlas.' });
+}
+setInterval(() => { const now = Date.now(); for (const [id, j] of jobs) if (j.state !== 'running' && now - j.at > 3600e3) jobs.delete(id); }, 600e3).unref();
 
 /* ---------------- roles y permisos ---------------- */
 const PERMS = ['arrange', 'allTracks', 'createTracks', 'mix', 'master', 'production', 'show', 'upload'];
@@ -154,7 +223,7 @@ function serveStatic(req, res, url) {
 async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
-    if (p === '/api/status') return send(res, 200, { ok: true, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, osc: settings.osc });
+    if (p === '/api/status') return send(res, 200, { ok: true, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
@@ -211,28 +280,24 @@ async function api(req, res, url) {
       save('settings.json', settings); return send(res, 200, settings);
     }
     if (p === '/api/separate' && m === 'POST') {
-      if (!DEMUCS) return send(res, 400, { error: 'Demucs no está instalado en el servidor' });
+      if (!DEMUCS) return send(res, 400, { error: 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
       if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
       if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
-      separating = true;
+      const mode = SEP_MODES[url.searchParams.get('mode')] ? url.searchParams.get('mode') : '4';
+      const name = (url.searchParams.get('name') || 'cancion').replace(/[^\w.\- ]+/g, '_').slice(0, 80) || 'cancion';
       const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-sep-'));
-      try {
-        const name = (url.searchParams.get('name') || 'cancion').replace(/[^\w.\- ]+/g, '_').slice(0, 80) || 'cancion';
-        const input = path.join(work, name);
-        fs.writeFileSync(input, await readBody(req, 400 * 1024 * 1024));
-        await runDemucs(input, path.join(work, 'out'));
-        const stems = {};
-        for (const st of ['vocals', 'drums', 'bass', 'other']) {
-          const f = findStem(path.join(work, 'out'), st); if (!f) throw new Error('Demucs no generó la pista ' + st);
-          const id = 'u-sep-' + crypto.randomBytes(6).toString('hex') + '-' + st;
-          fs.copyFileSync(f, audioPath(id));
-          audioIndex[id] = { name: `${name.replace(/\.[^.]+$/, '')} · ${st}`, cat: 'Stems', type: 'audio/wav', by: me.id, at: Date.now() };
-          stems[st] = id;
-        }
-        saveSoon('audio-index.json', () => audioIndex, 200);
-        return send(res, 200, { stems });
-      } finally { separating = false; fs.rmSync(work, { recursive: true, force: true }); }
+      const input = path.join(work, name.replace(/\.[^.]+$/, '') + '.wav');
+      try { fs.writeFileSync(input, await readBody(req, 600 * 1024 * 1024)); } catch (e) { fs.rmSync(work, { recursive: true, force: true }); throw e; }
+      const id = crypto.randomBytes(8).toString('hex');
+      const job = { id, mode, state: 'running', progress: 0, msg: 'Preparando…', at: Date.now(), by: me.id };
+      jobs.set(id, job); separating = true;
+      runSeparation(job, input, work, name, me)
+        .catch((e) => Object.assign(job, { state: 'error', error: 'La IA falló: ' + e.message }))
+        .finally(() => { separating = false; job.at = Date.now(); fs.rmSync(work, { recursive: true, force: true }); });
+      return send(res, 202, { job: id });
     }
+    const sj = p.match(/^\/api\/separate\/([a-f0-9]+)$/);
+    if (sj && m === 'GET') { const j = jobs.get(sj[1]); if (!j) return send(res, 404, { error: 'Trabajo no encontrado' }); const { by, ...pub } = j; void by; return send(res, 200, pub); }
     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
     const am = p.match(/^\/api\/audio\/(.+)$/);
     if (am) {
@@ -425,7 +490,23 @@ function startOsc() {
 startOsc();
 module.exports = { parseOsc, oscToControl };
 
+/* --open: abre el navegador (lo usan los lanzadores de doble clic) */
+const OPEN = process.argv.includes('--open');
+function openBrowser(u) {
+  const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]];
+  try { const c = spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true, windowsVerbatimArguments: true }); c.on('error', () => console.log('  Abre en el navegador: ' + u)); c.unref(); } catch (e) { console.log('  Abre en el navegador: ' + u); }
+}
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.log(`\n  Sonora ya está abierto en este equipo (puerto ${PORT}).`);
+    if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); setTimeout(() => process.exit(0), 1500); return; }
+    console.log('  Ciérralo antes o usa otro puerto: PORT=8081 node server/server.js');
+    process.exit(1);
+  }
+  throw e;
+});
 server.listen(PORT, HOST, () => {
+  if (OPEN) openBrowser(`http://localhost:${PORT}`);
   const nets = require('os').networkInterfaces();
   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
   console.log(`\n  Sonora Studio · servidor de colaboración`);
@@ -433,7 +514,7 @@ server.listen(PORT, HOST, () => {
   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
   console.log(`  Datos en:   ${DATA}`);
   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
-  console.log(`  Separación IA (Demucs): ${DEMUCS ? 'disponible' : 'no instalada (opcional, ver README)'}`);
+  console.log(`  Separación IA: ${DEMUCS ? 'Demucs listo (4 y 6 pistas)' + (SEPARATOR ? ' + audio-separator (coros y vientos)' : '') : 'no instalada (opcional: instalar-separacion-ia)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');
 });
