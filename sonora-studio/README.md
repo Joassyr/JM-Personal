@@ -47,8 +47,38 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 2. **¿Descargaste la versión nueva en otra carpeta?** Copia la carpeta `server/data` de la versión anterior a la nueva: ahí están tus usuarios, el proyecto y el audio. Si no la copias, Sonora empieza en blanco y te pide crear la cuenta otra vez.
 3. **¿La ventana negra muestra un error?** Tómale una foto: el mensaje dice qué pasó. La ventana ya no se cierra sola cuando hay un error.
 4. Si el navegador no se abre solo, entra a mano a `http://localhost:8080`.
+5. **¿Se queda en «Conectando con el equipo…»?** Era un error de la versión 0.6, corregido en la 0.7. Chrome no deja encender el audio hasta que haces clic, y cuando Sonora entraba solo con tu sesión recordada se quedaba esperando ese permiso. Ahora abre igual y enciende el audio con tu primer clic. Si alguna vez algo falla al abrir, Sonora muestra el motivo y los botones «Reintentar» y «Entrar de nuevo», en vez de quedarse cargando.
 
 Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+
+## Lo nuevo (v0.7): asistente con Claude dentro de Sonora
+
+El botón **✦ Asistente** (arriba a la derecha) abre un panel para hacer consultas y pedir textos sin salir de la app. El asistente ve tu plan de producción, tus pistas, los efectos de cada clip y lo que tengas seleccionado, así que puedes preguntarle:
+
+- «¿Qué me falta para la función?»: assets y cues pendientes por escena, y los próximos pasos.
+- «Receta para una risa de Satanás en catedral»: generador, capas de efectos, valores y orden.
+- «Ordena este guion técnico»: pega el texto o adjúntalo con 📎 y lo devuelve en tablas por escena (cues, assets por categoría y pendientes).
+- La hoja de cues para el operador, un plan de grabación o una revisión de la mezcla.
+
+La lista **Consultas rápidas** tiene estas preguntas listas. **Normal / Rápido / A fondo** elige cuánto piensa: «A fondo» tarda y cuesta más. Si desmarcas **Incluir el proyecto**, la pregunta va sin datos de la obra. Cada respuesta se puede **Copiar** o **Descargar .md**, y la conversación queda guardada en tu navegador. ⟲ empieza una nueva.
+
+**Activarlo (una vez, lo hace el administrador):**
+
+1. La primera vez que abres `ABRIR SONORA` con internet, se instala solo el componente del asistente (el SDK oficial de Claude). Si no hay internet, Sonora abre igual y lo instala la próxima vez.
+2. Entra a [platform.claude.com](https://platform.claude.com), agrega créditos y crea una clave en «API Keys». **La API se paga por uso y es aparte de la suscripción de claude.ai.**
+3. En Sonora: ✦ Asistente → pega la clave → Guardar. Sonora la comprueba antes de guardarla.
+
+La clave se guarda solo en la PC del servidor (`server/data/assistant.json`). El navegador y el equipo nunca la reciben, y solo el administrador puede cambiarla o quitarla (⚙). Los demás miembros pueden hacer consultas, y el costo va a la cuenta de esa clave.
+
+El asistente usa Claude Opus 5.5. Si Claude rechaza una consulta por seguridad, Sonora reintenta automáticamente con un modelo de respaldo (función «fallbacks» de la API). No recuerda las conversaciones de otros chats: solo lo que hay en el panel y el contexto del proyecto.
+
+### Los efectos afectan solo lo que eliges
+
+- Una capa en la pestaña **Clip** suena solo en ese clip: una distorsión en el clip de la guitarra no toca la voz ni las otras pistas.
+- La pestaña **Pista** afecta solo a esa pista.
+- El **Máster** afecta a todo.
+
+Esto está comprobado en las pruebas de esta versión.
 
 ## Lo nuevo (v0.6): efectos por clip, en capas
 
@@ -262,8 +292,10 @@ sonora-studio/
 ├── js/loudness.js       medición LUFS del máster
 ├── js/store.js          autoguardado local (IndexedDB)
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado
+├── js/assistant.js      panel ✦ Asistente (consultas con Claude)
 ├── plugins/             ejemplo de plugin
-├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js, sin dependencias)
+├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
+├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
 ├── ABRIR SONORA.bat · Abrir Sonora.command · abrir-sonora.sh   abrir con doble clic
 └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
 ```

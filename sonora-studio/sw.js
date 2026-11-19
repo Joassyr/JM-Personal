@@ -1,9 +1,9 @@
 /* Sonora Studio — service worker: permite instalar la app y abrirla sin conexión
  * (solo la interfaz; el proyecto del equipo necesita el servidor). */
-const CACHE = 'sonora-v6';
+const CACHE = 'sonora-v7';
 const SHELL = ['./', 'index.html', 'js/store.js', 'remote.html', 'config.js', 'css/style.css', 'icon.svg', 'manifest.webmanifest',
   'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/recorder.js', 'js/loudness.js', 'js/plugins.js', 'js/clipfx.js', 'js/production.js', 'js/script-import.js',
-  'js/stems.js', 'js/instrument.js', 'js/sampler.js', 'js/pads.js', 'js/live.js', 'js/midi.js', 'js/remote.js', 'js/layout.js', 'js/collab.js'];
+  'js/stems.js', 'js/instrument.js', 'js/sampler.js', 'js/pads.js', 'js/live.js', 'js/midi.js', 'js/remote.js', 'js/assistant.js', 'js/layout.js', 'js/collab.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

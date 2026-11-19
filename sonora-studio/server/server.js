@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -222,7 +222,7 @@ function readBody(req, limit = 1e6) {
     req.on('error', reject);
   });
 }
-async function readJson(req) { const b = await readBody(req); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
+async function readJson(req, limit) { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
 const safeId = (id) => /^[A-Za-z0-9_.@:-]{3,120}$/.test(id);
 const audioPath = (id) => path.join(AUDIO, crypto.createHash('sha1').update(id).digest('hex') + '.bin');
 
@@ -237,6 +237,12 @@ function serveStatic(req, res, url) {
     fs.createReadStream(full).pipe(res);
   });
 }
+
+/* ---------------- asistente (Claude) ---------------- */
+const assistant = require('./assistant').create({
+  DATA, readJson, send,
+  saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+});
 
 /* ---------------- API ---------------- */
 async function api(req, res, url) {
@@ -291,6 +297,7 @@ async function api(req, res, url) {
         return send(res, 200, { ok: true });
       }
     }
+    if (await assistant.handle(p, m, req, res, me)) return;
     if (p === '/api/settings' && m === 'GET') return send(res, 200, settings);
     if (p === '/api/settings' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
@@ -546,6 +553,8 @@ server.listen(PORT, HOST, () => {
   console.log(`  Datos en:   ${DATA}`);
   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
   console.log('  Separación IA: revisando en segundo plano…');
+  const as = assistant.status();
+  console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SONORA lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');
 });

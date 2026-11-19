@@ -1593,9 +1593,19 @@
     applyAll();
   }
 
+  function resumeAudio() {
+    if (ctx.state === 'running') return;
+    try { ctx.resume().catch(() => {}); } catch (e) { /* */ }
+    if (resumeAudio.armed) return;
+    resumeAudio.armed = true;
+    const on = () => { ctx.resume().catch(() => {}); if (ctx.state === 'running') ['pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, on, true)); };
+    ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, on, true));
+  }
   async function start() {
     $('#btn-start').disabled = true; $('#splash-progress').style.display = 'block';
-    try { await ctx.resume(); } catch (e) { /* */ }
+    // Chrome no deja encender el audio hasta el primer clic: si la sesión entró sola
+    // (sesión recordada), no se espera aquí; se enciende con el primer clic o tecla.
+    resumeAudio();
     const ids = await loadLibrary((p, name) => {
       $('#splash-progress i').style.width = p * 100 + '%';
       $('#splash-progress span').textContent = 'Generando: ' + name;

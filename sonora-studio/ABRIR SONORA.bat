@@ -19,6 +19,12 @@ echo   Sonora Studio  (Node.js %NODEV%)
 echo   Abriendo en tu navegador... si no se abre solo, entra a http://localhost:8080
 echo   Para cerrar el programa, cierra esta ventana.
 echo.
+if not exist "server\node_modules\@anthropic-ai\sdk" (
+  echo   Instalando el asistente ^(solo la primera vez, necesita internet^)...
+  call npm install --prefix server --omit=dev --no-fund --no-audit >nul 2>nul
+  if errorlevel 1 echo   No se pudo instalar ahora: Sonora abre igual y el asistente queda para la proxima vez.
+  echo.
+)
 node server\server.js --open
 if errorlevel 1 (
   echo.

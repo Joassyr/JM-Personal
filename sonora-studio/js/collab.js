@@ -235,7 +235,20 @@
     };
     card.insertBefore(form, $('#splash-progress'));
   }
+  // si algo falla al entrar, se muestra el motivo y un botón para reintentar (nunca un «Conectando…» infinito)
+  function enterFailed(e) {
+    console.error(e);
+    progress('No se pudo abrir el proyecto: ' + (e?.message || e));
+    const box = $('#splash-progress'); if (!box || box.querySelector('.retry')) return;
+    box.append(el('div', { class: 'retry', style: 'margin-top:10px;display:flex;gap:8px;justify-content:center' },
+      el('button', { class: 'btn primary', onclick: () => location.reload() }, 'Reintentar'),
+      el('button', { class: 'btn', onclick: () => { localStorage.removeItem('sonora_token'); location.reload(); } }, 'Entrar de nuevo')));
+  }
   async function enter() {
+    const watchdog = setTimeout(() => { if ($('#splash')) enterFailed(new Error('tarda demasiado. Revisa que la ventana negra de Sonora siga abierta.')); }, 90000);
+    try { await enterInner(); } catch (e) { enterFailed(e); } finally { clearTimeout(watchdog); }
+  }
+  async function enterInner() {
     C.online = true;
     window.SonoraLayout?.reload();
     progress('Conectando con el equipo…');
