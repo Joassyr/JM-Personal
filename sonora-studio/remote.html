@@ -61,7 +61,6 @@
   <button data-tab="show" class="on">Función</button>
   <button data-tab="live">Live</button>
   <button data-tab="pads">Pads</button>
-  <button data-tab="visual">Visual</button>
   <button data-tab="mix">Faders</button>
 </nav>
 <script>
@@ -106,12 +105,6 @@
     if (tab === 'pads') {
       const P = state?.pads || [];
       [0, 1].forEach((b) => { main.append(h('div', { class: 'bank' }, b ? 'Banco B' : 'Banco A')); main.append(h('div', { class: 'grid pads' }, [4, 5, 6, 7, 0, 1, 2, 3].map((k) => { const i = b * 8 + k, p = P[i] || {}; const el = h('button', { class: 'pad', style: `--c:${p.color || '#475569'}` }, p.label || '—'); el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('hit'); send({ pad: i, value: 1 }); }); el.addEventListener('pointerup', () => { el.classList.remove('hit'); send({ pad: i, value: 0, release: true }); }); return el; }))); });
-    }
-    if (tab === 'visual') {
-      const V = state?.visual || { columns: 8, active: -1 };
-      main.append(h('div', { class: 'grid cols' }, Array.from({ length: V.columns }, (_, i) => h('button', { class: 'col' + (i === V.active ? ' on' : ''), onclick: () => send({ action: 'visual-column', arg: i }) }, i + 1))),
-        h('div', { class: 'row' }, h('button', { class: 'btn' + (V.blackout ? ' on' : ''), onclick: () => send({ action: 'visual-blackout' }) }, '■ Negro'), h('button', { class: 'btn', onclick: () => send({ action: 'visual-fade' }) }, 'Fundir')),
-        h('button', { class: 'btn', onclick: () => send({ action: 'visual-next-column' }) }, 'Siguiente columna →'));
     }
     if (tab === 'mix') {
       (state?.controls || []).forEach((c) => { const i = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.75 }); let last = 0; i.oninput = () => { const n = performance.now(); if (n - last > 40) { last = n; send({ control: c.id, value: +i.value }); } }; i.onchange = () => send({ control: c.id, value: +i.value }); main.append(h('div', { class: 'card fader' }, h('span', {}, c.name), i)); });

@@ -3,7 +3,7 @@
  * SONORA STUDIO — Control remoto (equipo receptor)
  *  El celular (remote.html) y las apps OSC (TouchOSC, etc.) envían órdenes
  *  al servidor; el equipo marcado como «receptor» las ejecuta y publica su
- *  estado (cue en espera, secciones de Live, pads, columnas de Visual).
+ *  estado (cue en espera, secciones de Live, pads).
  * ========================================================================= */
 (() => {
   const SN = window.Sonora;
@@ -24,7 +24,6 @@
     return {
       cue: sb ? { code: sb.code, trigger: sb.trigger, effect: sb.effect, live: /^Vivo/.test(sb.exec) && !/respaldo/.test(sb.exec), silence: sb.action === 'silence', next: p.cues[sh.standby + 1]?.code || null } : null,
       live: window.SonoraLive?.remoteState() || null,
-      visual: window.SonoraVisual?.remoteState() || null,
       pads: SonoraPads.pads().pads.map((x) => ({ label: x.label, color: x.color })),
       controls: SonoraActions.listControls().map((c) => ({ id: c.id, name: c.name })),
       at: Date.now(),
@@ -57,7 +56,7 @@
     body.append(
       el('label', { class: 'check big' }, chk, el('div', {}, el('b', {}, 'Este equipo recibe el control remoto'), el('p', { class: 'hint' }, 'Actívalo solo en la PC que reproduce la función (la que está conectada a la consola y a la pantalla). Los demás equipos ignoran las órdenes.'))),
       el('h4', { class: 'mini' }, '1 · Desde el celular (sin instalar nada)'),
-      el('p', {}, 'Abre esta dirección en el navegador del celular (misma red Wi‑Fi) y entra con tu usuario. Tendrás GO, secciones de Live, los 16 pads, columnas de Visual y faders.'),
+      el('p', {}, 'Abre esta dirección en el navegador del celular (misma red Wi‑Fi) y entra con tu usuario. Tendrás GO, secciones de Live, los 16 pads y faders.'),
       el('div', { class: 'url-box' }, el('code', {}, url), el('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(url).then(() => toast('Dirección copiada')) }, 'Copiar')),
       el('p', { class: 'hint' }, 'Consejo: en el celular usa «Agregar a pantalla de inicio» para abrirlo como una app. Crea un usuario con rol «Operador de función» para quien maneje el control.'),
       el('h4', { class: 'mini' }, '2 · Con una app OSC (TouchOSC, OSC/PILOT, Open Stage Control)'),
@@ -67,8 +66,8 @@
         ['/sonora/go', 'GO de la Función'], ['/sonora/fade', 'Fundir todo'], ['/sonora/panic', 'Pánico'],
         ['/sonora/pad/1 … /sonora/pad/16', 'Pads (1 = pulsar, 0 = soltar)'], ['/sonora/section/1 …', 'Live: ir a sección'], ['/sonora/live/play', 'Live: play / stop'],
         ['/sonora/live/next · /sonora/live/prev', 'Live: sección siguiente / anterior'], ['/sonora/live/song/next', 'Live: siguiente canción'], ['/sonora/live/repeat', 'Live: repetir sección'],
-        ['/sonora/visual/column/1 …', 'Visual: lanzar columna'], ['/sonora/visual/blackout · /sonora/visual/fade', 'Visual: negro / fundir'],
-        ['/sonora/fader/master f', 'Volumen máster (0–1)'], ['/sonora/fader/visual-master f', 'Máster de Visual (0–1)'], ['/sonora/fader/bus:amb f', 'Bus de ambientes (también bus:sfx, bus:voz…)'],
+        
+        ['/sonora/fader/master f', 'Volumen máster (0–1)'], ['/sonora/fader/bus:amb f', 'Bus de ambientes (también bus:sfx, bus:voz…)'],
         ['/sonora/action/<id> [arg]', 'Cualquier acción de los pads'],
       ].map(([a, d]) => el('tr', {}, el('td', { class: 'mono' }, a), el('td', {}, d))))));
   }

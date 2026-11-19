@@ -662,7 +662,7 @@
       el('div', { class: 'insp-actions' }, el('button', { class: 'btn small', onclick: () => fire(c) }, '▶ Probar'), ed ? el('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`¿Eliminar ${c.code} de la lista?`)) return; SN.commit(); P().cues = P().cues.filter((x) => x !== c); show.sel = null; renderShow(); } }, 'Eliminar') : null)].filter(Boolean));
     return box;
   }
-  /** Acción adicional al disparar la cue: cambia visuales, salta de sección en Live, etc. */
+  /** Acción adicional al disparar la cue: salta de sección en Live, toca un pad, etc. */
   function alsoField(c, ed) {
     const A = window.SonoraActions; if (!A) return null;
     const list = A.list().filter((a) => a.run && !a.id.startsWith('cue-') && a.id !== 'none');
@@ -671,7 +671,7 @@
     const a = c.also && A.actions.get(c.also);
     let arg = null;
     if (a?.arg) { arg = el('select', { disabled: !ed }, el('option', { value: '' }, '— elegir —'), a.arg.options().map(([v, n]) => el('option', { value: v, selected: String(c.alsoArg) === String(v) }, n))); arg.onchange = () => { SN.commit(); c.alsoArg = arg.value; }; }
-    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, además (Live / Visual)'), s, arg);
+    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, además (Live / pads)'), s, arg);
   }
   function addCue() {
     const list = showCues(), at = Math.min(show.standby, list.length);

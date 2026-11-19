@@ -824,34 +824,6 @@ body[data-view=live] .browser, body[data-view=live] .splitter.v { display: none;
 .sec-row input { background: var(--bg2); border: 1px solid var(--line2); border-radius: 6px; padding: 5px 8px; }
 .sec-row input[type=number] { width: 70px; }
 
-/* ---------- Visual ---------- */
-.vis-preview { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; display: block; border: 1px solid var(--line); }
-.vout, .vmini, .vsources, .vinspector { display: grid; gap: var(--s2); }
-.vmini-cols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.vgrid { display: grid; grid-template-columns: 150px repeat(var(--cols), minmax(64px, 1fr)); gap: 4px; overflow-x: auto; }
-.vcorner { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; }
-.vcol { height: 28px; border-radius: 6px; border: 1px solid #4c3d8a; background: #1d1838; cursor: pointer; font: 600 11px var(--mono); color: #c4b5fd; }
-.vcol:hover { background: #2a2256; }
-.vcol.active { background: var(--accent); color: #fff; border-color: transparent; }
-.vlayer { display: grid; gap: 4px; padding: 6px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); align-content: center; }
-.vlayer.bypass { opacity: .45; }
-.vl-top { display: flex; align-items: center; gap: 2px; }
-.vl-name { flex: 1; min-width: 0; background: transparent; border: 0; font-weight: 600; font-size: 12px; padding: 0; }
-.vlayer select { font-size: 10.5px; padding: 2px 4px; }
-.vlayer input[type=range] { width: 100%; }
-.vclip { position: relative; min-height: 74px; border-radius: 8px; border: 1px dashed var(--line2); background: #0d1017; cursor: pointer; overflow: hidden; display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; transition: border-color .12s, box-shadow .12s; }
-.vclip.full { border-style: solid; border-color: var(--line2); background: #151927; }
-.vclip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; }
-.vclip .vico { font-size: 18px; color: #c4b5fd; position: relative; }
-.vclip small { position: relative; font-size: 10px; color: var(--text); padding: 0 4px; line-height: 1.2; text-shadow: 0 1px 3px #000; }
-.vclip.active { border-color: var(--live); box-shadow: 0 0 0 2px var(--live), 0 0 16px rgba(0,217,176,.35); }
-.vclip.sel { outline: 1px solid #fff; outline-offset: 1px; }
-.vclip.dragover { border-color: var(--accent); background: rgba(139,108,255,.12); }
-.gen-chip { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line2); cursor: grab; }
-.gen-chip:hover { border-color: var(--accent); }
-.vinspector textarea { background: var(--bg2); border: 1px solid var(--line2); border-radius: 6px; color: var(--text); font: inherit; padding: 6px 8px; resize: vertical; }
-.vis-black.on { background: #f43f5e; color: #fff; border-color: transparent; }
-
 /* ---------- plugins / MIDI / remoto / importar ---------- */
 .plugin-card { min-width: 220px; }
 .plugins-row { gap: var(--s2) !important; align-items: stretch !important; }
@@ -933,3 +905,60 @@ body[data-view=live] .browser, body[data-view=live] .splitter.v { display: none;
 .method span { font-size: 11px; color: var(--dim); }
 .method.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .method:disabled { opacity: .45; cursor: not-allowed; }
+
+/* =================== v0.5: pantalla limpia =================== */
+/* paneles solo donde se usan (Pro Tools: la mezcla y el máster no muestran el navegador) */
+body[data-view=mixer] .browser, body[data-view=master] .browser, body[data-view=editor] .browser, body[data-view=instrument] .browser, body[data-view=stems] .browser,
+body[data-view=mixer] .splitter.v, body[data-view=master] .splitter.v, body[data-view=editor] .splitter.v, body[data-view=instrument] .splitter.v, body[data-view=stems] .splitter.v { display: none; }
+body[data-view=master] .devices, body[data-view=editor] .devices, body[data-view=master] .splitter.h, body[data-view=editor] .splitter.h { display: none; }
+/* menú ⋯ de pista */
+.tmenu { width: 26px; height: 22px; padding: 0; border-radius: 5px; border: 1px solid var(--line2); background: var(--bg2); color: var(--muted); font-size: 13px; text-align: center; text-align-last: center; cursor: pointer; appearance: none; -webkit-appearance: none; flex: none; }
+.tmenu:hover { color: var(--text); border-color: var(--accent); }
+/* editor: barra corta + menús */
+.ed-tools { align-items: center; flex-wrap: nowrap; }
+.ed-quick { display: flex; gap: 4px; flex-wrap: wrap; }
+.ed-quick button, .ed-menu summary { background: var(--panel); border: 1px solid var(--line2); border-radius: 6px; padding: 5px 11px; cursor: pointer; font-size: 12.5px; color: var(--text); }
+.ed-quick button:hover, .ed-menu summary:hover { border-color: var(--accent); }
+.ed-menu { position: relative; }
+.ed-menu summary { list-style: none; user-select: none; white-space: nowrap; }
+.ed-menu summary::-webkit-details-marker { display: none; }
+.ed-menu[open] summary { background: var(--accent); border-color: transparent; color: #fff; }
+.ed-menu-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 230px; display: grid; gap: 2px; padding: 6px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ed-menu-list > button { text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer; font-size: 12.5px; color: var(--text); }
+.ed-menu-list > button:hover, .ed-menu-row button:hover { background: var(--accent); color: #fff; }
+.ed-menu-row { display: flex; gap: 3px; padding: 2px 4px 4px; }
+.ed-menu-row button { flex: 1; background: var(--bg2); border: 1px solid var(--line2); border-radius: 5px; padding: 5px 0; cursor: pointer; font: 12px var(--mono); color: var(--text); }
+.ed-menu-note { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 6px 8px 2px; }
+.ed-menu-list .ed-check { padding: 4px 8px 6px; }
+/* máster: preset en lista + loudness */
+.master-presets { display: flex; align-items: center; gap: var(--s4, 16px); flex-wrap: wrap; }
+.field.inline { display: flex; align-items: center; gap: 8px; }
+.field.inline select { min-width: 220px; }
+/* instrumento: un desplegable */
+.preset-row { display: flex; gap: 6px; align-items: center; margin-bottom: var(--s2); }
+.preset-select { flex: 1; min-width: 0; font-size: 14px; padding: 8px 10px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; color: var(--text); }
+/* Live: barra de estado + agregar canción */
+.live-bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin-bottom: var(--s2); }
+.live-bar .dim b { color: var(--text); font-weight: 600; }
+.add-song-row { margin-top: var(--s2); }
+.add-song { width: 100%; padding: 7px 10px; background: var(--bg2); border: 1px dashed var(--line2); border-radius: 8px; color: var(--text); cursor: pointer; }
+.add-song:hover { border-color: var(--accent); }
+/* Máster: loudness */
+.loudness { display: flex; align-items: center; gap: var(--s3, 12px); flex-wrap: wrap; flex: 1; justify-content: flex-end; }
+.lufs-read { display: flex; align-items: center; gap: var(--s3, 12px); padding: 6px 12px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; }
+.lufs-read > div { display: grid; gap: 1px; }
+.lufs-read span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.lufs-read b { font-size: 15px; }
+.lufs-read b.warn { color: #fca5a5; }
+.lufs-read .verdict { font-size: 12.5px; color: #fbbf24; display: block; }
+.lufs-read .verdict.ok { color: #34d399; }
+/* Mis sonidos (sampler) */
+.sampler { display: grid; gap: var(--s2); margin-bottom: var(--s2); }
+.zone-list { display: grid; gap: 4px; max-height: 210px; overflow: auto; }
+.zone-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto auto; gap: 6px; align-items: center; padding: 4px 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: 7px; }
+.zone-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+.zone-row select { min-width: 0; }
+.browser-btns { flex-wrap: wrap; }
+.browser-btns .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
+.ed-menu-list { min-width: 270px; }
+.ed-menu-list > button { white-space: nowrap; }

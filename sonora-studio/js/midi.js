@@ -177,7 +177,7 @@
       el('h4', { class: 'mini' }, 'Pads'),
       el('div', { class: 'row-form' }, el('label', { class: 'field' }, el('span', {}, 'Canal de los pads'), chan),
         el('button', { class: 'btn', onclick: () => { SN.commit(); const d = SonoraPads.defaults(); pads.notes = d.notes; pads.map = d.map; pads.padChannel = d.padChannel; renderModal(); toast('Preajuste AKAI MPK mini aplicado'); } }, 'Preajuste AKAI MPK mini')),
-      el('p', { class: 'hint' }, 'Las notas del canal de pads disparan los 16 pads (cada pad tiene su propia función: Live o Visual → ✎ Asignar). Las demás notas tocan el Instrumento, salvo las que asignes arriba. El joystick del MPK mini afina (pitch bend) y el pedal o CC 64 hace sustain.'),
+      el('p', { class: 'hint' }, 'Las notas del canal de pads disparan los 16 pads (cada pad tiene su propia función: Live → Pads → ✎ Asignar). Las demás notas tocan el Instrumento, salvo las que asignes arriba. El joystick del MPK mini afina (pitch bend) y el pedal o CC 64 hace sustain.'),
       el('h4', { class: 'mini' }, 'Monitor'), el('pre', { id: 'midi-log', class: 'midi-log' }, M.log.join('\n') || 'Toca algo en el controlador…')].filter(Boolean));
     renderLearn();
   }

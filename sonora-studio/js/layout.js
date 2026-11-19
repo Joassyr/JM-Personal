@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Sonora Studio', version: '0.4.0', edition: cfg.edition || 'community',
+    name: 'Sonora Studio', version: '0.5.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -24,13 +24,13 @@ const SonoraLayout = (() => {
   const { S, el, $, $$, toast } = SN;
   const uid = () => window.SonoraCollab?.me?.()?.id || 'local';
   const KEY = () => 'sonora_ui_' + uid();
-  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: ['visual'], grids: {}, v4: true };
+  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: ['session'], grids: {}, v5: true };
   let ui = load();
   function load() {
     try {
       const u = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY()) || '{}') };
-      // v0.4: «Visual» (proyección) queda oculta por defecto; se activa en ⚙ → Vistas en la barra
-      if (!u.v4) { u.v4 = true; if (!u.hidden.includes('visual')) u.hidden = [...u.hidden, 'visual']; }
+      // v0.5: Visual se quitó; Sesión queda oculta por defecto (se activa en ⚙ → Vistas en la barra)
+      if (!u.v5) { u.v5 = true; u.hidden = [...new Set([...(u.hidden || []).filter((v) => v !== 'visual'), 'session'])]; }
       return u;
     } catch (e) { return { ...DEFAULT }; }
   }
@@ -57,9 +57,9 @@ const SonoraLayout = (() => {
     const ids = panels.map((p) => p.id);
     g.order = g.order.filter((id) => ids.includes(id)).concat(ids.filter((id) => !g.order.includes(id)));
     const grid = el('div', { class: 'panel-grid' });
-    const rerender = () => { save(); SN.Views[view]?.render(); };
+    const rerender = () => { save(); SN.Views[view.replace(/\d+$/, '')]?.render(); }; // «live2» = nueva distribución de la vista live
     g.order.forEach((id) => {
-      const p = panels.find((x) => x.id === id), span = g.span[id] || p.span || 1, collapsed = !!g.collapsed[id];
+      const p = panels.find((x) => x.id === id), span = g.span[id] || p.span || 1, collapsed = g.collapsed[id] ?? !!p.collapsed;
       const head = el('header', { class: 'panel-head', draggable: 'true', title: 'Arrastra para mover el panel' },
         el('span', { class: 'grip' }, '⠿'), el('h3', {}, p.title), el('span', { class: 'grow' }),
         el('button', { class: 'icon-btn ghost', title: 'Cambiar ancho', onclick: (e) => { e.stopPropagation(); g.span[id] = (span % 3) + 1; rerender(); } }, ['▯', '▭', '▬'][span - 1]),
@@ -107,7 +107,7 @@ const SonoraLayout = (() => {
         el('h4', { class: 'mini' }, 'Color de acento'), el('div', { class: 'swatches' }, ['#8b6cff', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#ec4899'].map((c) => el('button', { class: 'sw' + (ui.accent === c ? ' on' : ''), style: `--pc:${c}`, onclick: () => { ui.accent = c; save(); applyUI(); draw(); } }))),
         el('h4', { class: 'mini' }, 'Tamaño de la interfaz'), el('div', { class: 'seg-btns' }, [[0.9, 'Compacta'], [1, 'Normal'], [1.1, 'Grande'], [1.25, 'Muy grande']].map(([z, n]) => el('button', { class: ui.zoom === z ? 'on' : '', onclick: () => { ui.zoom = z; save(); applyUI(); draw(); } }, n))),
         el('h4', { class: 'mini' }, 'Paneles'), chk('Mostrar la biblioteca (izquierda)', 'browser'), chk('Mostrar el panel de efectos de pista (abajo)', 'devices'),
-        el('p', { class: 'hint' }, 'Arrastra el borde de la biblioteca o del panel inferior para cambiar su tamaño. En Live y Visual, arrastra la cabecera ⠿ de un panel para moverlo, usa ▯▭▬ para su ancho y ▾ para plegarlo.'),
+        el('p', { class: 'hint' }, 'Arrastra el borde de la biblioteca o del panel inferior para cambiar su tamaño. En Live, arrastra la cabecera ⠿ de un panel para moverlo, usa ▯▭▬ para su ancho y ▾ para plegarlo.'),
         el('h4', { class: 'mini' }, 'Vistas en la barra'), el('div', { class: 'perm-grid' }, $$('#views button').map((b) => { const i = el('input', { type: 'checkbox', checked: !ui.hidden.includes(b.dataset.view) }); i.onchange = () => { ui.hidden = i.checked ? ui.hidden.filter((x) => x !== b.dataset.view) : [...ui.hidden, b.dataset.view]; save(); applyUI(); }; return el('label', { class: 'check' }, i, b.textContent.replace(/^\d/, '').trim()); })),
         el('div', { class: 'modal-actions' }, el('button', { class: 'btn ghost', onclick: () => { ui = { ...DEFAULT, grids: {} }; save(); applyUI(); SN.renderAll(); draw(); toast('Interfaz restablecida'); } }, 'Restablecer todo'), el('button', { class: 'btn primary', onclick: () => m.remove() }, 'Listo')));
     };
@@ -121,7 +121,7 @@ const SonoraLayout = (() => {
     const E = SonoraEdition, m = el('div', { class: 'modal' });
     m.append(el('div', { class: 'modal-card about' }, el('header', { class: 'modal-head' }, el('h2', {}, reminder ? 'Gracias por usar Sonora' : 'Acerca de Sonora Studio'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
       el('p', {}, el('b', {}, `${E.name} ${E.version}`), ' · estudio de sonido para teatro, cine y música en vivo.'),
-      el('p', { class: 'hint' }, 'Arreglo, sesión, mezcla, editor, máster, instrumento, separación de pistas, producción, diseño sonoro, función, Live y Visual.'),
+      el('p', { class: 'hint' }, 'Arreglo, mezcla, editor, máster, instrumento, separación de pistas, producción, diseño sonoro, función y Live.'),
       el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Apoyar el proyecto'),
         E.support.url ? [el('p', {}, E.support.message || 'Sonora es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
           : el('p', { class: 'hint' }, 'Sonora funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),

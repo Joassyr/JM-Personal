@@ -200,8 +200,19 @@
     const box = $('#view-instrument'); if (!box || S.view !== 'instrument') return;
     box.innerHTML = '';
     const p = P();
-    const presetBtns = el('div', { class: 'preset-grid' }, Object.entries(PRESETS).map(([id, x]) => el('button', { class: ins.preset === id && !ins.plugin ? 'on' : '', onclick: () => { allOff(); ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst = null; render(); } }, x.name)),
-      SonoraPlugins.list('instrument').map((pl) => el('button', { class: ins.plugin === pl.id ? 'on' : '', title: 'Plugin', onclick: () => { allOff(); ins.plugin = pl.id; ins.pluginInst = pl.create(ctx, out); render(); } }, '🔌 ' + pl.name)));
+    // un solo desplegable: sonidos de Sonora + instrumentos de plugins (incluido «Mis sonidos»)
+    const presetSel = el('select', { class: 'preset-select' },
+      el('optgroup', { label: 'Sonidos de Sonora' }, Object.entries(PRESETS).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+      el('optgroup', { label: 'Plugins de instrumento' }, SonoraPlugins.list('instrument').map((pl) => el('option', { value: 'i:' + pl.id, selected: ins.plugin === pl.id }, '🔌 ' + pl.name))));
+    presetSel.onchange = () => {
+      allOff(); const [k, id] = [presetSel.value.slice(0, 1), presetSel.value.slice(2)];
+      if (k === 'p') { ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst?.dispose?.(); ins.pluginInst = null; }
+      else { ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = SonoraPlugins.get(id).create(ctx, out); }
+      render();
+    };
+    const pluginUI = ins.plugin && ins.pluginInst?.ui ? ins.pluginInst.ui() : null;
+    const presetBtns = el('div', { class: 'preset-row' }, presetSel,
+      el('button', { class: 'btn small ghost', title: 'Sonido anterior', onclick: () => stepPreset(-1) }, '‹'), el('button', { class: 'btn small ghost', title: 'Sonido siguiente', onclick: () => stepPreset(1) }, '›'));
     const K = (label, k, min, max, o = {}) => SN.knob({ label, min, max, value: p[k], def: PRESETS[ins.preset][k], onInput: (v) => { ins.over[k] = v; }, ...o });
     const dest = el('select', {}, S.tracks.map((t) => el('option', { value: t.id, selected: (ins.dest || S.selTrack) === t.id }, t.name)));
     dest.onchange = () => { ins.dest = dest.value; route(); };
@@ -222,7 +233,7 @@
           el('button', { class: 'btn rec-btn' + (ins.rec ? ' on' : ''), onclick: toggleRec }, ins.rec ? '■ Detener grabación' : '● Grabar en la pista'),
           el('button', { class: 'btn', onclick: () => window.SonoraMIDI?.openSettings() }, '🎹 MIDI'))),
       el('div', { class: 'ins-grid' },
-        el('section', { class: 'stems-card' }, el('h3', {}, 'Sonido'), presetBtns,
+        el('section', { class: 'stems-card' }, el('h3', {}, 'Sonido'), presetBtns, pluginUI,
           ins.plugin ? null : el('div', { class: 'kn' }, K('Filtro', 'cutoff', 200, 16000, { log: true, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)) }), K('Resonancia', 'res', 0.1, 12, { log: true }), K('Ataque', 'a', 0.001, 3, { log: true, fmt: (v) => (v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(1) + 's') }), K('Caída', 'd', 0.05, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Sostén', 's', 0, 1, { fmt: (v) => Math.round(v * 100) + '%' }), K('Relajación', 'r', 0.02, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Volumen', 'gain', 0.02, 0.6, { fmt: (v) => Math.round(v * 100) }))),
         arpCard),
       el('div', { class: 'piano-wrap' }, el('div', { class: 'oct' }, el('button', { class: 'btn small', onclick: () => { ins.octave = Math.max(-3, ins.octave - 1); render(); } }, '− Octava'), el('b', { class: 'mono' }, noteName(base()) + ' – ' + noteName(base() + 35)), el('button', { class: 'btn small', onclick: () => { ins.octave = Math.min(3, ins.octave + 1); render(); } }, '+ Octava'),

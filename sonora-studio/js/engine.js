@@ -124,6 +124,12 @@ const Engine = (() => {
   }
 
   /* ---------- bus máster ---------- */
+  /** Curva de techo: lineal hasta el 90 % del techo y luego se curva suave hasta el techo exacto. */
+  function ceilingCurve(ceil, n = 8192) {
+    const k = ceil * 0.9, room = ceil - k, cv = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); cv[i] = Math.sign(x) * (a <= k ? a : k + room * Math.tanh((a - k) / room)); }
+    return cv;
+  }
   function buildMaster(c, dest) {
     const m = {};
     m.input = c.createGain();
@@ -137,6 +143,8 @@ const Engine = (() => {
     m.ll = c.createGain(); m.lr = c.createGain(); m.rl = c.createGain(); m.rr = c.createGain();
     m.limiter = c.createDynamicsCompressor();
     m.out = c.createGain();
+    // seguro final: recorte suave al techo, con sobremuestreo (el compresor solo no frena todos los picos)
+    m.clip = c.createWaveShaper(); m.clip.oversample = 'none'; // sin sobremuestreo: el filtro de bajada rebasaría el techo
     m.analyser = c.createAnalyser(); m.analyser.fftSize = 4096; m.analyser.smoothingTimeConstant = 0.82;
     m.aSplit = c.createChannelSplitter(2);
     m.anL = c.createAnalyser(); m.anL.fftSize = 2048;
@@ -147,8 +155,9 @@ const Engine = (() => {
     m.split.connect(m.ll, 0); m.split.connect(m.rl, 0); m.split.connect(m.lr, 1); m.split.connect(m.rr, 1);
     m.ll.connect(m.merge, 0, 0); m.lr.connect(m.merge, 0, 0);
     m.rl.connect(m.merge, 0, 1); m.rr.connect(m.merge, 0, 1);
-    m.merge.connect(m.limiter); m.limiter.connect(m.out); m.out.connect(dest);
-    m.out.connect(m.analyser); m.out.connect(m.aSplit); m.aSplit.connect(m.anL, 0); m.aSplit.connect(m.anR, 1);
+    // orden de masterización: ganancia → limitador → techo (nada sube después del limitador)
+    m.merge.connect(m.out); m.out.connect(m.limiter); m.limiter.connect(m.clip); m.clip.connect(dest);
+    m.clip.connect(m.analyser); m.clip.connect(m.aSplit); m.aSplit.connect(m.anL, 0); m.aSplit.connect(m.anR, 1);
 
     m.apply = (p) => {
       setP(c, m.low.gain, p.eqLow); setP(c, m.mid.gain, p.eqMid); setP(c, m.high.gain, p.eqHigh);
@@ -157,8 +166,9 @@ const Engine = (() => {
       setP(c, m.comp.attack, p.compAttack); setP(c, m.comp.release, p.compRelease); m.comp.knee.value = 8;
       const w = p.width, a = (1 + w) / 2, b = (1 - w) / 2;
       setP(c, m.ll.gain, a); setP(c, m.rr.gain, a); setP(c, m.lr.gain, b); setP(c, m.rl.gain, b);
-      setP(c, m.limiter.threshold, p.ceiling); m.limiter.ratio.value = 20; m.limiter.knee.value = 0;
-      m.limiter.attack.value = 0.001; m.limiter.release.value = 0.06;
+      setP(c, m.limiter.threshold, p.ceiling - 1); m.limiter.ratio.value = 20; m.limiter.knee.value = 1;
+      m.limiter.attack.value = 0.001; m.limiter.release.value = 0.08;
+      if (m.clipCeil !== p.ceiling) { m.clipCeil = p.ceiling; m.clip.curve = ceilingCurve(dbToGain(p.ceiling - 0.05)); }
       setP(c, m.out.gain, dbToGain(p.outDb) * (p.compRatio > 1 ? dbToGain(-p.compThresh * (1 - 1 / p.compRatio) * 0.35) : 1));
     };
     return m;

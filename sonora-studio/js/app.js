@@ -166,7 +166,7 @@
   function snapshot() {
     return JSON.stringify({
       tracks: S.tracks.map(serializeTrack),
-      master: S.master, buses: S.buses, production: S.production, live: S.live, visual: S.visual, pads: S.pads,
+      master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler,
     });
   }
   function serializeTrack(t) {
@@ -183,7 +183,7 @@
     S.master = data.master; master.apply(S.master);
     if (data.buses) { S.buses = data.buses; applyBuses(); }
     if (data.production) S.production = data.production;
-    ['live', 'visual', 'pads'].forEach((k) => { if (data[k]) S[k] = data[k]; });
+    ['live', 'pads', 'sampler'].forEach((k) => { if (data[k]) S[k] = data[k]; });
     Hooks.restored();
     if (S.selTrack && !getTrack(S.selTrack)) S.selTrack = S.tracks[0]?.id || null;
     if (S.selClip && !findClip(S.selClip)) S.selClip = null;
@@ -358,13 +358,15 @@
   }
 
   /* =================== IMPORTAR =================== */
-  async function importFiles(files) {
+  async function importFiles(files, cat = null) {
     const ids = [];
     for (const f of files) {
+      // en una carpeta importada, la subcarpeta del archivo es su categoría («Pack/Golpes/kick.wav» → Golpes)
+      const parts = (f.webkitRelativePath || '').split('/'), fcat = cat || (parts.length > 1 ? parts[parts.length - 2] : 'Importados');
       if (!/^audio\//.test(f.type) && !/\.(wav|mp3|ogg|oga|flac|m4a|aac|aiff?|webm|opus)$/i.test(f.name)) continue;
       try {
         const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-        ids.push(addBuffer(f.name.replace(/\.[^.]+$/, ''), buf, 'Importados'));
+        ids.push(addBuffer(f.name.replace(/\.[^.]+$/, ''), buf, fcat));
       } catch (e) { toast('No se pudo leer ' + f.name); }
     }
     if (ids.length) { renderLibrary(); toast(`${ids.length} archivo(s) importado(s)`); }
@@ -608,9 +610,35 @@
       el('div', { class: 'thc' }, el('div', { class: 'tnrow' }, roleBadge, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null),
         el('div', { class: 'tbtns' },
           btn('m', 'M', 'mute', 'Mute'), btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'),
-          vol,
-          el('button', { class: 'mbtn x', title: 'Eliminar pista', onclick: (e) => { e.stopPropagation(); deleteTrack(t); } }, '✕'))),
+          vol, trackMenu(t))),
       meter);
+  }
+  /** Menú ⋯ de la pista: las acciones poco frecuentes van aquí, no a la vista. */
+  function trackMenu(t) {
+    const s = el('select', { class: 'tmenu', title: 'Más opciones de la pista' },
+      el('option', { value: '' }, '⋯'),
+      el('option', { value: 'rename' }, 'Renombrar'), el('option', { value: 'dup' }, 'Duplicar pista'),
+      el('option', { value: 'edit' }, 'Abrir en el editor'), el('option', { value: 'export' }, 'Exportar esta pista (WAV)'),
+      el('option', { value: 'remove' }, 'Eliminar pista…'));
+    s.addEventListener('pointerdown', (e) => e.stopPropagation());
+    s.addEventListener('change', async () => {
+      const v = s.value; s.value = '';
+      if (v === 'rename') { const n = prompt('Nombre de la pista', t.name); if (n && n.trim()) { commit(); t.name = n.trim(); renderAll(); } }
+      if (v === 'dup') duplicateTrack(t);
+      if (v === 'edit') { if (t.clips[0]) openEditor(t.clips[0].id); else toast('La pista no tiene clips'); }
+      if (v === 'export') { const buf = await renderOffline(t); if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`); }
+      if (v === 'remove' && confirm(`¿Eliminar la pista «${t.name}»? (Ctrl+Z la recupera)`)) deleteTrack(t);
+    });
+    return s;
+  }
+  function duplicateTrack(t) {
+    if (!Hooks.canCreate()) return toast('No tienes permiso para crear pistas');
+    commit();
+    const n = createTrack(t.name + ' (copia)', { color: t.color, role: t.role, volDb: t.volDb, pan: t.pan, fx: JSON.parse(JSON.stringify(t.fx)) });
+    n.plugins = JSON.parse(JSON.stringify(t.plugins || []));
+    n.clips = t.clips.map((c) => ({ ...JSON.parse(JSON.stringify(c)), id: nid('c') }));
+    S.tracks.splice(S.tracks.indexOf(t) + 1, 0, S.tracks.splice(S.tracks.indexOf(n), 1)[0]);
+    applyTrack(n); renderAll(); toast('Pista duplicada');
   }
   function deleteTrack(t) {
     if (!canEdit(t) || !Hooks.canCreate()) return toast('No tienes permiso para eliminar pistas');
@@ -1270,7 +1298,7 @@
   function renderMaster() {
     const box = $('#master-chain'); box.innerHTML = '';
     const m = S.master;
-    const set = (k) => (v) => { m[k] = v; master.apply(m); $$('.master-presets button').forEach((b) => b.classList.remove('on')); };
+    const set = (k) => (v) => { m[k] = v; master.apply(m); const ps = $('#master-preset'); if (ps) ps.value = ''; };
     const K = (label, k, min, max, o = {}) => knob({ label, min, max, value: m[k], def: MASTER_DEFAULT[k], onStart: commit, onInput: set(k), ...o });
     const card = (title, ...kids) => el('div', { class: 'card on' }, el('h4', {}, title), el('div', { class: 'kn' }, ...kids));
     const arrow = () => el('div', { class: 'arrow' }, '→');
@@ -1427,6 +1455,7 @@
     $('#btn-split').onclick = splitAtCursor; $('#btn-dup').onclick = duplicateClip; $('#btn-del').onclick = deleteClip;
     $('#btn-edit').onclick = () => (S.selClip ? openEditor(S.selClip) : toast('Selecciona un clip'));
     $('#file-input').onchange = async (e) => { await importFiles(e.target.files); e.target.value = ''; };
+    $('#folder-input').onchange = async (e) => { const n = e.target.files.length; if (n > 300 && !confirm(`La carpeta tiene ${n} archivos. ¿Importarlos todos?`)) return; await importFiles(e.target.files); e.target.value = ''; };
     $('#lib-search').oninput = renderLibrary;
     $('#btn-regen').onclick = regenLibrary;
     const lib = $('#lib-list');
@@ -1441,11 +1470,14 @@
     $('#ed-canvas').addEventListener('pointerdown', edPointer);
     $('#ed-play').onclick = edPreview; $('#ed-stop').onclick = () => { edStop(); drawEditor(); };
     $('#ed-selall').onclick = () => { const f = selClip(); if (f) { S.ed.s0 = 0; S.ed.s1 = f.c.duration; renderEditor(); } };
-    $$('#ed-tools button[data-op]').forEach((b) => (b.onclick = () => edApply(b.dataset.op)));
-    $$('.master-presets button').forEach((b) => (b.onclick = () => {
-      commit(); S.master = { ...PRESETS[b.dataset.preset] }; master.apply(S.master); renderMaster();
-      $$('.master-presets button').forEach((x) => x.classList.toggle('on', x === b)); toast('Preset: ' + b.textContent);
-    }));
+    $$('#ed-tools button[data-op]').forEach((b) => (b.onclick = () => { b.closest('details')?.removeAttribute('open'); edApply(b.dataset.op); }));
+    // menús desplegables: uno abierto a la vez; se cierran al hacer clic fuera
+    $$('details.ed-menu').forEach((d) => d.addEventListener('toggle', () => { if (d.open) $$('details.ed-menu').forEach((o) => o !== d && o.removeAttribute('open')); }));
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('details.ed-menu')) $$('details.ed-menu[open]').forEach((d) => d.removeAttribute('open')); });
+    $('#master-preset').onchange = (e) => { const sel = e.target; if (!sel.value) return; {
+      commit(); S.master = { ...PRESETS[sel.value] }; master.apply(S.master); renderMaster();
+      toast('Preset: ' + sel.selectedOptions[0].textContent);
+    } };
     window.addEventListener('resize', () => { resizeRuler(); if (S.view === 'editor') drawEditor(); });
     document.addEventListener('keydown', onKey);
   }
@@ -1480,7 +1512,7 @@
     else if (k === '-') setZoom(S.ppb / 1.25);
     else if (k === '?') $('#help').classList.toggle('hidden');
     else if (k === 'Escape') { $('#help').classList.add('hidden'); selectClip(null); }
-    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = ['visual', 'arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'session', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
+    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = [null, 'arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'session', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
   }
 
   /* =================== BIBLIOTECA / DEMO =================== */

@@ -203,9 +203,30 @@
     L().songs.forEach((s, i) => box.append(el('button', { class: 'song-item' + (song()?.id === s.id ? ' on' : ''), onclick: () => { if (E.playing && E.songId !== s.id) stop(); L().current = s.id; E.pausedAt = 0; render(); } },
       el('span', { class: 'mono' }, String(i + 1).padStart(2, '0')), el('div', {}, el('b', {}, s.name), el('small', {}, `${s.bpm} BPM${s.key ? ' · ' + s.key : ''} · ${s.sections.length} secciones`)))));
     if (!L().songs.length) box.append(el('div', { class: 'empty-small' }, 'El setlist está vacío. Agrega canciones con stems, desde Separar o desde el Arreglo.'));
-    const files = el('input', { type: 'file', accept: 'audio/*,video/mp4', multiple: true, hidden: true, onchange: (e) => addFromFiles(e.target.files) });
-    box.append(el('div', { class: 'gen-actions wrap' }, el('label', { class: 'btn small' }, '+ Canción (pistas)', files), el('button', { class: 'btn small', onclick: () => SN.setView('stems') }, '+ Desde Separar'), el('button', { class: 'btn small', onclick: addFromArrangement }, '+ Desde el Arreglo')));
+    box.append(addSongMenu());
     return box;
+  }
+  /** Un solo desplegable para agregar canciones (antes eran tres botones). */
+  function addSongMenu() {
+    const files = el('input', { type: 'file', accept: 'audio/*,video/mp4', multiple: true, hidden: true, onchange: (e) => addFromFiles(e.target.files) });
+    const s = el('select', { class: 'add-song' }, el('option', { value: '' }, '+ Agregar canción…'),
+      el('option', { value: 'files' }, 'Desde archivos (una pista por archivo)'), el('option', { value: 'stems' }, 'Separar una canción (mp3/mp4)…'), el('option', { value: 'arr' }, 'Desde el Arreglo actual'));
+    s.onchange = () => { const v = s.value; s.value = ''; if (v === 'files') files.click(); if (v === 'stems') SN.setView('stems'); if (v === 'arr') addFromArrangement(); };
+    return el('div', { class: 'add-song-row' }, s, files);
+  }
+  let outRefresh = null;
+  /** Salida, click y guía: se configura antes de la función, no ocupa la pantalla de escenario. */
+  function openOutput() {
+    document.querySelector('#live-out-modal')?.remove();
+    const body = el('div', { class: 'modal-body' });
+    const m = el('div', { class: 'modal', id: 'live-out-modal' }, el('div', { class: 'modal-card wide' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Salida, click y guía'), el('button', { class: 'icon-btn', onclick: () => { outRefresh = null; m.remove(); } }, '✕')), body));
+    m.addEventListener('click', (e) => { if (e.target === m) { outRefresh = null; m.remove(); } });
+    outRefresh = () => { body.innerHTML = ''; body.append(panelOutput()); };
+    outRefresh(); document.body.append(m);
+  }
+  function outSummary() {
+    const st = L().settings;
+    return [st.split ? 'Dividida L/R' : 'Estéreo', st.click ? 'Click' : null, st.guideCues ? 'Guía' : null].filter(Boolean).join(' · ');
   }
   function panelSong() {
     const s = song(); const box = el('div', { class: 'live-song' });
@@ -308,15 +329,19 @@
     const box = $('#view-live'); if (!box || S.view !== 'live') return;
     const scroll = box.scrollTop;
     box.innerHTML = '';
+    // como Playback: setlist a la izquierda, la canción y sus secciones al centro; los ajustes, aparte
     const panels = [
-      { id: 'song', title: 'Canción y secciones', body: panelSong, span: 2 },
       { id: 'setlist', title: 'Setlist', body: panelSetlist, span: 1 },
-      { id: 'pads', title: 'Pads', body: () => SonoraPads.panel(), span: 1 },
-      { id: 'tracks', title: 'Pistas de la canción', body: panelTracks, span: 1 },
-      { id: 'output', title: 'Salida, click y guía', body: panelOutput, span: 1 },
-      window.SonoraLayout?.viewVisible?.('visual') ? { id: 'visual', title: 'Visual (pantalla LED)', body: () => window.SonoraVisual?.miniPanel() || el('div'), span: 1 } : null,
-    ].filter(Boolean);
-    box.append(window.SonoraLayout ? SonoraLayout.panelGrid('live', panels) : el('div', {}, panels.map((p) => p.body())));
+      { id: 'song', title: 'Canción y secciones', body: panelSong, span: 2 },
+      { id: 'tracks', title: 'Pistas de la canción', body: panelTracks, span: 2 },
+      { id: 'pads', title: 'Pads (efectos)', body: () => SonoraPads.panel(), span: 1, collapsed: true },
+    ];
+    box.append(el('div', { class: 'live-bar' },
+      el('span', { class: 'dim' }, 'Salida: ', el('b', {}, outSummary())),
+      el('button', { class: 'btn small', onclick: openOutput }, '🎧 Salida, click y guía'),
+      el('button', { class: 'btn small ghost', onclick: () => window.SonoraMIDI?.openSettings() }, '🎹 MIDI')));
+    box.append(window.SonoraLayout ? SonoraLayout.panelGrid('live2', panels) : el('div', {}, panels.map((p) => p.body())));
+    outRefresh?.();
     box.scrollTop = scroll;
   }
   setInterval(() => {
@@ -358,5 +383,5 @@
     const { idx, list } = sectionAt(s, position());
     return { song: s.name, songs: L().songs.map((x) => x.name), sections: list.map((x) => ({ name: x.name, color: x.color })), current: E.playing ? idx : -1, queued: E.queued, playing: E.playing, repeat: E.repeat };
   }
-  window.SonoraLive = { addSong, play, stop, toggle, queueSection, nextSong, remoteState, engine: E, routeOutputs, render };
+  window.SonoraLive = { addSong, play, stop, toggle, queueSection, nextSong, remoteState, engine: E, routeOutputs, render, openOutput };
 })();

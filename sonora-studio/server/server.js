@@ -413,7 +413,7 @@ function onMessage(c, msg) {
       }
     }
     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
-    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', visual: 'show', pads: 'show' };
+    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
       if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
@@ -465,7 +465,7 @@ function parseOsc(buf, out = []) {
   out.push({ addr, args });
   return out;
 }
-const OSC_MAP = { '/sonora/go': 'cue-go', '/sonora/fade': 'cue-fade', '/sonora/panic': 'cue-panic', '/sonora/live/play': 'live-toggle', '/sonora/live/next': 'live-next-section', '/sonora/live/prev': 'live-prev-section', '/sonora/live/repeat': 'live-repeat', '/sonora/live/song/next': 'live-next-song', '/sonora/live/song/prev': 'live-prev-song', '/sonora/visual/blackout': 'visual-blackout', '/sonora/visual/fade': 'visual-fade', '/sonora/visual/next': 'visual-next-column', '/sonora/tap': 'tap' };
+const OSC_MAP = { '/sonora/go': 'cue-go', '/sonora/fade': 'cue-fade', '/sonora/panic': 'cue-panic', '/sonora/live/play': 'live-toggle', '/sonora/live/next': 'live-next-section', '/sonora/live/prev': 'live-prev-section', '/sonora/live/repeat': 'live-repeat', '/sonora/live/song/next': 'live-next-song', '/sonora/live/song/prev': 'live-prev-song', '/sonora/tap': 'tap' };
 function oscToControl({ addr, args }) {
   const v = args.length ? +args[0] : 1, a = addr.toLowerCase();
   let m;
@@ -473,7 +473,6 @@ function oscToControl({ addr, args }) {
   if ((m = a.match(/^\/sonora\/fader\/(.+)$/))) return { control: addr.slice('/sonora/fader/'.length), value: Math.max(0, Math.min(1, v)) };
   if (v <= 0) return null; // los botones de TouchOSC envían 0 al soltar
   if ((m = a.match(/^\/sonora\/section\/(\d+)$/))) return { action: 'live-section', arg: +m[1] - 1 };
-  if ((m = a.match(/^\/sonora\/visual\/column\/(\d+)$/))) return { action: 'visual-column', arg: +m[1] - 1 };
   if ((m = a.match(/^\/sonora\/cue\/(.+)$/))) return { action: 'cue-fire', arg: addr.split('/').pop().toUpperCase() };
   if ((m = a.match(/^\/sonora\/action\/([\w:-]+)$/))) return { action: addr.split('/').pop(), arg: typeof args[0] === 'string' ? args[0] : args[1] };
   if (OSC_MAP[a]) return { action: OSC_MAP[a] };

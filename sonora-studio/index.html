@@ -23,7 +23,7 @@
       <li><b>Diseño</b>: generadores de ambientes, foley, walla y efectos</li>
       <li><b>Función</b>: reproductor de cues con GO para el operador</li>
       <li><b>Estudio</b>: arreglo, sesión en vivo, mezcla y máster</li>
-      <li><b>Escenario</b>: Live (secuencias y guía) y Visual (pantalla LED)</li>
+      <li><b>Escenario</b>: Live (secuencias, guía y pads)</li>
       <li><b>Equipo</b>: usuarios, roles, MIDI y control desde el celular</li>
     </ul>
     <div id="splash-actions" class="splash-actions">
@@ -85,7 +85,6 @@
     </div>
     <div class="vgroup stage"><em>Escenario</em>
       <button data-view="live" title="Reproducción de secuencias en vivo"><span>9</span>Live</button>
-      <button data-view="visual" title="Capas de video para la pantalla LED"><span>0</span>Visual</button>
     </div>
   </nav>
 
@@ -100,7 +99,8 @@
       <input type="search" id="lib-search" placeholder="Buscar sonidos…">
       <div class="browser-btns">
         <label class="btn small" title="Importar audio (WAV, MP3, OGG, FLAC…)">＋ Importar<input type="file" id="file-input" accept="audio/*" multiple hidden></label>
-        <button class="btn small" id="btn-regen" title="Regenerar loops al tempo actual">↻ Al tempo</button>
+        <label class="btn small" title="Importar una carpeta de sonidos (pack): cada subcarpeta queda como categoría">📁 Carpeta<input type="file" id="folder-input" webkitdirectory multiple hidden></label>
+        <button class="btn small" id="btn-regen" title="Regenerar los loops de la biblioteca al tempo actual">↻ Tempo</button>
       </div>
     </div>
     <div class="lib-list" id="lib-list"></div>
@@ -174,49 +174,44 @@
         </div>
       </div>
       <div class="ed-tools" id="ed-tools">
-        <div class="ed-group"><span>Edición</span>
-          <button data-op="crop">Recortar a selección</button>
-          <button data-op="cut">Eliminar selección</button>
+        <div class="ed-quick">
+          <button data-op="crop" title="Deja solo la selección">Recortar</button>
+          <button data-op="cut" title="Borra la selección y une lo demás">Eliminar</button>
           <button data-op="silence">Silenciar</button>
-          <button data-op="stutter">Stutter ×4</button>
-        </div>
-        <div class="ed-group"><span>Dinámica</span>
           <button data-op="normalize">Normalizar</button>
-          <button data-op="gainUp">+3 dB</button>
-          <button data-op="gainDown">−3 dB</button>
           <button data-op="fadeIn">Fade in</button>
           <button data-op="fadeOut">Fade out</button>
         </div>
-        <div class="ed-group"><span>Diseño sonoro</span>
-          <button data-op="reverse">Invertir</button>
-          <button data-op="pitchDown12" title="Efecto de cinta lenta: baja una octava y dura el doble">Cinta lenta</button>
-          <button data-op="pitchUp12" title="Efecto de cinta rápida: sube una octava y dura la mitad">Cinta rápida</button>
-          <button data-op="lofi">Lo‑Fi</button>
+        <details class="ed-menu"><summary>Ganancia ▾</summary><div class="ed-menu-list">
+          <button data-op="gainUp">Subir 3 dB</button>
+          <button data-op="gainDown">Bajar 3 dB</button>
+          <button data-op="mono">Convertir a mono</button>
+          <button data-op="phase">Invertir fase</button>
+          <button data-op="dc">Quitar DC</button>
+        </div></details>
+        <details class="ed-menu"><summary>Tono ▾</summary><div class="ed-menu-list">
+          <span class="ed-menu-note">Sin deformar (misma duración)</span>
+          <div class="ed-menu-row"><button data-op="pt:-12">−12</button><button data-op="pt:-2">−2</button><button data-op="pt:-1">−1</button><button data-op="pt:1">+1</button><button data-op="pt:2">+2</button><button data-op="pt:12">+12</button></div>
+          <label class="check ed-check" title="Para voces: cambia la nota sin cambiar el timbre (no suena a ardilla ni a monstruo)"><input type="checkbox" id="ed-formants" checked> Conservar formantes (voces)</label>
+          <span class="ed-menu-note">Efecto de cinta (cambia la duración)</span>
+          <button data-op="pitchDown12">Cinta lenta (−12, el doble de largo)</button>
+          <button data-op="pitchUp12">Cinta rápida (+12, la mitad)</button>
+        </div></details>
+        <details class="ed-menu"><summary>Voz ▾</summary><div class="ed-menu-list">
+          <button data-op="vozNarrador">Narrador</button>
+          <button data-op="vozCelestial">Voz celestial</button>
+          <button data-op="vozTinieblas">Voz de tinieblas</button>
+          <button data-op="vozFuera">Fuera de escena</button>
+          <button data-op="denoise">Puerta de ruido</button>
+        </div></details>
+        <details class="ed-menu"><summary>Efectos ▾</summary><div class="ed-menu-list">
+          <button data-op="reverse">Invertir (al revés)</button>
           <button data-op="reverb">Imprimir reverb</button>
           <button data-op="reverseReverb">Reverb invertida</button>
-        </div>
-        <div class="ed-group"><span>Voz y loops</span>
-          <button data-op="vozNarrador">Narrador</button>
-          <button data-op="vozTinieblas">Voz tinieblas</button>
-          <button data-op="vozCelestial">Voz celestial</button>
-          <button data-op="vozFuera">Fuera de escena</button>
+          <button data-op="stutter">Stutter ×4</button>
+          <button data-op="lofi">Lo‑Fi</button>
           <button data-op="loopify" title="Funde el final con el principio para un loop sin salto">Loop sin costura</button>
-        </div>
-        <div class="ed-group"><span>Tono sin deformar</span>
-          <button data-op="pt:-12" title="Una octava abajo, misma duración">−12</button>
-          <button data-op="pt:-2">−2</button>
-          <button data-op="pt:-1">−1</button>
-          <button data-op="pt:1">+1</button>
-          <button data-op="pt:2">+2</button>
-          <button data-op="pt:12" title="Una octava arriba, misma duración">+12</button>
-          <label class="check ed-check" title="Para voces: cambia la nota sin cambiar el timbre (no suena a ardilla ni a monstruo)"><input type="checkbox" id="ed-formants" checked> Conservar formantes</label>
-        </div>
-        <div class="ed-group"><span>Corrección</span>
-          <button data-op="dc">Quitar DC</button>
-          <button data-op="denoise">Puerta de ruido</button>
-          <button data-op="mono">A mono</button>
-          <button data-op="phase">Invertir fase</button>
-        </div>
+        </div></details>
       </div>
       <div class="ed-versions" id="ed-versions"></div>
       <div class="ed-canvas-wrap" id="ed-wrap">
@@ -235,7 +230,6 @@
     <div id="view-instrument" class="view scroll padded"></div>
     <div id="view-stems" class="view scroll padded"></div>
     <div id="view-live" class="view scroll stage"></div>
-    <div id="view-visual" class="view scroll stage"></div>
 
     <!-- ============ MÁSTER ============ -->
     <div id="view-master" class="view">
@@ -251,13 +245,18 @@
         </div>
       </div>
       <div class="master-presets">
-        <span>Presets de masterización:</span>
-        <button data-preset="flat">Plano</button>
-        <button data-preset="cinema">Cinemático</button>
-        <button data-preset="trailer">Tráiler (fuerte)</button>
-        <button data-preset="stream">Streaming</button>
-        <button data-preset="warm">Cálido / Vintage</button>
-        <button data-preset="ambient">Ambiental amplio</button>
+        <label class="field inline"><span>Preset</span>
+          <select id="master-preset">
+            <option value="">— Personalizado —</option>
+            <option value="flat">Plano (sin procesar)</option>
+            <option value="cinema">Cinemático</option>
+            <option value="trailer">Tráiler (fuerte)</option>
+            <option value="stream">Streaming / redes</option>
+            <option value="warm">Cálido / Vintage</option>
+            <option value="ambient">Ambiental amplio</option>
+          </select>
+        </label>
+        <div id="loudness" class="loudness"></div>
       </div>
       <div class="master-chain" id="master-chain"></div>
       <div class="master-export">
@@ -305,20 +304,22 @@
 </div>
 
 <script src="config.js"></script>
-<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+  <script src="js/engine.js"></script>
 <script src="js/sfxgen.js"></script>
 <script src="js/dsp.js"></script>
 <script src="js/obra-template.js"></script>
 <script src="js/app.js"></script>
   <script src="js/recorder.js"></script>
+  <script src="js/loudness.js"></script>
 <script src="js/plugins.js"></script>
 <script src="js/production.js"></script>
 <script src="js/script-import.js"></script>
 <script src="js/stems.js"></script>
 <script src="js/instrument.js"></script>
+<script src="js/sampler.js"></script>
 <script src="js/pads.js"></script>
 <script src="js/live.js"></script>
-<script src="js/visual.js"></script>
 <script src="js/midi.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/layout.js"></script>

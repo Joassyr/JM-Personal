@@ -41,7 +41,34 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 **En tiempo real:** los cambios se sincronizan por pista en menos de medio segundo, junto con el audio. Además hay presencia (quién está en qué pista), chat del equipo y **⇄ Escucha conjunta**: cuando alguien da Play, reproducen todos los que la tengan activa. Cada persona escucha el audio en su propia computadora; el servidor no transmite el sonido en vivo.
 
-## Lo nuevo (v0.4)
+## Lo nuevo (v0.5): más ordenado
+
+| Qué | Dónde | Notas |
+|---|---|---|
+| **Visual quitado** | — | Sonora se enfoca en el sonido. La proyección queda para un programa dedicado. |
+| **Sesión oculta** | ⚙ → Vistas en la barra | Repetía lo que ya hacen Live y los Pads. Sigue disponible si la activas. |
+| **Pantalla limpia** | Todo el programa | La biblioteca y el panel de la pista solo aparecen donde se usan (Arreglo, Mezcla, Producción). El Editor y el Máster quedan despejados, como en Pro Tools. |
+| **Más listas desplegables** | Editor, Máster, Instrumento, Live, pistas | El Editor tiene 6 acciones a la vista y el resto en los menús Ganancia, Tono, Voz y Efectos. Presets, sonidos y «Agregar canción» son listas. Cada pista tiene un menú ⋯ (renombrar, duplicar, exportar, eliminar con confirmación). |
+| **Live como Playback** | Live | Setlist a la izquierda; la canción y sus secciones al centro; las pistas abajo; los pads plegados. Salida, click y guía se configuran en su propia ventana (🎧). |
+| **Loudness (LUFS)** | Máster → «Medir loudness» | Mide en LUFS integrados (EBU R128), pico real y rango, y compara con el objetivo: streaming −14, voz −16, sala −18, cine −23. El botón «Ajustar salida» corrige la ganancia. |
+| **Techo del máster corregido** | Máster | Antes la ganancia de salida se sumaba después del limitador y la mezcla exportada podía pasar de 0 dBFS. Ahora el orden es ganancia → limitador → techo, y ninguna muestra supera el techo. |
+| **Mis sonidos (sampler)** | Instrumento → Sonido → 🔌 Mis sonidos | Toca tus propias grabaciones o archivos con el teclado o los pads (detalle abajo). |
+| **Importar carpeta** | Biblioteca → 📁 Carpeta | Importa un pack de sonidos completo; cada subcarpeta queda como categoría. |
+
+### Mis sonidos: tus sonidos como instrumento
+
+1. Ve a **Instrumento** y en **Sonido** elige **🔌 Mis sonidos (sampler)**.
+2. Agrega sonidos: de la biblioteca (lista «+ Agregar un sonido…») o con **Importar archivos**.
+3. Elige el modo:
+   - **Cromático:** el sonido se afina en todas las teclas, como un piano hecho con tu sonido. Si el nombre del archivo trae la nota («Violin A4.wav», «Flauta Do4», «Bajo 36»), se ubica solo. Con varios sonidos, cada tecla usa el más cercano, como un instrumento multimuestra.
+   - **Kit:** un sonido por tecla. El primero queda en C1, que es el pad A1 del AKAI MPK mini; el siguiente en C#1, que es el pad A2, y así.
+4. Ajusta el ataque, la relajación y el volumen. Activa «Repetir en bucle» para pads o drones largos.
+
+Lo que tocas pasa por la pista destino (con sus efectos) y se puede grabar. La configuración se guarda con el proyecto y la ve todo el equipo.
+
+**Plugins en JavaScript:** además de «Mis sonidos», 🔌 → «Instalar plugin (.js)» agrega efectos o instrumentos escritos para Sonora. Hay un ejemplo comentado en `plugins/`. Los VST y AU no se pueden cargar en un navegador.
+
+## Novedades de v0.4
 
 | Qué | Dónde | Notas |
 |---|---|---|
@@ -51,8 +78,7 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 | **Grabación de calidad** | ▾ junto al botón ● | Sin pérdida (24 bits). Eliges la entrada de la interfaz, ves el medidor, tienes cuenta previa, compensación de latencia, tomas y punch con el bucle. |
 | **Tono sin deformar** | Separar y Editor | Conserva los formantes en las voces y cuida los golpes de la batería al estirar. |
 | **Edición no destructiva** | Editor → Versiones | Cada edición crea una versión. El original nunca se borra y puedes volver a cualquier versión. |
-| **Pads para efectos** | Live → Pads | 4 capas que suenan a la vez, cada una con su volumen. Por pad: volumen, fundido al parar, modo exclusivo. Cualquier pad puede llevar otra función. |
-| **Visual oculta** | ⚙ → Vistas en la barra | La vista de proyección queda guardada. Actívala si algún día la necesitas. |
+| **Pads para efectos** | Live → Pads (plegado: ▸ para abrirlo) | 4 capas que suenan a la vez, cada una con su volumen. Por pad: volumen, fundido al parar, modo exclusivo. Cualquier pad puede llevar otra función. |
 
 ### El controlador MIDI (AKAI MPK mini)
 
@@ -97,8 +123,7 @@ Nada de lo que haces en el Editor borra audio. Cada operación (normalizar, reco
 | **Plugins** | 🔌 en la barra y en el panel de cada pista | 5 efectos incluidos + los tuyos en `.js` (ejemplo en `plugins/`). |
 | **Importar guion técnico** | Obra → *Producción* → «Importar guion técnico» | Lee `.docx`, `.txt` o `.md` y arma escenas, catálogos y cues. |
 | **Live** | Escenario → *Live* | Setlist, secciones con salto en cola, click, voces guía y salida dividida guía/secuencia. |
-| **Visual** | Escenario → *Visual* | Capas y columnas de video, imagen, texto, audio y generadores para la pantalla LED. |
-| **Pads** | En Live y Visual | 16 pads con funciones asignables (2 bancos de 8, como el AKAI MPK mini). |
+| **Pads** | En Live | 16 pads con funciones asignables (2 bancos de 8, como el AKAI MPK mini). |
 | **MIDI** | 🎹 en la barra | Teclas → Instrumento, pads → Pads, perillas → volúmenes; modo «Aprender». |
 | **Control desde el celular y OSC** | 📱 en la barra | Página web para el celular y puente OSC (TouchOSC, etc.). Requiere el servidor. |
 | **Interfaz personalizable** | ⚙ en la barra | Temas, acento, tamaño, paneles que se mueven y redimensionan; se guarda por usuario. |
@@ -144,10 +169,6 @@ Hasta ±3 o ±4 semitonos el resultado es muy natural. Con cambios de una octava
 3. En la función, toca una sección: queda **en cola** (parpadea) y entra **al terminar la sección actual** (o en el próximo compás, o de inmediato). «Repetir sección» la mantiene en bucle.
 4. **Salida dividida:** la guía (click y voces) sale por un lado y la secuencia, en mono, por el otro. Con un cable en Y o una interfaz de 2 salidas mandas la guía a los in‑ear y la secuencia a la consola. Las **voces guía** se graban con tu voz (1,5 s cada una); si no grabas, suenan dos tonos de aviso.
 
-### Visual: pantalla LED
-
-Arrastra generadores, imágenes, videos o sonidos a las celdas. Cada fila es una capa (opacidad, fusión, fundido); cada columna lanza todas las capas a la vez. «Abrir salida» crea la ventana para la pantalla: arrástrala al monitor LED y pulsa «Pantalla completa». Una cue de la **Función** puede cambiar la columna visual o saltar de sección en Live (Inspector → «Al disparar, además»).
-
 ### MIDI (AKAI MPK mini)
 
 Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado). Ver «El controlador MIDI» arriba para asignar funciones.
@@ -171,7 +192,7 @@ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (íco
 ## Vistas
 
 **Escenario**
-- **9 · Live** y **0 · Visual**: ver arriba.
+- **9 · Live**: ver arriba.
 
 **Obra**
 - **6 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
@@ -180,7 +201,7 @@ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (íco
 
 **Estudio**
 - **1 · Arreglo**: multipista; cada pista tiene una categoría (SC, ST, AMB, FOL, WAL, VOZ, SFX) que la envía a su bus.
-- **2 · Sesión**: clips en bucle y escenas, al estilo Ableton.
+- **2 · Sesión** (oculta por defecto): clips en bucle y escenas, al estilo Ableton.
 - **3 · Mezcla**: canales, **buses por categoría** y máster.
 - **4 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
 - **5 · Máster**: cadena de masterización con presets, exportación de la mezcla y de **stems por pista o por categoría**.
@@ -203,10 +224,12 @@ sonora-studio/
 ├── js/plugins.js        API de plugins y efectos incluidos
 ├── js/production.js     Producción, Diseño y Función
 ├── js/script-import.js  importar guion técnico (.docx / .txt)
-├── js/stems.js · instrument.js · pads.js · live.js · visual.js · midi.js
+├── js/stems.js · instrument.js · sampler.js · pads.js · live.js · midi.js
 ├── js/remote.js         receptor del control remoto
 ├── js/layout.js         personalización, «Acerca de», edición
 ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
+├── js/loudness.js       medición LUFS del máster
+├── js/store.js          autoguardado local (IndexedDB)
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado
 ├── plugins/             ejemplo de plugin
 ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js, sin dependencias)
