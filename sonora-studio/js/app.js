@@ -44,7 +44,7 @@
     master: null,
   };
   /* Puntos de extensión para módulos (producción, colaboración). */
-  const Hooks = { bufferAdded() {}, canEdit() { return true; }, canCreate() { return true; }, transport() {}, changed() {}, presenceFor: null };
+  const Hooks = { bufferAdded() {}, canEdit() { return true; }, canCreate() { return true; }, transport() {}, changed() {}, presenceFor: null, trackApplied() {}, offlineChannel() {}, restored() {} };
   const Views = {};
   S.production = null;
   S.libBpms = new Set();
@@ -154,7 +154,7 @@
     const anySolo = S.tracks.some((x) => x.solo);
     return t.mute || (anySolo && !t.solo) ? 0 : dbToGain(t.volDb);
   }
-  const applyTrack = (t) => ch(t).apply(t.fx, effGain(t), t.pan, S.bpm);
+  const applyTrack = (t) => { ch(t).apply(t.fx, effGain(t), t.pan, S.bpm); Hooks.trackApplied(t, ch(t)); };
   const applyAll = () => S.tracks.forEach(applyTrack);
   function makeClip(bufferId, start, extra = {}) {
     const b = S.buffers[bufferId];
@@ -166,11 +166,11 @@
   function snapshot() {
     return JSON.stringify({
       tracks: S.tracks.map(serializeTrack),
-      master: S.master, buses: S.buses, production: S.production,
+      master: S.master, buses: S.buses, production: S.production, live: S.live, visual: S.visual, pads: S.pads,
     });
   }
   function serializeTrack(t) {
-    return { id: t.id, createdBy: t.createdBy, name: t.name, color: t.color, role: t.role, volDb: t.volDb, pan: t.pan, mute: t.mute, solo: t.solo, fx: t.fx, clips: t.clips, slots: t.slots };
+    return { id: t.id, createdBy: t.createdBy, name: t.name, color: t.color, role: t.role, volDb: t.volDb, pan: t.pan, mute: t.mute, solo: t.solo, fx: t.fx, plugins: t.plugins || [], clips: t.clips, slots: t.slots };
   }
   function commit() { hist.undo.push(snapshot()); if (hist.undo.length > 150) hist.undo.shift(); hist.redo = []; }
   function restore(snap) {
@@ -183,6 +183,8 @@
     S.master = data.master; master.apply(S.master);
     if (data.buses) { S.buses = data.buses; applyBuses(); }
     if (data.production) S.production = data.production;
+    ['live', 'visual', 'pads'].forEach((k) => { if (data[k]) S[k] = data[k]; });
+    Hooks.restored();
     if (S.selTrack && !getTrack(S.selTrack)) S.selTrack = S.tracks[0]?.id || null;
     if (S.selClip && !findClip(S.selClip)) S.selClip = null;
     if (S.playing) restartPlayback();
@@ -388,6 +390,7 @@
       if (onlyTrack && t !== onlyTrack) continue;
       if (onlyRole && (t.role || 'score') !== onlyRole) continue;
       const c = Engine.buildChannel(off, obuses[t.role || 'score'], imp);
+      Hooks.offlineChannel(off, c, t);
       c.apply(t.fx, onlyTrack ? dbToGain(t.volDb) : effGain(t), t.pan, S.bpm);
       for (const clip of t.clips) { const b = S.buffers[clip.bufferId]; if (b) scheduleClip(off, c.input, clip, b.buffer, 0, 0, spb()); }
     }
@@ -994,6 +997,7 @@
     box.append(card('Canal', true,
       knob({ label: 'Volumen', min: -60, max: 6, value: t.volDb, def: 0, fmt: fmtDb, onStart: commit, onInput: (v) => { t.volDb = v; applyTrack(t); } }),
       knob({ label: 'Pan', min: -1, max: 1, value: t.pan, def: 0, fmt: (v) => (Math.abs(v) < 0.02 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100)), onStart: commit, onInput: (v) => { t.pan = v; applyTrack(t); } })));
+    if (Hooks.devicesExtra) Hooks.devicesExtra(box, t);
     requestAnimationFrame(() => drawEqCurve(eqcv, fx));
   }
 
@@ -1422,7 +1426,7 @@
     else if (k === '-') setZoom(S.ppb / 1.25);
     else if (k === '?') $('#help').classList.toggle('hidden');
     else if (k === 'Escape') { $('#help').classList.add('hidden'); selectClip(null); }
-    else if (/^[1-8]$/.test(k)) setView(['arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show'][+k - 1]);
+    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = ['visual', 'arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'session', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
   }
 
   /* =================== BIBLIOTECA / DEMO =================== */
@@ -1483,7 +1487,7 @@
     $('#splash').classList.add('hidden');
     setTimeout(() => $('#splash').remove(), 600);
     requestAnimationFrame(tick);
-    toast('Proyecto de demostración cargado · Pulsa Espacio para reproducir');
+    toast('Proyecto listo · Espacio reproduce · ? muestra los atajos');
   }
   const startApp = start;
   $('#btn-start').addEventListener('click', () => (Hooks.onStartClick ? Hooks.onStartClick() : start()));

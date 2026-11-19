@@ -603,3 +603,5 @@ const SonoraFX = (() => {
 
   return { LIST, OPS, makeSeamless, pitchShift, reverbBuf };
 })();
+
+window.SonoraFX = SonoraFX;

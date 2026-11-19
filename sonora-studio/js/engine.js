@@ -86,10 +86,13 @@ const Engine = (() => {
 
     n.input.connect(n.low); n.low.connect(n.mid); n.mid.connect(n.high); n.high.connect(n.filter);
     n.filter.connect(n.drive); n.drive.connect(n.comp); n.comp.connect(n.makeup);
-    n.makeup.connect(n.fader);
-    n.makeup.connect(n.delaySend); n.delaySend.connect(n.delay); n.delay.connect(n.delayTone);
+    // ranura de inserts (plugins) entre la dinámica y el fader/envíos
+    n.insIn = c.createGain(); n.insOut = c.createGain(); n.inserts = [];
+    n.makeup.connect(n.insIn); n.insIn.connect(n.insOut);
+    n.insOut.connect(n.fader);
+    n.insOut.connect(n.delaySend); n.delaySend.connect(n.delay); n.delay.connect(n.delayTone);
     n.delayTone.connect(n.fb); n.fb.connect(n.delay); n.delayTone.connect(n.fader);
-    n.makeup.connect(n.verbSend); n.verbSend.connect(n.verb); n.verb.connect(n.fader);
+    n.insOut.connect(n.verbSend); n.verbSend.connect(n.verb); n.verb.connect(n.fader);
     n.fader.connect(n.pan); n.pan.connect(dest); n.pan.connect(n.analyser);
 
     n.apply = (fx, gain, pan, bpm) => {
@@ -106,6 +109,15 @@ const Engine = (() => {
       setP(c, n.fb.gain, fx.delayFb); setP(c, n.delaySend.gain, fx.delayMix);
       setP(c, n.verbSend.gain, fx.reverbMix * 1.2);
       setP(c, n.fader.gain, gain); setP(c, n.pan.pan, pan);
+    };
+    /** Reemplaza la cadena de plugins: nodes = [{input, output, dispose?}] */
+    n.setInserts = (nodes) => {
+      try { n.insIn.disconnect(); } catch (e) { /* */ }
+      n.inserts.forEach((x) => { try { x.output.disconnect(); x.dispose?.(); } catch (e) { /* */ } });
+      n.inserts = nodes;
+      let prev = n.insIn;
+      for (const x of nodes) { prev.connect(x.input); prev = x.output; }
+      prev.connect(n.insOut);
     };
     n.disconnect = () => { try { n.pan.disconnect(); n.input.disconnect(); } catch (e) { /* ya desconectado */ } };
     return n;
@@ -389,3 +401,5 @@ const Engine = (() => {
 
   return { ctx, buildChannel, buildMaster, makeImpulse, generateLibrary, encodeWav, normalize, driveCurve, dbToGain, isOffline };
 })();
+
+window.Engine = Engine;

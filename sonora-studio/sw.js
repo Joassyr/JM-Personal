@@ -1,0 +1,14 @@
+/* Sonora Studio — service worker: permite instalar la app y abrirla sin conexión
+ * (solo la interfaz; el proyecto del equipo necesita el servidor). */
+const CACHE = 'sonora-v3';
+const SHELL = ['./', 'index.html', 'remote.html', 'config.js', 'css/style.css', 'icon.svg', 'manifest.webmanifest',
+  'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/plugins.js', 'js/production.js', 'js/script-import.js',
+  'js/stems.js', 'js/instrument.js', 'js/pads.js', 'js/live.js', 'js/visual.js', 'js/midi.js', 'js/remote.js', 'js/layout.js', 'js/collab.js'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname === '/ws') return;
+  // red primero (para recibir actualizaciones), caché como respaldo sin conexión
+  e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0c0e14">
 </head>
 <body>
 
@@ -20,7 +23,8 @@
       <li><b>Diseño</b>: generadores de ambientes, foley, walla y efectos</li>
       <li><b>Función</b>: reproductor de cues con GO para el operador</li>
       <li><b>Estudio</b>: arreglo, sesión en vivo, mezcla y máster</li>
-      <li><b>Equipo</b>: usuarios, roles y edición en tiempo real</li>
+      <li><b>Escenario</b>: Live (secuencias y guía) y Visual (pantalla LED)</li>
+      <li><b>Equipo</b>: usuarios, roles, MIDI y control desde el celular</li>
     </ul>
     <div id="splash-actions" class="splash-actions">
       <button id="btn-start" class="btn primary big">Abrir la obra «Se nos ha dado un niño»</button>
@@ -70,11 +74,17 @@
       <button data-view="mixer"><span>3</span>Mezcla</button>
       <button data-view="editor"><span>4</span>Editor</button>
       <button data-view="master"><span>5</span>Máster</button>
+      <button data-view="instrument" title="Sintetizador, arpegiador y MIDI">Instrumento</button>
+      <button data-view="stems" title="Separar pistas, tono y tempo">Separar</button>
     </div>
     <div class="vgroup obra"><em>Obra</em>
       <button data-view="production"><span>6</span>Producción</button>
       <button data-view="design"><span>7</span>Diseño</button>
       <button data-view="show"><span>8</span>Función</button>
+    </div>
+    <div class="vgroup stage"><em>Escenario</em>
+      <button data-view="live" title="Reproducción de secuencias en vivo"><span>9</span>Live</button>
+      <button data-view="visual" title="Capas de video para la pantalla LED"><span>0</span>Visual</button>
     </div>
   </nav>
 
@@ -215,6 +225,10 @@
     <div id="view-production" class="view scroll"></div>
     <div id="view-design" class="view design"></div>
     <div id="view-show" class="view show"></div>
+    <div id="view-instrument" class="view scroll padded"></div>
+    <div id="view-stems" class="view scroll padded"></div>
+    <div id="view-live" class="view scroll stage"></div>
+    <div id="view-visual" class="view scroll stage"></div>
 
     <!-- ============ MÁSTER ============ -->
     <div id="view-master" class="view">
@@ -268,7 +282,10 @@
       <div><kbd>Supr</kbd> Borrar clip</div>
       <div><kbd>Ctrl+Z</kbd> Deshacer</div>
       <div><kbd>Ctrl+Shift+Z</kbd> Rehacer</div>
-      <div><kbd>1‑8</kbd> Cambiar vista</div>
+      <div><kbd>1‑9, 0</kbd> Cambiar vista</div>
+      <div><kbd>1‑9</kbd> en Live: ir a sección</div>
+      <div><kbd>R</kbd> en Live: repetir sección</div>
+      <div><kbd>A W S E D…</kbd> en Instrumento: tocar</div>
       <div><kbd>Espacio</kbd> en Función: GO</div>
       <div><kbd>Esc</kbd> en Función: fundir todo</div>
       <div><kbd>Shift+Esc</kbd> en Función: pánico</div>
@@ -280,11 +297,24 @@
   </div>
 </div>
 
+<script src="config.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/sfxgen.js"></script>
+<script src="js/dsp.js"></script>
 <script src="js/obra-template.js"></script>
 <script src="js/app.js"></script>
+<script src="js/plugins.js"></script>
 <script src="js/production.js"></script>
+<script src="js/script-import.js"></script>
+<script src="js/stems.js"></script>
+<script src="js/instrument.js"></script>
+<script src="js/pads.js"></script>
+<script src="js/live.js"></script>
+<script src="js/visual.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/remote.js"></script>
+<script src="js/layout.js"></script>
 <script src="js/collab.js"></script>
+<script>SonoraLayout.init();</script>
 </body>
 </html>

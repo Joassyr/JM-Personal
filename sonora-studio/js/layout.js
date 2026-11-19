@@ -1,0 +1,149 @@
+'use strict';
+/* =========================================================================
+ * SONORA STUDIO — Personalización de la interfaz, edición y «Acerca de»
+ *  - panelGrid: paneles reordenables / redimensionables / plegables
+ *  - divisores arrastrables (biblioteca y panel inferior)
+ *  - temas, color de acento, tamaño de interfaz, vistas visibles
+ *  - SonoraEdition: punto único para una futura edición con donaciones o
+ *    licencia. Hoy todo está desbloqueado; nada depende de un pago.
+ * ========================================================================= */
+const SonoraEdition = (() => {
+  const cfg = window.SONORA_CONFIG || {};
+  const E = {
+    name: 'Sonora Studio', version: '0.3.0', edition: cfg.edition || 'community',
+    support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
+    /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
+    has(feature) { void feature; return true; },
+    launches() { try { const n = +(localStorage.getItem('sonora_launches') || 0) + 1; localStorage.setItem('sonora_launches', n); return n; } catch (e) { return 0; } },
+  };
+  return E;
+})();
+
+const SonoraLayout = (() => {
+  const SN = window.Sonora;
+  const { S, el, $, $$, toast } = SN;
+  const uid = () => window.SonoraCollab?.me?.()?.id || 'local';
+  const KEY = () => 'sonora_ui_' + uid();
+  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: [], grids: {} };
+  let ui = load();
+  function load() { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY()) || '{}') }; } catch (e) { return { ...DEFAULT }; } }
+  function save() { try { localStorage.setItem(KEY(), JSON.stringify(ui)); } catch (e) { /* */ } }
+  const THEMES = {
+    studio: { name: 'Estudio', vars: { '--bg': '#0c0e14', '--bg2': '#12151e', '--panel': '#171b26', '--panel2': '#1d2230', '--line': '#262c3c', '--line2': '#323a4e' } },
+    stage: { name: 'Escenario (negro)', vars: { '--bg': '#000000', '--bg2': '#07080b', '--panel': '#0e1015', '--panel2': '#161920', '--line': '#1f232d', '--line2': '#2c3240' } },
+    midnight: { name: 'Medianoche', vars: { '--bg': '#070b18', '--bg2': '#0c1226', '--panel': '#121a33', '--panel2': '#18223f', '--line': '#22305a', '--line2': '#2e3f70' } },
+    slate: { name: 'Pizarra', vars: { '--bg': '#15171c', '--bg2': '#1b1e25', '--panel': '#22262f', '--panel2': '#2a2f3a', '--line': '#343a48', '--line2': '#424a5c' } },
+  };
+  function applyUI() {
+    const r = document.documentElement.style;
+    Object.entries(THEMES[ui.theme]?.vars || THEMES.studio.vars).forEach(([k, v]) => r.setProperty(k, v));
+    r.setProperty('--accent', ui.accent); r.setProperty('--browser-w', ui.browserW + 'px'); r.setProperty('--devices-h', ui.devicesH + 'px');
+    document.body.style.zoom = ui.zoom === 1 ? '' : ui.zoom;
+    document.body.classList.toggle('no-browser', !ui.browser); document.body.classList.toggle('no-devices', !ui.devices);
+    $$('#views button').forEach((b) => { b.hidden = ui.hidden.includes(b.dataset.view); });
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  /* ---------------- rejilla de paneles ---------------- */
+  function panelGrid(view, panels) {
+    const g = (ui.grids[view] = ui.grids[view] || { order: [], span: {}, collapsed: {} });
+    const ids = panels.map((p) => p.id);
+    g.order = g.order.filter((id) => ids.includes(id)).concat(ids.filter((id) => !g.order.includes(id)));
+    const grid = el('div', { class: 'panel-grid' });
+    const rerender = () => { save(); SN.Views[view]?.render(); };
+    g.order.forEach((id) => {
+      const p = panels.find((x) => x.id === id), span = g.span[id] || p.span || 1, collapsed = !!g.collapsed[id];
+      const head = el('header', { class: 'panel-head', draggable: 'true', title: 'Arrastra para mover el panel' },
+        el('span', { class: 'grip' }, '⠿'), el('h3', {}, p.title), el('span', { class: 'grow' }),
+        el('button', { class: 'icon-btn ghost', title: 'Cambiar ancho', onclick: (e) => { e.stopPropagation(); g.span[id] = (span % 3) + 1; rerender(); } }, ['▯', '▭', '▬'][span - 1]),
+        el('button', { class: 'icon-btn ghost', title: collapsed ? 'Desplegar' : 'Plegar', onclick: (e) => { e.stopPropagation(); g.collapsed[id] = !collapsed; rerender(); } }, collapsed ? '▸' : '▾'));
+      const node = el('section', { class: 'panel' + (collapsed ? ' collapsed' : ''), 'data-panel': id, style: `grid-column: span ${span}` }, head, collapsed ? null : el('div', { class: 'panel-body' }, p.body()));
+      head.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-sonora-panel', id); e.dataTransfer.effectAllowed = 'move'; node.classList.add('dragging'); });
+      head.addEventListener('dragend', () => node.classList.remove('dragging'));
+      node.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('application/x-sonora-panel')) { e.preventDefault(); node.classList.add('drop'); } });
+      node.addEventListener('dragleave', () => node.classList.remove('drop'));
+      node.addEventListener('drop', (e) => {
+        const from = e.dataTransfer.getData('application/x-sonora-panel'); node.classList.remove('drop');
+        if (!from || from === id) return; e.preventDefault();
+        const o = g.order.filter((x) => x !== from); o.splice(o.indexOf(id), 0, from); g.order = o; rerender();
+      });
+      grid.append(node);
+    });
+    return grid;
+  }
+
+  /* ---------------- divisores ---------------- */
+  function splitters() {
+    const main = $('.main'), browser = $('.browser'), devices = $('#devices');
+    const v = el('div', { class: 'splitter v', title: 'Arrastra para cambiar el ancho de la biblioteca' });
+    browser.after(v);
+    const h = el('div', { class: 'splitter h', title: 'Arrastra para cambiar el alto del panel' });
+    devices.before(h);
+    const drag = (node, fn) => node.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); node.setPointerCapture(e.pointerId); node.classList.add('on');
+      const mv = (ev) => { fn(ev); applyUI(); };
+      const up = () => { node.removeEventListener('pointermove', mv); node.removeEventListener('pointerup', up); node.classList.remove('on'); save(); };
+      node.addEventListener('pointermove', mv); node.addEventListener('pointerup', up);
+    });
+    drag(v, (e) => { ui.browserW = Math.round(Math.min(520, Math.max(170, (e.clientX - main.getBoundingClientRect().left) / (ui.zoom || 1)))); });
+    drag(h, (e) => { ui.devicesH = Math.round(Math.min(420, Math.max(90, (window.innerHeight - e.clientY) / (ui.zoom || 1)))); });
+  }
+
+  /* ---------------- diálogo de personalización ---------------- */
+  function openCustomize() {
+    const m = el('div', { class: 'modal' }), body = el('div', { class: 'custom-box' });
+    const draw = () => {
+      body.innerHTML = '';
+      const chk = (label, k) => { const i = el('input', { type: 'checkbox', checked: !!ui[k] }); i.onchange = () => { ui[k] = i.checked; save(); applyUI(); }; return el('label', { class: 'check' }, i, label); };
+      body.append(
+        el('h4', { class: 'mini' }, 'Tema'), el('div', { class: 'seg-btns' }, Object.entries(THEMES).map(([id, t]) => el('button', { class: ui.theme === id ? 'on' : '', onclick: () => { ui.theme = id; save(); applyUI(); draw(); } }, t.name))),
+        el('h4', { class: 'mini' }, 'Color de acento'), el('div', { class: 'swatches' }, ['#8b6cff', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#ec4899'].map((c) => el('button', { class: 'sw' + (ui.accent === c ? ' on' : ''), style: `--pc:${c}`, onclick: () => { ui.accent = c; save(); applyUI(); draw(); } }))),
+        el('h4', { class: 'mini' }, 'Tamaño de la interfaz'), el('div', { class: 'seg-btns' }, [[0.9, 'Compacta'], [1, 'Normal'], [1.1, 'Grande'], [1.25, 'Muy grande']].map(([z, n]) => el('button', { class: ui.zoom === z ? 'on' : '', onclick: () => { ui.zoom = z; save(); applyUI(); draw(); } }, n))),
+        el('h4', { class: 'mini' }, 'Paneles'), chk('Mostrar la biblioteca (izquierda)', 'browser'), chk('Mostrar el panel de efectos de pista (abajo)', 'devices'),
+        el('p', { class: 'hint' }, 'Arrastra el borde de la biblioteca o del panel inferior para cambiar su tamaño. En Live y Visual, arrastra la cabecera ⠿ de un panel para moverlo, usa ▯▭▬ para su ancho y ▾ para plegarlo.'),
+        el('h4', { class: 'mini' }, 'Vistas en la barra'), el('div', { class: 'perm-grid' }, $$('#views button').map((b) => { const i = el('input', { type: 'checkbox', checked: !ui.hidden.includes(b.dataset.view) }); i.onchange = () => { ui.hidden = i.checked ? ui.hidden.filter((x) => x !== b.dataset.view) : [...ui.hidden, b.dataset.view]; save(); applyUI(); }; return el('label', { class: 'check' }, i, b.textContent.replace(/^\d/, '').trim()); })),
+        el('div', { class: 'modal-actions' }, el('button', { class: 'btn ghost', onclick: () => { ui = { ...DEFAULT, grids: {} }; save(); applyUI(); SN.renderAll(); draw(); toast('Interfaz restablecida'); } }, 'Restablecer todo'), el('button', { class: 'btn primary', onclick: () => m.remove() }, 'Listo')));
+    };
+    m.append(el('div', { class: 'modal-card' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Personalizar la interfaz'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')), el('p', { class: 'hint' }, 'Estos ajustes se guardan para tu usuario en este equipo; cada persona acomoda Sonora a su gusto.'), body));
+    m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
+    document.body.append(m); draw();
+  }
+
+  /* ---------------- acerca de / apoyar ---------------- */
+  function openAbout(reminder) {
+    const E = SonoraEdition, m = el('div', { class: 'modal' });
+    m.append(el('div', { class: 'modal-card about' }, el('header', { class: 'modal-head' }, el('h2', {}, reminder ? 'Gracias por usar Sonora' : 'Acerca de Sonora Studio'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
+      el('p', {}, el('b', {}, `${E.name} ${E.version}`), ' · estudio de sonido para teatro, cine y música en vivo.'),
+      el('p', { class: 'hint' }, 'Arreglo, sesión, mezcla, editor, máster, instrumento, separación de pistas, producción, diseño sonoro, función, Live y Visual.'),
+      el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Apoyar el proyecto'),
+        E.support.url ? [el('p', {}, E.support.message || 'Sonora es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
+          : el('p', { class: 'hint' }, 'Sonora funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),
+      el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, reminder ? 'Seguir usando Sonora' : 'Cerrar'))));
+    m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
+    document.body.append(m);
+  }
+
+  /* ---------------- botones de la barra superior ---------------- */
+  function topButtons() {
+    const bar = $('.top-actions'), help = $('#btn-help');
+    const add = (attrs, label) => { const b = el('button', { class: 'btn', ...attrs }, label); bar.insertBefore(b, help); return b; };
+    add({ id: 'midi-dot', title: 'MIDI y controladores', onclick: () => SonoraMIDI.openSettings() }, '🎹');
+    add({ title: 'Plugins', onclick: () => SonoraPluginUI.openManager() }, '🔌');
+    add({ title: 'Control remoto: celular y OSC', onclick: () => SonoraRemote.openModal() }, '📱');
+    add({ title: 'Personalizar la interfaz', onclick: openCustomize }, '⚙');
+    $('.topbar .logo').addEventListener('click', () => openAbout(false));
+    $('.topbar .logo').style.cursor = 'pointer';
+  }
+  function init() {
+    ui = load(); topButtons(); splitters(); applyUI();
+    const n = SonoraEdition.launches(), s = SonoraEdition.support;
+    if (s.reminder && s.url && n > 1 && n % (s.every || 15) === 0) setTimeout(() => openAbout(true), 4000);
+    if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    SonoraMIDI.init(false);
+  }
+  return { panelGrid, openCustomize, openAbout, init, reload: () => { ui = load(); applyUI(); } };
+})();
+
+window.SonoraEdition = SonoraEdition;
+
+window.SonoraLayout = SonoraLayout;

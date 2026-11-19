@@ -181,7 +181,7 @@
     if (!p) {
       box.append(el('div', { class: 'empty-state' }, el('h2', {}, 'Este proyecto no tiene plan de producción'),
         el('p', {}, 'Carga la plantilla de la obra para tener escenas, ambientaciones, soundtracks y la lista de cues del guion técnico.'),
-        el('button', { class: 'btn primary', onclick: () => { SN.commit(); S.production = ObraTemplate.create(); SN.renderAll(); } }, 'Cargar plantilla «Se nos ha dado un niño»')));
+        el('div', { class: 'gen-actions', style: 'justify-content:center' }, el('button', { class: 'btn primary', onclick: () => SonoraScriptImport.pick() }, '⤒ Importar guion técnico (.docx)'), el('button', { class: 'btn', onclick: () => { SN.commit(); S.production = ObraTemplate.create(); SN.renderAll(); } }, 'Cargar plantilla «Se nos ha dado un niño»'))));
       return;
     }
     const items = boardItems();
@@ -195,6 +195,7 @@
           return el('button', { class: 'kpi' + (prod.filter === k ? ' on' : ''), style: `--rc:${roleOf(c.role).color}`, onclick: () => { prod.tab = 'board'; prod.filter = prod.filter === k ? 'all' : k; renderProduction(); } },
             el('span', { class: 'kname' }, c.name), el('b', {}, `${d}/${xs.length}`), progressBar(d, xs.length));
         })));
+    head.querySelector('.prod-title').append(el('div', { class: 'gen-actions' }, el('button', { class: 'btn small', disabled: !can('production'), title: 'Lee un .docx o .txt y arma el plan: escenas, catálogos y cues', onclick: () => SonoraScriptImport.pick() }, '⤒ Importar guion técnico'), p.source ? el('span', { class: 'hint' }, 'Origen: ' + p.source) : null));
     const tabs = el('div', { class: 'tabs' }, [['board', 'Tablero'], ['scenes', 'Escenas'], ['cues', 'Lista de cues'], ['motifs', 'Leitmotivs'], ['pending', 'Decisiones'], ['guide', 'Guía para empezar']].map(([id, n]) =>
       el('button', { class: prod.tab === id ? 'on' : '', onclick: () => { prod.tab = id; renderProduction(); } }, n)));
     let hideIntro = false; try { hideIntro = localStorage.getItem('sonora_intro_off') === '1'; } catch (e) { /* */ }
@@ -539,6 +540,7 @@
   function showCues() { return P()?.cues || []; }
   function fire(c) {
     ctx.resume();
+    if (c.also && window.SonoraActions) SonoraActions.run(c.also, c.alsoArg);
     const at = new Date().toLocaleTimeString();
     if (c.action === 'silence') { silenceAll(); show.log.unshift({ code: c.code, text: 'SILENCIO absoluto', at }); return; }
     const b = cueBuffer(c);
@@ -656,8 +658,20 @@
       chk('Bucle (ambientes)', 'loop', 'Repite hasta que otra cue lo funda o lo pares'),
       chk('Fundir ambientes anteriores', 'stopAmb', 'Al disparar, los ambientes que suenan se funden en 2 s'),
       chk('Continuar con la siguiente', 'auto', 'Dispara la siguiente cue inmediatamente'),
+      alsoField(c, ed),
       el('div', { class: 'insp-actions' }, el('button', { class: 'btn small', onclick: () => fire(c) }, '▶ Probar'), ed ? el('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`¿Eliminar ${c.code} de la lista?`)) return; SN.commit(); P().cues = P().cues.filter((x) => x !== c); show.sel = null; renderShow(); } }, 'Eliminar') : null)].filter(Boolean));
     return box;
+  }
+  /** Acción adicional al disparar la cue: cambia visuales, salta de sección en Live, etc. */
+  function alsoField(c, ed) {
+    const A = window.SonoraActions; if (!A) return null;
+    const list = A.list().filter((a) => a.run && !a.id.startsWith('cue-') && a.id !== 'none');
+    const s = el('select', { disabled: !ed }, el('option', { value: '' }, '— Nada —'), list.map((a) => el('option', { value: a.id, selected: c.also === a.id }, a.name)));
+    s.onchange = () => { SN.commit(); c.also = s.value || null; c.alsoArg = null; renderShow(); };
+    const a = c.also && A.actions.get(c.also);
+    let arg = null;
+    if (a?.arg) { arg = el('select', { disabled: !ed }, el('option', { value: '' }, '— elegir —'), a.arg.options().map(([v, n]) => el('option', { value: v, selected: String(c.alsoArg) === String(v) }, n))); arg.onchange = () => { SN.commit(); c.alsoArg = arg.value; }; }
+    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, además (Live / Visual)'), s, arg);
   }
   function addCue() {
     const list = showCues(), at = Math.min(show.standby, list.length);

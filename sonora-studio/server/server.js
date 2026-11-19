@@ -33,6 +33,39 @@ let users = load('users.json', []);
 let sessions = load('sessions.json', {});
 let project = load('project.json', { version: 0, doc: { bpm: 100, sig: 4, tracks: {}, order: [], master: null, buses: null, production: null }, chat: [] });
 let audioIndex = load('audio-index.json', {});
+let settings = load('settings.json', { osc: { enabled: false, port: 9000 } });
+let lastCtlState = null;
+
+/* ---------------- separación con IA (Demucs, opcional) ---------------- */
+const { spawn, spawnSync } = require('child_process');
+const os = require('os');
+function detectDemucs() {
+  if (process.env.SONORA_DEMUCS_CMD) return process.env.SONORA_DEMUCS_CMD.split(' ');
+  for (const c of [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]) {
+    try { const r = spawnSync(c[0], [...c.slice(1), '--help'], { timeout: 20000, stdio: 'ignore', shell: process.platform === 'win32' }); if (r.status === 0) return c; } catch (e) { /* no está */ }
+  }
+  return null;
+}
+const DEMUCS = detectDemucs();
+let separating = false;
+function runDemucs(input, outDir) {
+  return new Promise((resolve, reject) => {
+    const args = [...DEMUCS.slice(1), '-n', process.env.SONORA_DEMUCS_MODEL || 'htdemucs', '-o', outDir, input];
+    const ch = spawn(DEMUCS[0], args, { shell: process.platform === 'win32' });
+    let err = '';
+    ch.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-4000); });
+    ch.on('error', reject);
+    ch.on('close', (code) => (code === 0 ? resolve() : reject(new Error('Demucs terminó con error: ' + err.split('\n').filter(Boolean).slice(-2).join(' ')))));
+  });
+}
+function findStem(dir, name) {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, f.name);
+    if (f.isDirectory()) { const r = findStem(full, name); if (r) return r; }
+    else if (f.name.replace(/\.[^.]+$/, '') === name) return full;
+  }
+  return null;
+}
 
 /* ---------------- roles y permisos ---------------- */
 const PERMS = ['arrange', 'allTracks', 'createTracks', 'mix', 'master', 'production', 'show', 'upload'];
@@ -121,7 +154,7 @@ function serveStatic(req, res, url) {
 async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
-    if (p === '/api/status') return send(res, 200, { ok: true, setupNeeded: users.length === 0, version: project.version });
+    if (p === '/api/status') return send(res, 200, { ok: true, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
@@ -170,6 +203,36 @@ async function api(req, res, url) {
         return send(res, 200, { ok: true });
       }
     }
+    if (p === '/api/settings' && m === 'GET') return send(res, 200, settings);
+    if (p === '/api/settings' && m === 'POST') {
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
+      const b = await readJson(req);
+      if (b.osc) { settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)) }; startOsc(); }
+      save('settings.json', settings); return send(res, 200, settings);
+    }
+    if (p === '/api/separate' && m === 'POST') {
+      if (!DEMUCS) return send(res, 400, { error: 'Demucs no está instalado en el servidor' });
+      if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
+      if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
+      separating = true;
+      const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-sep-'));
+      try {
+        const name = (url.searchParams.get('name') || 'cancion').replace(/[^\w.\- ]+/g, '_').slice(0, 80) || 'cancion';
+        const input = path.join(work, name);
+        fs.writeFileSync(input, await readBody(req, 400 * 1024 * 1024));
+        await runDemucs(input, path.join(work, 'out'));
+        const stems = {};
+        for (const st of ['vocals', 'drums', 'bass', 'other']) {
+          const f = findStem(path.join(work, 'out'), st); if (!f) throw new Error('Demucs no generó la pista ' + st);
+          const id = 'u-sep-' + crypto.randomBytes(6).toString('hex') + '-' + st;
+          fs.copyFileSync(f, audioPath(id));
+          audioIndex[id] = { name: `${name.replace(/\.[^.]+$/, '')} · ${st}`, cat: 'Stems', type: 'audio/wav', by: me.id, at: Date.now() };
+          stems[st] = id;
+        }
+        saveSoon('audio-index.json', () => audioIndex, 200);
+        return send(res, 200, { stems });
+      } finally { separating = false; fs.rmSync(work, { recursive: true, force: true }); }
+    }
     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
     const am = p.match(/^\/api\/audio\/(.+)$/);
     if (am) {
@@ -211,6 +274,7 @@ function wsAccept(req, socket, user) {
   socket.on('close', bye); socket.on('error', bye);
   clients.add(c);
   c.send({ t: 'hello', me: publicUser(user, true), users: users.map((u) => publicUser(u)), version: project.version, online: onlineList() });
+  if (lastCtlState) c.send({ t: 'ctlstate', state: lastCtlState });
   broadcastPresence();
 }
 function frame(payload, opcode) {
@@ -284,7 +348,7 @@ function onMessage(c, msg) {
       }
     }
     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
-    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master' };
+    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', visual: 'show', pads: 'show' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
       if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
@@ -301,6 +365,8 @@ function onMessage(c, msg) {
     broadcast({ t: 'chat', msg: m }); saveSoon('project.json', () => project); return;
   }
   if (msg.t === 'transport') { broadcast({ t: 'transport', from: u.id, name: u.name, action: msg.action, beat: +msg.beat || 0, bpm: +msg.bpm || 0 }, c); return; }
+  if (msg.t === 'control') { if (can(u, 'show')) broadcast({ t: 'control', from: u.name, pad: msg.pad, release: !!msg.release, action: msg.action, arg: msg.arg, control: msg.control, value: msg.value }, c); return; }
+  if (msg.t === 'ctlstate') { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
   if (msg.t === 'cue' && can(u, 'show')) { broadcast({ t: 'cue', from: u.id, name: u.name, code: String(msg.code).slice(0, 20) }, c); }
 }
 
@@ -317,6 +383,48 @@ server.on('upgrade', (req, socket) => {
   if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
   wsAccept(req, socket, u);
 });
+/* ---------------- puente OSC (UDP) ---------------- */
+const dgram = require('dgram');
+let oscSock = null;
+function oscString(buf, off) { let end = off; while (end < buf.length && buf[end] !== 0) end++; return [buf.toString('utf8', off, end), (end + 4) & ~3]; }
+function parseOsc(buf, out = []) {
+  let [addr, off] = oscString(buf, 0);
+  if (addr === '#bundle') { off = 16; while (off + 4 <= buf.length) { const n = buf.readInt32BE(off); off += 4; parseOsc(buf.subarray(off, off + n), out); off += n; } return out; }
+  let tags = ''; if (off < buf.length && buf[off] === 44) { [tags, off] = oscString(buf, off); tags = tags.slice(1); }
+  const args = [];
+  for (const t of tags) {
+    if (t === 'i') { args.push(buf.readInt32BE(off)); off += 4; } else if (t === 'f') { args.push(buf.readFloatBE(off)); off += 4; }
+    else if (t === 's') { let v; [v, off] = oscString(buf, off); args.push(v); } else if (t === 'T') args.push(1); else if (t === 'F') args.push(0);
+    else if (t === 'd') { args.push(buf.readDoubleBE(off)); off += 8; } else if (t === 'h') { off += 8; args.push(0); }
+  }
+  out.push({ addr, args });
+  return out;
+}
+const OSC_MAP = { '/sonora/go': 'cue-go', '/sonora/fade': 'cue-fade', '/sonora/panic': 'cue-panic', '/sonora/live/play': 'live-toggle', '/sonora/live/next': 'live-next-section', '/sonora/live/prev': 'live-prev-section', '/sonora/live/repeat': 'live-repeat', '/sonora/live/song/next': 'live-next-song', '/sonora/live/song/prev': 'live-prev-song', '/sonora/visual/blackout': 'visual-blackout', '/sonora/visual/fade': 'visual-fade', '/sonora/visual/next': 'visual-next-column', '/sonora/tap': 'tap' };
+function oscToControl({ addr, args }) {
+  const v = args.length ? +args[0] : 1, a = addr.toLowerCase();
+  let m;
+  if ((m = a.match(/^\/sonora\/pad\/(\d+)$/))) return { pad: +m[1] - 1, value: v > 0 ? Math.min(1, v) : 0, release: v <= 0 };
+  if ((m = a.match(/^\/sonora\/fader\/(.+)$/))) return { control: addr.slice('/sonora/fader/'.length), value: Math.max(0, Math.min(1, v)) };
+  if (v <= 0) return null; // los botones de TouchOSC envían 0 al soltar
+  if ((m = a.match(/^\/sonora\/section\/(\d+)$/))) return { action: 'live-section', arg: +m[1] - 1 };
+  if ((m = a.match(/^\/sonora\/visual\/column\/(\d+)$/))) return { action: 'visual-column', arg: +m[1] - 1 };
+  if ((m = a.match(/^\/sonora\/cue\/(.+)$/))) return { action: 'cue-fire', arg: addr.split('/').pop().toUpperCase() };
+  if ((m = a.match(/^\/sonora\/action\/([\w:-]+)$/))) return { action: addr.split('/').pop(), arg: typeof args[0] === 'string' ? args[0] : args[1] };
+  if (OSC_MAP[a]) return { action: OSC_MAP[a] };
+  return null;
+}
+function startOsc() {
+  if (oscSock) { try { oscSock.close(); } catch (e) { /* */ } oscSock = null; }
+  if (!settings.osc?.enabled) return;
+  oscSock = dgram.createSocket('udp4');
+  oscSock.on('message', (buf) => { try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
+  oscSock.on('error', (e) => { console.log('  OSC: ' + e.message); });
+  oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
+}
+startOsc();
+module.exports = { parseOsc, oscToControl };
+
 server.listen(PORT, HOST, () => {
   const nets = require('os').networkInterfaces();
   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
@@ -324,6 +432,8 @@ server.listen(PORT, HOST, () => {
   console.log(`  Local:      http://localhost:${PORT}`);
   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
   console.log(`  Datos en:   ${DATA}`);
+  console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
+  console.log(`  Separación IA (Demucs): ${DEMUCS ? 'disponible' : 'no instalada (opcional, ver README)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');
 });

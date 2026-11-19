@@ -179,3 +179,5 @@ const ObraTemplate = (() => {
   }
   return { create };
 })();
+
+window.ObraTemplate = ObraTemplate;

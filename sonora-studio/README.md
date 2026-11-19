@@ -35,7 +35,70 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 **En tiempo real:** los cambios se sincronizan por pista en menos de medio segundo, junto con el audio. Además hay presencia (quién está en qué pista), chat del equipo y **⇄ Escucha conjunta**: cuando alguien da Play, reproducen todos los que la tengan activa. Cada persona escucha el audio en su propia computadora; el servidor no transmite el sonido en vivo.
 
+## Lo nuevo (v0.3)
+
+| Qué | Dónde | Notas |
+|---|---|---|
+| **Separar pistas, tono y tempo** | Estudio → *Separar* | mp3, wav, m4a, flac, ogg y mp4 (audio del video). Voz · Batería · Bajo · Otros, con mezclador propio. Detecta BPM y tonalidad. |
+| **Instrumento + arpegiador** | Estudio → *Instrumento* | 9 sonidos, arpegiador sincronizado al tempo, teclado en pantalla, del computador o MIDI; graba en una pista. |
+| **Plugins** | 🔌 en la barra y en el panel de cada pista | 5 efectos incluidos + los tuyos en `.js` (ejemplo en `plugins/`). |
+| **Importar guion técnico** | Obra → *Producción* → «Importar guion técnico» | Lee `.docx`, `.txt` o `.md` y arma escenas, catálogos y cues. |
+| **Live** | Escenario → *Live* | Setlist, secciones con salto en cola, click, voces guía y salida dividida guía/secuencia. |
+| **Visual** | Escenario → *Visual* | Capas y columnas de video, imagen, texto, audio y generadores para la pantalla LED. |
+| **Pads** | En Live y Visual | 16 pads con funciones asignables (2 bancos de 8, como el AKAI MPK mini). |
+| **MIDI** | 🎹 en la barra | Teclas → Instrumento, pads → Pads, perillas → volúmenes; modo «Aprender». |
+| **Control desde el celular y OSC** | 📱 en la barra | Página web para el celular y puente OSC (TouchOSC, etc.). Requiere el servidor. |
+| **Interfaz personalizable** | ⚙ en la barra | Temas, acento, tamaño, paneles que se mueven y redimensionan; se guarda por usuario. |
+| **Autoguardado** | Modo local | El proyecto se guarda solo en el navegador; al volver aparece «Continuar». |
+
+### Separación de pistas: dos métodos
+
+- **Rápida (incluida):** análisis de señal en tu navegador (separación armónico‑percusiva + extracción del centro estéreo). No instala nada. Funciona mejor cuando la voz está al centro de una mezcla estéreo; con archivos mono o mezclas densas deja restos. Es útil para ensayar y armar pistas, no iguala a las apps de IA.
+- **IA · Demucs (opcional):** el mismo tipo de modelo que usan las apps comerciales. Se instala una vez en la PC del servidor y aparece la opción en *Separar*:
+
+```bash
+pip install demucs
+```
+
+Necesita Python y descarga el modelo la primera vez (varios cientos de MB). Sin tarjeta gráfica tarda unos minutos por canción.
+
+El **cambio de tono y tempo** usa *phase vocoder* con enganche de fase: conserva la duración al transponer y el tono al cambiar la velocidad. No conserva formantes: con cambios grandes las voces se notan procesadas, como ocurre en cualquier programa sin esa función.
+
+### Live: reproducir secuencias
+
+1. Agrega una canción: pistas sueltas (stems), desde *Separar* o desde el *Arreglo*.
+2. Pon el **BPM** correcto y marca las **secciones** (Intro, Verso, Coro…) con «+ Marcar aquí» mientras suena, o en «Editar secciones» por número de compás.
+3. En la función, toca una sección: queda **en cola** (parpadea) y entra **al terminar la sección actual** (o en el próximo compás, o de inmediato). «Repetir sección» la mantiene en bucle.
+4. **Salida dividida:** la guía (click y voces) sale por un lado y la secuencia, en mono, por el otro. Con un cable en Y o una interfaz de 2 salidas mandas la guía a los in‑ear y la secuencia a la consola. Las **voces guía** se graban con tu voz (1,5 s cada una); si no grabas, suenan dos tonos de aviso.
+
+### Visual: pantalla LED
+
+Arrastra generadores, imágenes, videos o sonidos a las celdas. Cada fila es una capa (opacidad, fusión, fundido); cada columna lanza todas las capas a la vez. «Abrir salida» crea la ventana para la pantalla: arrástrala al monitor LED y pulsa «Pantalla completa». Una cue de la **Función** puede cambiar la columna visual o saltar de sección en Live (Inspector → «Al disparar, además»).
+
+### MIDI (AKAI MPK mini)
+
+Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado).
+
+### Control desde el celular y OSC
+
+Con el servidor iniciado: en la PC de la función abre 📱 y activa «Este equipo recibe el control remoto». En el celular abre `http://IP-del-servidor:8080/remote.html`. Para apps OSC, el administrador activa el puerto UDP (9000 por defecto) en ese mismo diálogo, donde está la lista de direcciones (`/sonora/go`, `/sonora/pad/1`, `/sonora/section/2`…).
+
+### Plugins
+
+Sonora corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una API de plugins en JavaScript (Web Audio). `plugins/ejemplo-eco-pingpong.js` está comentado paso a paso. Instala solo plugins de confianza: son código.
+
+### Donaciones (preparado, apagado)
+
+`config.js` tiene `support.url` (enlace de donación) y `support.reminder` (recordatorio amable cada N aperturas, al estilo WinRAR). Hoy están vacíos: no aparece nada. `SonoraEdition.has()` es el único punto donde una edición futura consultaría una licencia; hoy siempre devuelve verdadero y ninguna función depende de un pago.
+
+### Instalar como aplicación
+
+Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (ícono en la barra de direcciones): queda con su propio ícono y ventana.
+
 ## Vistas
+
+**Escenario**
+- **9 · Live** y **0 · Visual**: ver arriba.
 
 **Obra**
 - **6 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
@@ -48,6 +111,7 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 - **3 · Mezcla**: canales, **buses por categoría** y máster.
 - **4 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
 - **5 · Máster**: cadena de masterización con presets, exportación de la mezcla y de **stems por pista o por categoría**.
+- **Instrumento** y **Separar**: ver arriba.
 
 ## Sobre las recetas y los generadores
 
@@ -57,13 +121,20 @@ Las recetas ✦ son **sugerencias** de Sonora para empezar. El guion no las defi
 
 ```
 sonora-studio/
-├── index.html · css/style.css
+├── index.html · remote.html (celular) · config.js · css/style.css
 ├── js/engine.js         motor de audio, canales, máster, biblioteca, WAV
+├── js/dsp.js            worker: tono/tempo, separación, BPM y tonalidad
 ├── js/sfxgen.js         generadores de diseño sonoro y procesos de voz
 ├── js/obra-template.js  plan de la obra (guion técnico v3)
 ├── js/app.js            estudio: arreglo, sesión, mezcla, editor, máster
+├── js/plugins.js        API de plugins y efectos incluidos
 ├── js/production.js     Producción, Diseño y Función
-├── js/collab.js         acceso, permisos, sincronización, chat, archivo local
-├── server/server.js     servidor de colaboración (Node.js, sin dependencias)
+├── js/script-import.js  importar guion técnico (.docx / .txt)
+├── js/stems.js · instrument.js · pads.js · live.js · visual.js · midi.js
+├── js/remote.js         receptor del control remoto
+├── js/layout.js         personalización, «Acerca de», edición
+├── js/collab.js         acceso, permisos, sincronización, autoguardado
+├── plugins/             ejemplo de plugin
+├── server/server.js     servidor: equipo, audio, OSC, Demucs (Node.js, sin dependencias)
 └── iniciar-servidor.bat / .sh
 ```

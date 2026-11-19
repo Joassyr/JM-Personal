@@ -19,6 +19,7 @@
     if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
     return data;
   };
+  const SYNC_KEYS = ['master', 'buses', 'production', 'live', 'visual', 'pads'];
   const isAdmin = () => C.me?.role === 'admin';
   const perm = (p) => !C.online || isAdmin() || !!C.me?.perms?.[p];
 
@@ -108,6 +109,8 @@
       if (ops.master) { S.master = ops.master; SN.master.apply(S.master); C.last.master = JSON.stringify(S.master); }
       if (ops.buses) { S.buses = ops.buses; SN.applyBuses(); C.last.buses = JSON.stringify(S.buses); }
       if (ops.production) { S.production = ops.production; C.last.production = JSON.stringify(S.production); }
+      ['live', 'visual', 'pads'].forEach((k) => { if (k in ops) { S[k] = ops[k]; C.last[k] = JSON.stringify(S[k] ?? null); } });
+      SN.Hooks.restored();
     } finally { C.applying = false; }
     await ensureAll({ tracks: ops.tracks || {}, production: ops.production });
     if (S.playing && ops.tracks) SN.restartPlayback();
@@ -134,13 +137,13 @@
     for (const id of Object.keys(C.last.tracks)) if (!seen.has(id)) { (ops.tracks = ops.tracks || {})[id] = null; delete C.last.tracks[id]; any = true; }
     const order = S.tracks.map((t) => t.id).join(',');
     if (order !== C.last.order && perm('allTracks')) { ops.order = S.tracks.map((t) => t.id); C.last.order = order; any = true; }
-    for (const k of ['master', 'buses', 'production']) { const j = JSON.stringify(S[k]); if (j !== C.last[k]) { ops[k] = S[k]; C.last[k] = j; any = true; } }
+    for (const k of SYNC_KEYS) { const j = JSON.stringify(S[k] ?? null); if (j !== C.last[k]) { ops[k] = S[k]; C.last[k] = j; any = true; } }
     for (const k of ['bpm', 'sig']) if (S[k] !== C.last[k]) { ops[k] = S[k]; C.last[k] = S[k]; any = true; }
     return any ? ops : null;
   }
   function snapshotLast() {
     C.last.tracks = {}; S.tracks.forEach((t) => { C.last.tracks[t.id] = JSON.stringify(SN.serializeTrack(t)); });
-    C.last.order = S.tracks.map((t) => t.id).join(','); C.last.master = JSON.stringify(S.master); C.last.buses = JSON.stringify(S.buses); C.last.production = JSON.stringify(S.production); C.last.bpm = S.bpm; C.last.sig = S.sig;
+    C.last.order = S.tracks.map((t) => t.id).join(','); SYNC_KEYS.forEach((k) => { C.last[k] = JSON.stringify(S[k] ?? null); }); C.last.bpm = S.bpm; C.last.sig = S.sig;
   }
   setInterval(() => {
     if (!C.online || !C.ws || C.ws.readyState !== 1 || C.applying || !C.started) return;
@@ -177,6 +180,7 @@
         else if (m.action === 'pause') { SN.pause(); SN.seek(m.beat); }
         C.remoteTransport = false;
       } else if (m.t === 'cue') toast(`${m.code} disparada por ${m.name}`);
+      else if (m.t === 'control') window.SonoraRemote?.execute(m);
     };
   }
   SN.Hooks.transport = (action, beat) => {
@@ -195,6 +199,8 @@
     if (doc.master) { S.master = doc.master; SN.master.apply(S.master); }
     if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
     S.production = doc.production || ObraTemplate.create();
+    ['live', 'visual', 'pads'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    SN.Hooks.restored();
     S.selTrack = S.tracks[0]?.id || null;
     C.applying = false;
     progress('Descargando audio del equipo…');
@@ -203,7 +209,7 @@
     if (!doc.production) C.last.production = '';
     C.started = true;
   }
-  async function publishInitial() { if (!C.online) return; snapshotLast(); C.last.tracks = {}; C.last.order = ''; C.last.master = ''; C.last.buses = ''; C.last.production = ''; C.last.bpm = 0; C.last.sig = 0; C.started = true; }
+  async function publishInitial() { if (!C.online) return; snapshotLast(); C.last.tracks = {}; C.last.order = ''; SYNC_KEYS.forEach((k) => { C.last[k] = ''; }); C.last.bpm = 0; C.last.sig = 0; C.started = true; }
 
   /* =================== UI: acceso =================== */
   function progress(t) { const s = $('#splash-progress span'); if (s) { $('#splash-progress').style.display = 'block'; s.textContent = t; } }
@@ -231,6 +237,7 @@
   }
   async function enter() {
     C.online = true;
+    window.SonoraLayout?.reload();
     progress('Conectando con el equipo…');
     await fetchProject();
     connect();
@@ -259,6 +266,13 @@
     const info = el('p', { class: 'hint offline-note' }, 'Modo local: el proyecto vive en este navegador. Para trabajar en equipo inicia el servidor (node server/server.js) y entra por su dirección.');
     $('#splash-actions')?.append(info);
     renderPeople();
+    window.SonoraStore?.get('project').then((rec) => {
+      if (!rec?.doc || !$('#splash-actions')) return;
+      const when = new Date(rec.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const b = el('button', { class: 'btn primary big', id: 'btn-resume', onclick: () => { C.resume = rec; $('#btn-start').click(); } }, `Continuar «${rec.title}»`);
+      $('#btn-start').classList.remove('primary'); $('#btn-start').classList.add('ghost');
+      $('#splash-actions').prepend(b, el('p', { class: 'hint' }, `Guardado automáticamente el ${when}`));
+    });
   }
 
   /* =================== UI: equipo, chat, administración =================== */
@@ -270,6 +284,7 @@
     box.innerHTML = '';
     if (!C.online) {
       box.append(
+        el('span', { class: 'hint', id: 'autosave-note', title: 'El proyecto se guarda solo en este navegador' }, 'Autoguardado'),
         el('button', { class: 'btn', title: 'Guardar el proyecto completo (con audio) en un archivo', onclick: saveFile }, '⤓ Guardar'),
         el('label', { class: 'btn', title: 'Abrir un proyecto .sonora' }, '⤒ Abrir', el('input', { type: 'file', accept: '.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })));
       return;
@@ -358,9 +373,9 @@
   function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
   async function saveFile() {
     toast('Preparando archivo…');
-    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production };
+    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, visual: S.visual, pads: S.pads };
     const audio = {};
-    for (const id of referencedBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
+    for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
     const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.sonora';
     SN.download(new Blob([JSON.stringify({ format: 'sonora-1', doc, audio })], { type: 'application/json' }), name);
     toast('Proyecto guardado: ' + name);
@@ -375,17 +390,54 @@
         const bin = Uint8Array.from(atob(a.wav), (ch) => ch.charCodeAt(0));
         SN.addBuffer(a.name, await SN.ctx.decodeAudioData(bin.buffer), a.cat, a.cat === 'Ediciones', id);
       }
-      const doc = data.doc;
-      S.tracks.forEach((t) => { SN.ch(t).disconnect(); SN.channels.delete(t.id); }); S.tracks = [];
-      S.bpm = doc.bpm; S.sig = doc.sig; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
-      await ensureAll(doc); applyTracks(doc.tracks, doc.order);
-      S.master = doc.master || S.master; SN.master.apply(S.master); if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
-      S.production = doc.production; S.selTrack = S.tracks[0]?.id;
+      await applyDoc(data.doc);
       SN.renderLibrary(); SN.renderAll(); toast('Proyecto abierto');
     } catch (e) { toast('No se pudo abrir: ' + e.message); }
   }
 
+  async function applyDoc(doc) {
+    S.tracks.forEach((t) => { SN.ch(t)?.disconnect(); SN.channels.delete(t.id); }); S.tracks = [];
+    S.bpm = doc.bpm || 100; S.sig = doc.sig || 4; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
+    await ensureAll(doc); applyTracks(doc.tracks, doc.order);
+    S.master = doc.master || S.master; SN.master.apply(S.master); if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
+    S.production = doc.production || null;
+    ['live', 'visual', 'pads'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    S.selTrack = S.tracks[0]?.id || null; SN.Hooks.restored();
+  }
+
+  /* =================== autoguardado local (modo sin servidor) =================== */
+  const docNow = () => ({ bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, visual: S.visual, pads: S.pads });
+  function liveBuffers(doc) { const ids = new Set(referencedBuffers(doc)); (doc.live?.songs || []).forEach((s) => s.tracks.forEach((t) => ids.add(t.bufferId))); Object.values(doc.live?.guideVoices || {}).forEach((id) => ids.add(id)); (doc.pads?.pads || []).forEach((p) => p.action === 'sample' && p.arg && ids.add(p.arg)); (doc.visual?.layers || []).forEach((l) => l.clips.forEach((c) => c?.bufferId && ids.add(c.bufferId))); return [...ids].filter(Boolean); }
+  const savedBufs = new Set(); let lastAuto = '';
+  async function autosave() {
+    if (C.online || document.getElementById('splash') || !window.SonoraStore) return;
+    const doc = docNow(), j = JSON.stringify(doc);
+    if (j === lastAuto) return; lastAuto = j;
+    for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || savedBufs.has(id) || !S.buffers[id]) continue; savedBufs.add(id); const b = S.buffers[id]; await SonoraStore.set('buf:' + id, { name: b.name, cat: b.cat, hidden: !!b.hidden, wav: Engine.encodeWav(b.buffer) }); }
+    await SonoraStore.set('project', { doc, savedAt: Date.now(), title: S.production?.title || 'Proyecto' });
+    setSaved(Date.now());
+  }
+  setInterval(() => autosave().catch((e) => console.warn('autoguardado', e)), 3000);
+  function setSaved(t) { const n = $('#autosave-note'); if (n) n.textContent = 'Guardado ' + new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  async function loadLocal(rec) {
+    const doc = rec.doc;
+    for (const id of liveBuffers(doc)) {
+      if (S.buffers[id]) continue;
+      if (id.startsWith('lib:')) { await SN.loadLibraryAt(+id.split('@')[1]); continue; }
+      const r = await SonoraStore.get('buf:' + id); if (!r) continue;
+      try { SN.addBuffer(r.name, await SN.ctx.decodeAudioData(await r.wav.arrayBuffer()), r.cat, r.hidden, id); savedBufs.add(id); } catch (e) { console.warn('audio local', id, e); }
+    }
+    await applyDoc(doc); lastAuto = JSON.stringify(docNow());
+  }
+  const prevBefore = SN.Hooks.beforeStart;
+  SN.Hooks.beforeStart = async (ids, demo) => { if (C.resume) { const r = C.resume; C.resume = null; return loadLocal(r); } return prevBefore(ids, demo); };
+
+  /* medios de Visual en modo equipo */
+  async function uploadMedia(id, blob, type) { if (!C.online || !perm('upload')) return; try { await api(`/api/audio/${encodeURIComponent(id)}?name=${encodeURIComponent(blob.name || id)}&cat=${encodeURIComponent('media:' + type)}`, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' } }); } catch (e) { toast('No se pudo subir el medio: ' + e.message); } }
+  async function fetchMedia(id) { if (!C.online) return null; try { const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token } }); if (!r.ok) return null; const cat = decodeURIComponent(r.headers.get('X-Sonora-Cat') || ''); return { blob: await r.blob(), type: cat.replace('media:', '') || 'image', name: decodeURIComponent(r.headers.get('X-Sonora-Name') || id) }; } catch (e) { return null; } }
+
   window.SonoraCollab = {
+    api, token: () => C.token, send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); }, uploadMedia, fetchMedia,
     users: () => C.users, me: () => C.me, online: () => C.online,
     hasRemoteProject: () => C.online && C.remote && (Object.keys(C.remote.doc.tracks || {}).length > 0 || !!C.remote.doc.production),
     loadRemoteProject, publishInitial,
