@@ -202,7 +202,10 @@
     const cs = clip.start * spbv, ce = cs + clip.duration;
     if (ce <= fromSec + 0.001) return null;
     const src = c.createBufferSource(); src.buffer = buffer;
-    const g = c.createGain(); src.connect(g); g.connect(dest);
+    const g = c.createGain(); src.connect(g);
+    // capas de efectos del clip (no destructivas): clip → capas → pista
+    const chain = Hooks.clipChain ? Hooks.clipChain(c, clip) : null;
+    if (chain) { g.connect(chain.input); chain.output.connect(dest); } else g.connect(dest);
     let when, l0;
     if (cs >= fromSec) { when = ctxStart + (cs - fromSec); l0 = 0; } else { when = ctxStart; l0 = fromSec - cs; }
     const dur = clip.duration - l0, gain = dbToGain(clip.gainDb || 0);
@@ -214,8 +217,13 @@
       if (l0 < fos) P.setValueAtTime(gain, when + (fos - l0));
       P.linearRampToValueAtTime(0, when + dur);
     }
-    src.start(when, clip.offset + l0, dur);
-    return { src, g };
+    if (clip.loop) {
+      // bucle: repite desde el punto de inicio del clip hasta el final del audio
+      const ll = Math.max(0.01, buffer.duration - clip.offset);
+      src.loop = true; src.loopStart = clip.offset; src.loopEnd = buffer.duration;
+      src.start(when, clip.offset + (l0 % ll), dur);
+    } else src.start(when, clip.offset + l0, dur);
+    return { src, g, chain };
   }
   function startClips() {
     const from = S.startBeat * spb();
@@ -226,7 +234,7 @@
     }
   }
   function stopClips() {
-    for (const s of S.srcs) { try { s.src.stop(); } catch (e) { /* */ } s.g.disconnect(); }
+    for (const s of S.srcs) { try { s.src.stop(); } catch (e) { /* */ } s.g.disconnect(); try { s.chain?.output.disconnect(); } catch (e) { /* */ } }
     S.srcs = [];
   }
   function play() {
@@ -477,8 +485,9 @@
     $('#loop-region').classList.toggle('on', S.loop.on);
     updatePlayhead(); drawRuler();
   }
-  function selectTrack(id) {
-    if (S.selTrack === id) return;
+  function selectTrack(id, fromClip = false) {
+    if (!fromClip) S.devTab = 'track';
+    if (S.selTrack === id) { renderDevices(); return; }
     S.selTrack = id;
     $$('.row[data-track]').forEach((r) => r.classList.toggle('sel', r.dataset.track === id));
     $$('.strip[data-track]').forEach((r) => r.classList.toggle('sel', r.dataset.track === id));
@@ -489,7 +498,8 @@
     S.selClip = id;
     $$('.clip').forEach((c) => c.classList.toggle('sel', c.dataset.clip === id));
     const f = id && findClip(id);
-    if (f) selectTrack(f.t.id);
+    S.devTab = f ? 'clip' : 'track';
+    if (f) selectTrack(f.t.id, true); else renderDevices();
   }
 
   /* ---------- perilla ---------- */
@@ -653,8 +663,18 @@
   function drawClipCanvas(cv, c, color) {
     const b = S.buffers[c.bufferId]; if (!b) return;
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    drawWave(cv, b, c.offset, c.duration, 'rgba(255,255,255,.82)');
     const w = cv.width, h = cv.height, pxs = w / c.duration;
+    const ll = b.buffer.duration - c.offset;
+    if (c.loop && c.duration > ll + 0.001) {
+      // cada vuelta del bucle se dibuja con una marca al inicio
+      for (let t0 = 0, k = 0; t0 < c.duration; t0 += ll, k++) {
+        const x0 = Math.round(t0 * pxs), x1 = Math.round(Math.min(c.duration, t0 + ll) * pxs);
+        const tmp = document.createElement('canvas'); tmp.width = Math.max(1, x1 - x0); tmp.height = h;
+        drawWave(tmp, b, c.offset, Math.min(ll, c.duration - t0), 'rgba(255,255,255,.82)');
+        g.drawImage(tmp, x0, 0);
+        if (k) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x0, 0, 1, h); }
+      }
+    } else drawWave(cv, b, c.offset, c.duration, 'rgba(255,255,255,.82)');
     g.fillStyle = 'rgba(0,0,0,.42)'; g.strokeStyle = color || '#fff'; g.lineWidth = 1.5;
     if (c.fadeIn > 0) {
       const fx = c.fadeIn * pxs;
@@ -679,7 +699,10 @@
   }
   function clipNode(t, c) {
     const node = el('div', { class: 'clip' + (S.selClip === c.id ? ' sel' : ''), 'data-clip': c.id, style: `--c:${t.color}` },
-      el('div', { class: 'cname' }, c.name),
+      el('div', { class: 'cname' }, c.name,
+        c.loop ? el('span', { class: 'cbadge', title: 'Se repite en bucle' }, '⟳') : null,
+        (c.efx || []).length ? el('span', { class: 'cbadge fx', title: (c.efx || []).map((x) => (x.on === false ? '○ ' : '◉ ') + (SonoraPlugins.get(x.id)?.name || x.id)).join('\n') }, 'fx ' + (c.efx || []).filter((x) => x.on !== false).length + '/' + c.efx.length) : null,
+        c.gainDb ? el('span', { class: 'cbadge', title: 'Volumen del clip' }, (c.gainDb > 0 ? '+' : '') + c.gainDb.toFixed(1) + ' dB') : null),
       el('canvas'),
       el('div', { class: 'h-l', 'data-h': 'l', title: 'Recortar inicio' }),
       el('div', { class: 'h-r', 'data-h': 'r', title: 'Recortar final' }),
@@ -719,7 +742,7 @@
         }
       } else if (mode === 'r') {
         const endBeat = snapBeat(orig.start + orig.duration / spbv + dx);
-        c.duration = clamp((endBeat - orig.start) * spbv, 0.02, b.buffer.duration - orig.offset);
+        c.duration = clamp((endBeat - orig.start) * spbv, 0.02, c.loop ? 3600 : b.buffer.duration - orig.offset);
       } else if (mode === 'l') {
         let d = (snapBeat(orig.start + dx) - orig.start) * spbv;
         d = clamp(d, Math.max(-orig.offset, -orig.start * spbv), orig.duration - 0.02);
@@ -995,6 +1018,13 @@
     const box = $('#devices'); box.innerHTML = '';
     const t = selTrack();
     if (!t) { box.append(el('div', { class: 'dev-title' }, el('b', {}, 'Sin pista'), el('span', {}, 'Selecciona una pista'))); return; }
+    // pestañas: el clip seleccionado (volumen, fundidos, bucle y capas de efectos) o la pista entera
+    const fc = selClip(), clipHere = fc && fc.t === t;
+    const tab = clipHere && S.devTab !== 'track' ? 'clip' : 'track';
+    box.append(el('div', { class: 'dev-tabs' },
+      el('button', { class: tab === 'clip' ? 'on' : '', disabled: !clipHere, title: clipHere ? 'Efectos y ajustes de este clip' : 'Selecciona un clip en el arreglo', onclick: () => { S.devTab = 'clip'; renderDevices(); } }, 'Clip'),
+      el('button', { class: tab === 'track' ? 'on' : '', title: 'Efectos de toda la pista', onclick: () => { S.devTab = 'track'; renderDevices(); } }, 'Pista')));
+    if (tab === 'clip' && window.SonoraClipFX) { SonoraClipFX.panel(box, t, fc.c); return; }
     const fx = t.fx;
     let eqcv;
     const set = (k) => (v) => { fx[k] = v; applyTrack(t); if (eqcv && /^(eq|filter)/.test(k)) drawEqCurve(eqcv, fx); };
@@ -1119,10 +1149,12 @@
     const { t, c } = f, b = S.buffers[c.bufferId];
     let a = Math.min(S.ed.s0, S.ed.s1), z = Math.max(S.ed.s0, S.ed.s1);
     if (z - a < 0.01) { a = 0; z = c.duration; }
-    const src = ctx.createBufferSource(); src.buffer = b.buffer; src.connect(ch(t).input);
+    const src = ctx.createBufferSource(); src.buffer = b.buffer;
+    const chain = Hooks.clipChain ? Hooks.clipChain(ctx, c) : null;
+    if (chain) { src.connect(chain.input); chain.output.connect(ch(t).input); } else src.connect(ch(t).input);
     const when = ctx.currentTime + 0.02;
     src.start(when, c.offset + a, z - a);
-    S.ed.preview = { src, when, a, z };
+    S.ed.preview = { src, when, a, z, chain };
     src.onended = () => { if (S.ed.preview?.src === src) { S.ed.preview = null; drawEditor(); } };
   }
   function edStop() { if (S.ed.preview) { try { S.ed.preview.src.stop(); } catch (e) { /* */ } S.ed.preview = null; } }
@@ -1585,7 +1617,7 @@
     play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
     commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
     renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
-    toggleRecord, stopRecording, undo, redo, updateTransportUI,
+    toggleRecord, stopRecording, undo, redo, updateTransportUI, selectClip,
   };
   async function loadLibraryAt(bpm) {
     if (S.libBpms.has(bpm)) return;

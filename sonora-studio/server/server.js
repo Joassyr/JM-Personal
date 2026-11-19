@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const APP_VERSION = '0.6.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -42,17 +43,35 @@ let lastCtlState = null;
  *  (+ cuerdas si se configura un modelo con SONORA_STRINGS_MODEL).
  *  Corre en segundo plano: POST /api/separate inicia el trabajo, GET /api/separate/<id> informa.
  */
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const os = require('os');
-function detectCmd(envVar, candidates) {
+/* La detección corre EN SEGUNDO PLANO, después de abrir: cargar la IA (torch) puede tardar
+ * minutos en Windows y antes bloqueaba el arranque (la ventana quedaba negra y no abría). */
+function tryCmd(c) {
+  return new Promise((resolve) => {
+    let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
+    try {
+      const ch = spawn(c[0], [...c.slice(1), '--help'], { stdio: 'ignore', shell: process.platform === 'win32', windowsHide: true });
+      const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, 120000);
+      ch.on('error', () => { clearTimeout(t); fin(false); });
+      ch.on('exit', (code) => { clearTimeout(t); fin(code === 0); });
+    } catch (e) { fin(false); }
+  });
+}
+async function detectCmd(envVar, candidates) {
   if (process.env[envVar]) return process.env[envVar].split(' ');
-  for (const c of candidates) {
-    try { const r = spawnSync(c[0], [...c.slice(1), '--help'], { timeout: 30000, stdio: 'ignore', shell: process.platform === 'win32' }); if (r.status === 0) return c; } catch (e) { /* no está */ }
-  }
+  for (const c of candidates) if (await tryCmd(c)) return c;
   return null;
 }
-const DEMUCS = detectCmd('SONORA_DEMUCS_CMD', [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]);
-const SEPARATOR = detectCmd('SONORA_SEPARATOR_CMD', [['audio-separator'], ['python3', '-m', 'audio_separator.utils.cli'], ['python', '-m', 'audio_separator.utils.cli'], ['py', '-m', 'audio_separator.utils.cli']]);
+let DEMUCS = process.env.SONORA_DEMUCS_CMD ? process.env.SONORA_DEMUCS_CMD.split(' ') : null;
+let SEPARATOR = process.env.SONORA_SEPARATOR_CMD ? process.env.SONORA_SEPARATOR_CMD.split(' ') : null;
+let aiChecking = true;
+async function detectAI() {
+  DEMUCS = await detectCmd('SONORA_DEMUCS_CMD', [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]);
+  SEPARATOR = DEMUCS ? await detectCmd('SONORA_SEPARATOR_CMD', [['audio-separator'], ['python3', '-m', 'audio_separator.utils.cli'], ['python', '-m', 'audio_separator.utils.cli'], ['py', '-m', 'audio_separator.utils.cli']]) : null;
+  aiChecking = false;
+  console.log(`  Separación IA: ${DEMUCS ? 'Demucs listo (4 y 6 pistas)' + (SEPARATOR ? ' + audio-separator (coros y vientos)' : '') : 'no instalada (opcional: instalar-separacion-ia)'}`);
+}
 const SEP_MODELS = {
   karaoke: process.env.SONORA_KARAOKE_MODEL || 'UVR_MDXNET_KARA_2.onnx',
   winds: process.env.SONORA_WIND_MODEL || '17_HP-Wind_Inst-UVR.pth',
@@ -223,7 +242,7 @@ function serveStatic(req, res, url) {
 async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
-    if (p === '/api/status') return send(res, 200, { ok: true, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
+    if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
@@ -280,7 +299,7 @@ async function api(req, res, url) {
       save('settings.json', settings); return send(res, 200, settings);
     }
     if (p === '/api/separate' && m === 'POST') {
-      if (!DEMUCS) return send(res, 400, { error: 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
+      if (!DEMUCS) return send(res, 400, { error: aiChecking ? 'Sonora todavía está revisando si la IA está instalada; espera unos segundos e intenta de nuevo' : 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
       if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
       if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
       const mode = SEP_MODES[url.searchParams.get('mode')] ? url.searchParams.get('mode') : '4';
@@ -497,23 +516,36 @@ function openBrowser(u) {
 }
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
-    console.log(`\n  Sonora ya está abierto en este equipo (puerto ${PORT}).`);
-    if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); setTimeout(() => process.exit(0), 1500); return; }
-    console.log('  Ciérralo antes o usa otro puerto: PORT=8081 node server/server.js');
-    process.exit(1);
+    // ¿quién ocupa el puerto? Si es una versión ANTERIOR de Sonora (otra carpeta), avisar en vez de abrirla
+    http.get({ host: '127.0.0.1', port: PORT, path: '/api/status', timeout: 2500 }, (r) => {
+      let b = ''; r.on('data', (d) => { b += d; });
+      r.on('end', () => {
+        let st = null; try { st = JSON.parse(b); } catch (err) { /* no es Sonora */ }
+        if (st && st.app === APP_VERSION) {
+          console.log(`\n  Sonora ya está abierto en este equipo (puerto ${PORT}).`);
+          if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); }
+          return setTimeout(() => process.exit(0), 1500);
+        }
+        console.log(st ? `\n  Hay OTRA versión de Sonora abierta (${st.app || 'anterior'}) en el puerto ${PORT}.` : `\n  Otro programa está usando el puerto ${PORT}.`);
+        console.log(st ? '  Cierra su ventana negra (o reinicia la PC) y vuelve a abrir «ABRIR SONORA».' : '  Ciérralo o reinicia la PC y vuelve a abrir «ABRIR SONORA».');
+        process.exit(1);
+      });
+    }).on('error', () => { console.log(`\n  El puerto ${PORT} está ocupado. Reinicia la PC y vuelve a abrir «ABRIR SONORA».`); process.exit(1); });
+    return;
   }
   throw e;
 });
 server.listen(PORT, HOST, () => {
   if (OPEN) openBrowser(`http://localhost:${PORT}`);
+  setTimeout(() => detectAI().catch(() => { aiChecking = false; }), 300);
   const nets = require('os').networkInterfaces();
   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
-  console.log(`\n  Sonora Studio · servidor de colaboración`);
+  console.log(`\n  Sonora Studio ${APP_VERSION} · servidor de colaboración`);
   console.log(`  Local:      http://localhost:${PORT}`);
   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
   console.log(`  Datos en:   ${DATA}`);
   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
-  console.log(`  Separación IA: ${DEMUCS ? 'Demucs listo (4 y 6 pistas)' + (SEPARATOR ? ' + audio-separator (coros y vientos)' : '') : 'no instalada (opcional: instalar-separacion-ia)'}`);
+  console.log('  Separación IA: revisando en segundo plano…');
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');
 });

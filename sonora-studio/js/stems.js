@@ -39,6 +39,8 @@
     if (st.server !== null) return st.server;
     if (!/^https?:/.test(location.protocol)) return (st.server = {});
     try { st.server = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { st.server = {}; }
+    // el servidor revisa la IA en segundo plano al arrancar: se vuelve a preguntar hasta que termine
+    if (st.server.aiChecking) setTimeout(() => { st.server = null; serverInfo().then(() => { if (SN.S.view === 'stems') render(); }); }, 4000);
     return st.server;
   }
   async function loadFile(f) {
@@ -240,7 +242,7 @@
     };
     const sepCard = el('section', { class: 'stems-card' }, el('h3', {}, '1 · Separar'),
       methodSel, el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
-      !modes.length ? el('p', { class: 'hint' }, /^https?:/.test(location.protocol) ? 'Para separar con IA (6 pistas, coros, vientos) ejecuta una vez «instalar-separacion-ia» en esta PC y vuelve a abrir Sonora.' : 'La separación con IA funciona abriendo Sonora con «ABRIR SONORA».') : null,
+      !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada en esta PC…' : /^https?:/.test(location.protocol) ? 'Para separar con IA (6 pistas, coros, vientos) ejecuta una vez «instalar-separacion-ia» en esta PC y vuelve a abrir Sonora.' : 'La separación con IA funciona abriendo Sonora con «ABRIR SONORA».') : null,
       st.note ? el('p', { class: 'hint' }, st.note) : null,
       el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate }, st.stems ? 'Separar de nuevo' : 'Separar'));
     // tono y tempo

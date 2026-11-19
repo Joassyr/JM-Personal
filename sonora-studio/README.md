@@ -41,6 +41,36 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 **En tiempo real:** los cambios se sincronizan por pista en menos de medio segundo, junto con el audio. Además hay presencia (quién está en qué pista), chat del equipo y **⇄ Escucha conjunta**: cuando alguien da Play, reproducen todos los que la tengan activa. Cada persona escucha el audio en su propia computadora; el servidor no transmite el sonido en vivo.
 
+### Si no abre
+
+1. **¿Quedó abierta una ventana negra de una versión anterior?** Ciérrala (o reinicia la PC) y vuelve a abrir `ABRIR SONORA.bat`. Ahora Sonora lo detecta y lo avisa.
+2. **¿Descargaste la versión nueva en otra carpeta?** Copia la carpeta `server/data` de la versión anterior a la nueva: ahí están tus usuarios, el proyecto y el audio. Si no la copias, Sonora empieza en blanco y te pide crear la cuenta otra vez.
+3. **¿La ventana negra muestra un error?** Tómale una foto: el mensaje dice qué pasó. La ventana ya no se cierra sola cuando hay un error.
+4. Si el navegador no se abre solo, entra a mano a `http://localhost:8080`.
+
+Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+
+## Lo nuevo (v0.6): efectos por clip, en capas
+
+Es como en Premiere: haz **clic en un clip** del Arreglo y el panel de abajo muestra la pestaña **Clip**.
+
+| Qué | Cómo |
+|---|---|
+| **Volumen del clip** | Perilla «Volumen» (−40 a +12 dB), independiente del volumen de la pista |
+| **Fundidos en los bordes** | Perillas «Fade in / Fade out», o arrastra las esquinas superiores del clip |
+| **Recortar** | Arrastra los bordes izquierdo o derecho del clip, o usa «Dividir» en el cursor |
+| **Duplicar** | Botón «Duplicar», o Alt + arrastrar el clip |
+| **Loop** | Marca «Repetir (loop)» y arrastra el borde derecho: el sonido se repite tanto como lo alargues |
+| **Capas de efectos** | «+ Agregar efecto…»: Reverb de sala, Reverb catedral, Eco, Ecualizador, Filtro, Teléfono/radio, Distorsión, Chorus, Trémolo, Auto-pan y los plugins que instales |
+
+**Las capas no tocan el audio.** Se aplican al reproducir y al exportar, así que:
+
+- **◉** apaga o enciende una capa: el efecto deja de sonar, pero la capa y sus ajustes quedan guardados.
+- **◀ ▶** cambian el orden (no es lo mismo eco y luego catedral que catedral y luego eco).
+- **✕** quita la capa. El audio original sigue intacto y no hace falta deshacer nada.
+
+La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplican después de los del clip. El **Editor**, en cambio, sirve para cambios que sí crean audio nuevo: recortar, cambiar el tono, voces procesadas. Esos quedan en **Versiones**, así que también se pueden revertir.
+
 ## Lo nuevo (v0.5): más ordenado
 
 | Qué | Dónde | Notas |
@@ -222,6 +252,7 @@ sonora-studio/
 ├── js/obra-template.js  plan de la obra (guion técnico v3)
 ├── js/app.js            estudio: arreglo, sesión, mezcla, editor, máster
 ├── js/plugins.js        API de plugins y efectos incluidos
+├── js/clipfx.js         capas de efectos por clip (eco, salas, filtro, EQ…)
 ├── js/production.js     Producción, Diseño y Función
 ├── js/script-import.js  importar guion técnico (.docx / .txt)
 ├── js/stems.js · instrument.js · sampler.js · pads.js · live.js · midi.js

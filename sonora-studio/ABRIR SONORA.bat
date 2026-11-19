@@ -13,9 +13,20 @@ if errorlevel 1 (
   timeout /t 8 >nul
   exit /b
 )
+for /f "delims=" %%v in ('node -v') do set NODEV=%%v
 echo.
-echo   Abriendo Sonora Studio en tu navegador...
+echo   Sonora Studio  (Node.js %NODEV%)
+echo   Abriendo en tu navegador... si no se abre solo, entra a http://localhost:8080
 echo   Para cerrar el programa, cierra esta ventana.
 echo.
 node server\server.js --open
+if errorlevel 1 (
+  echo.
+  echo   ------------------------------------------------------------
+  echo   Sonora no pudo arrancar. El mensaje de arriba dice por que.
+  echo   - Si dice que el puerto 8080 esta en uso: cierra la otra ventana
+  echo     negra de Sonora ^(o reinicia la PC^) y vuelve a abrir este archivo.
+  echo   - Si no lo entiendes, tomale una foto y compartela.
+  echo   ------------------------------------------------------------
+)
 pause
