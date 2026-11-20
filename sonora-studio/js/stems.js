@@ -209,89 +209,116 @@
     const b = $('#stems-busy'); if (!b || !st.busy) return;
     b.querySelector('i').style.width = Math.round(st.busy.p * 100) + '%'; b.querySelector('span').textContent = `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`;
   }
+  // tono y velocidad se aplican solos (como en un reproductor de práctica), con una pequeña espera
+  let ptTimer = null;
+  function nudge(kind, d) {
+    if (kind === 'semi') st.semitones = Math.max(-12, Math.min(12, st.semitones + d));
+    else st.tempo = Math.max(0.5, Math.min(1.5, Math.round((st.tempo + d) * 100) / 100));
+    render();
+    clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
+  }
+  function exportMenu() {
+    const sel = el('select', { class: 'mo-export', title: 'Exportar o usar el resultado' },
+      el('option', { value: '' }, '⤓ Exportar…'),
+      el('option', { value: 'stems' }, st.stems ? `Descargar ${present().length} pistas (WAV)` : 'Descargar WAV'),
+      el('option', { value: 'mix' }, 'Descargar la mezcla con mis niveles'),
+      el('option', { value: 'live' }, '→ Crear canción en Live'),
+      el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
+      el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
+    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('Guardado en la biblioteca (Stems)'); } };
+    return sel;
+  }
+  function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
+  function paintPos() {
+    const f = pos() / Math.max(0.01, dur());
+    document.querySelectorAll('.mo-cover').forEach((c) => { c.style.width = f * 100 + '%'; });
+    const t = $('.stems-time'); if (t) t.textContent = `${fmt(pos())} / ${fmt(dur())}`;
+    const i = $('.mo-scrub i'); if (i) i.style.width = f * 100 + '%';
+  }
   function render() {
     const box = $('#view-stems'); if (!box || SN.S.view !== 'stems') return;
     box.innerHTML = '';
     const input = el('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.mp4,.flac,.ogg', hidden: true, onchange: (e) => loadFile(e.target.files[0]) });
-    const drop = el('label', { class: 'stems-drop' + (st.original ? ' small' : '') }, input,
-      el('b', {}, st.original ? 'Cambiar archivo' : 'Arrastra aquí una canción o un video'),
-      el('span', {}, 'mp3 · wav · m4a · flac · ogg · mp4 (se usa el audio del video)'));
-    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
-    drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
-    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
-    const head = el('header', { class: 'stems-head' }, el('div', {}, el('div', { class: 'eyebrow' }, 'Separar y transponer'), el('h1', {}, st.original ? st.name : 'Separa una canción en pistas'),
-      el('p', { class: 'concept' }, st.original ? `${fmt(st.original.duration)} · ${st.original.numberOfChannels === 2 ? 'estéreo' : 'mono'} · ${st.original.sampleRate} Hz` : 'Aísla la voz, la batería, el bajo y el resto para practicar, hacer pistas de acompañamiento o rearmar un arreglo. Cambia el tono y el tempo sin que suene deformado.')), drop);
-    box.append(head);
-    if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
-    if (!st.original) { box.append(explainer()); return; }
-    const a = st.analysis;
-    const facts = el('div', { class: 'stems-facts' },
-      el('div', { class: 'kpi' }, el('span', { class: 'kname' }, 'Tempo detectado'), el('b', {}, a?.bpm ? `${Math.round(a.bpm * st.tempo)} BPM` : '—'), el('span', {}, st.tempo !== 1 && a?.bpm ? `original ${Math.round(a.bpm)}` : 'aproximado')),
-      el('div', { class: 'kpi' }, el('span', { class: 'kname' }, 'Tonalidad'), el('b', {}, SonoraDSP.transposeKey(a?.key, st.semitones)), el('span', {}, st.semitones && a?.key ? `original ${a.key.name}` : 'estimada')));
-    // separación
-    const modes = st.server?.sepModes || [];
-    const methodSel = el('div', { class: 'method-grid' }, METHODS.map((m) => {
-      const ok = !m.need || modes.includes(m.need);
-      return el('button', { class: 'method' + (st.method === m.id ? ' on' : ''), disabled: !ok, title: ok ? '' : m.need === 'full' && modes.length ? 'Falta instalar audio-separator (ver instalar-separacion-ia)' : 'Instala la separación con IA en la PC del servidor (instalar-separacion-ia)', onclick: () => { st.method = m.id; render(); } }, el('b', {}, m.name), el('span', {}, m.sub));
-    }));
-    const HINTS = {
-      dsp: 'Análisis de señal en tu navegador: voz, batería, bajo y otros. Rápida y sin instalar nada, pero deja restos; sirve para ensayar.',
-      4: 'IA (Demucs): voz, batería, bajo y otros, limpia. Tarda unos minutos por canción.',
-      6: 'IA (Demucs 6): voz, batería, bajo, guitarras, piano y otros.',
-      full: 'IA encadenada: voz principal, coros, batería, bajo, guitarras, piano, vientos y otros (las cuerdas quedan en «Otros»). Es la más lenta: varios minutos por canción.',
+    const dropZone = (small) => {
+      const d = el('label', { class: 'stems-drop' + (small ? ' small' : '') }, input, el('b', {}, small ? 'Otra canción' : 'Arrastra aquí una canción o un video'), small ? null : el('span', {}, 'mp3 · wav · m4a · flac · ogg · mp4 (se usa el audio del video)'));
+      d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('dragover'); });
+      d.addEventListener('dragleave', () => d.classList.remove('dragover'));
+      d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+      return d;
     };
-    const sepCard = el('section', { class: 'stems-card' }, el('h3', {}, '1 · Separar'),
-      methodSel, el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
-      !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada en esta PC…' : /^https?:/.test(location.protocol) ? 'Para separar con IA (6 pistas, coros, vientos) ejecuta una vez «instalar-separacion-ia» en esta PC y vuelve a abrir Sonora.' : 'La separación con IA funciona abriendo Sonora con «ABRIR SONORA».') : null,
-      st.note ? el('p', { class: 'hint' }, st.note) : null,
-      el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate }, st.stems ? 'Separar de nuevo' : 'Separar'));
-    // tono y tempo
-    const semi = el('input', { type: 'range', min: -12, max: 12, step: 1, value: st.semitones });
-    const semiLbl = el('b', { class: 'mono' }, `${st.semitones > 0 ? '+' : ''}${st.semitones}`);
-    semi.oninput = () => { st.semitones = +semi.value; semiLbl.textContent = `${st.semitones > 0 ? '+' : ''}${st.semitones}`; keyLbl.textContent = SonoraDSP.transposeKey(a?.key, st.semitones); };
-    const keyLbl = el('span', { class: 'dim' }, SonoraDSP.transposeKey(a?.key, st.semitones));
-    const tmp = el('input', { type: 'range', min: 50, max: 150, step: 1, value: Math.round(st.tempo * 100) });
-    const tmpLbl = el('b', { class: 'mono' }, Math.round(st.tempo * 100) + '%');
-    tmp.oninput = () => { st.tempo = +tmp.value / 100; tmpLbl.textContent = tmp.value + '%'; };
-    const ptCard = el('section', { class: 'stems-card' }, el('h3', {}, '2 · Tono y tempo'),
-      el('label', { class: 'slider-row' }, el('span', {}, 'Tono (semitonos)'), semi, semiLbl, keyLbl),
-      el('label', { class: 'slider-row' }, el('span', {}, 'Tempo'), tmp, tmpLbl, el('span', { class: 'dim' }, a?.bpm ? `${Math.round(a.bpm * st.tempo)} BPM` : '')),
-      el('div', { class: 'gen-actions' }, el('button', { class: 'btn primary', disabled: !!st.busy, onclick: applyPitch }, 'Aplicar'), el('button', { class: 'btn ghost', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Restablecer')),
-      el('label', { class: 'check', title: 'Cambia la nota de la voz sin cambiar su timbre: no suena a ardilla al subir ni a monstruo al bajar' }, (() => { const c = el('input', { type: 'checkbox' }); c.checked = st.formants; c.onchange = () => { st.formants = c.checked; }; return c; })(), el('span', {}, 'Voces naturales (conservar formantes)')),
-      el('p', { class: 'hint' }, 'Phase vocoder con enganche de fase y cuidado de los golpes: conserva la duración al cambiar el tono y el tono al cambiar el tempo. Siempre se calcula desde el original, así no se acumula pérdida.'));
-    box.append(facts, el('div', { class: 'stems-grid' }, sepCard, ptCard));
-    // reproductor + mezclador
-    const player = el('section', { class: 'stems-player' });
-    const bar = el('div', { class: 'stems-pos' }, el('i'));
-    bar.onclick = (e) => { const r = bar.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else render(); };
-    player.append(el('div', { class: 'stems-transport' },
-      el('button', { class: 'btn primary', onclick: () => (st.playing ? stop() : play()) }, st.playing ? '❚❚ Pausa' : '▶ Reproducir'),
-      el('button', { class: 'btn', onclick: () => { stop(); st.offset = 0; render(); } }, '⏮'),
-      el('span', { class: 'mono stems-time' }, `${fmt(pos())} / ${fmt(dur())}`), bar));
-    const list = st.stems ? present().map((s) => [s, st.stems[s.id]]) : [[{ id: 'mix', name: 'Mezcla original', color: '#6c8cff' }, st.mixShifted || st.original]];
-    for (const [s, b] of list) {
-      const r = st.rows[s.id] || (st.rows[s.id] = { vol: 1, mute: false, solo: false, pan: 0 });
-      const cv = el('canvas', { class: 'stem-wave' });
-      const vol = el('input', { type: 'range', min: 0, max: 1.5, step: 0.01, value: r.vol, title: 'Volumen' });
-      vol.oninput = () => { r.vol = +vol.value; refreshGains(); };
-      const pan = el('input', { type: 'range', min: -1, max: 1, step: 0.05, value: r.pan, title: 'Panorama' });
-      pan.oninput = () => { r.pan = +pan.value; refreshGains(); };
-      const btn = (k, l) => el('button', { class: `mbtn ${k === 'mute' ? 'm' : 's'}${r[k] ? ' on' : ''}`, onclick: () => { r[k] = !r[k]; refreshGains(); render(); } }, l);
-      player.append(el('div', { class: 'stem-row', style: `--rc:${s.color}` },
-        el('div', { class: 'stem-name' }, el('span', { class: 'dot' }), s.name),
-        s.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M'), btn('solo', 'S')) : el('div'),
-        cv, el('div', { class: 'stem-ctl' }, el('label', {}, 'Vol', vol), el('label', {}, 'Pan', pan))));
-      requestAnimationFrame(() => drawWave(cv, b, s.color));
+    const modes = st.server?.sepModes || [];
+    const methodSel = el('select', { class: 'mo-method', title: 'Tipo de separación' }, METHODS.map((m) => {
+      const ok = !m.need || modes.includes(m.need);
+      return el('option', { value: m.id, selected: st.method === m.id, disabled: !ok }, `${m.name} · ${m.sub}${ok ? '' : ' (instalar IA)'}`);
+    }));
+    methodSel.onchange = () => { st.method = methodSel.value; render(); };
+    const HINTS = {
+      dsp: 'Rápida: análisis de señal en tu navegador (voz, batería, bajo, otros). Sin instalar nada, pero deja restos; sirve para ensayar.',
+      4: 'IA (Demucs): voz, batería, bajo y otros, limpia. Tarda unos minutos.',
+      6: 'IA (Demucs 6): voz, batería, bajo, guitarras, piano y otros.',
+      full: 'IA completa: voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. La más lenta.',
+    };
+    if (!st.original) {
+      box.append(el('div', { class: 'mo-empty' },
+        el('div', { class: 'eyebrow' }, 'Separar'), el('h1', {}, 'Separa una canción en pistas'),
+        el('p', { class: 'concept' }, 'Aísla voz, coros, batería, bajo, guitarras, piano y vientos para ensayar, hacer pistas de acompañamiento o rearmar un arreglo. Cambia el tono y la velocidad sin deformar.'),
+        dropZone(false),
+        el('div', { class: 'mo-method-row' }, el('span', { class: 'dim' }, 'Tipo de separación'), methodSel), el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
+        !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada…' : 'La separación con IA se activa ejecutando una vez «instalar-separacion-ia» en la PC del servidor.') : null,
+        explainer()));
+      return;
     }
-    box.append(player);
-    box.append(el('section', { class: 'stems-card out' }, el('h3', {}, '3 · Usar el resultado'),
-      el('div', { class: 'gen-actions' },
-        el('button', { class: 'btn primary', onclick: toLive }, '→ Crear canción en Live'),
-        el('button', { class: 'btn', onclick: toArrangement }, '→ Pistas en el Arreglo (para editar)'),
-        el('button', { class: 'btn', onclick: () => { addToLibrary(); toast('Guardado en la biblioteca (Stems)'); } }, 'Guardar en biblioteca'),
-        el('button', { class: 'btn', onclick: downloadAll }, st.stems ? `⤓ Descargar ${present().length} WAV` : '⤓ Descargar WAV'),
-        el('button', { class: 'btn', onclick: () => SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`) }, '⤓ Mezcla con mis niveles')),
-      el('p', { class: 'hint' }, 'En el Arreglo cada pista se puede cortar, editar en el Editor y mezclar con su cadena de efectos.')));
+    const a = st.analysis;
+    const keyNow = SonoraDSP.transposeKey(a?.key, st.semitones);
+    // cabecera: canción, datos detectados, separación y exportar
+    box.append(el('header', { class: 'mo-head' },
+      el('div', { class: 'mo-title' }, el('h1', {}, st.name),
+        el('div', { class: 'mo-chips' },
+          el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), a?.bpm ? String(Math.round(a.bpm * st.tempo)) : '—'),
+          el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
+          el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
+          st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
+      el('div', { class: 'mo-actions' }, methodSel, el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.stems ? 'Separar de nuevo' : 'Separar'), exportMenu(), dropZone(true))));
+    if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
+    if (st.note) box.append(el('p', { class: 'hint' }, st.note));
+    // pistas: nombre · M/S · onda con lo reproducido iluminado · volumen
+    const list = st.stems ? present().map((x) => [x, st.stems[x.id]]) : [[{ id: 'mix', name: 'Mezcla original', color: '#6c8cff' }, st.mixShifted || st.original]];
+    const rows = el('div', { class: 'mo-tracks' });
+    for (const [x, buf] of list) {
+      const r = st.rows[x.id] || (st.rows[x.id] = { vol: 1, mute: false, solo: false, pan: 0 });
+      const cv = el('canvas', { class: 'stem-wave' });
+      const wave = el('div', { class: 'mo-wave' }, cv, el('div', { class: 'mo-cover', style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
+      wave.onclick = (e) => seekFrom(e, wave);
+      const vol = el('input', { type: 'range', min: 0, max: 1.5, step: 0.01, value: r.vol, title: 'Volumen' });
+      const pct = el('span', { class: 'mono' }, Math.round(r.vol * 100) + '%');
+      vol.oninput = () => { r.vol = +vol.value; pct.textContent = Math.round(r.vol * 100) + '%'; refreshGains(); };
+      const pan = el('input', { type: 'range', min: -1, max: 1, step: 0.05, value: r.pan, title: 'Panorama (izquierda / derecha)', class: 'mo-pan' });
+      pan.oninput = () => { r.pan = +pan.value; refreshGains(); };
+      const btn = (k, l, tip) => el('button', { class: `mbtn ${k === 'mute' ? 'm' : 's'}${r[k] ? ' on' : ''}`, title: tip, onclick: () => { r[k] = !r[k]; refreshGains(); render(); } }, l);
+      const muted = x.id !== 'mix' && gainFor(x.id) === 0;
+      rows.append(el('div', { class: 'mo-row' + (muted ? ' muted' : ''), style: `--rc:${x.color}` },
+        el('div', { class: 'mo-name' }, el('span', { class: 'dot' }), el('b', {}, x.name)),
+        x.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M', 'Silenciar'), btn('solo', 'S', 'Escuchar solo esta')) : el('div'),
+        wave,
+        el('div', { class: 'mo-vol' }, vol, pct, pan)));
+      requestAnimationFrame(() => drawWave(cv, buf, x.color));
+    }
+    box.append(rows);
+    // barra inferior fija: transporte, línea de tiempo, tono y velocidad
+    const scrub = el('div', { class: 'mo-scrub' }, el('i', { style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
+    scrub.onclick = (e) => seekFrom(e, scrub);
+    const formants = el('label', { class: 'ai-check', title: 'La voz cambia de nota sin cambiar su timbre (no suena a ardilla ni a monstruo)' }, (() => { const c = el('input', { type: 'checkbox' }); c.checked = st.formants; c.onchange = () => { st.formants = c.checked; if (st.semitones) nudge('semi', 0); }; return c; })(), 'Voz natural');
+    box.append(el('div', { class: 'mo-bar' },
+      el('button', { class: 'icon-btn mo-skip', title: 'Al inicio', onclick: () => { stop(); st.offset = 0; render(); } }, '⏮'),
+      el('button', { class: 'mo-play', title: 'Reproducir / pausa (Espacio)', onclick: () => (st.playing ? stop() : play()) }, st.playing ? '❚❚' : '▶'),
+      el('span', { class: 'mono stems-time' }, `${fmt(pos())} / ${fmt(dur())}`),
+      scrub,
+      el('div', { class: 'mo-stepper', title: 'Tono: sube o baja en semitonos sin cambiar la velocidad' },
+        el('small', {}, 'Tono'), el('button', { onclick: () => nudge('semi', -1) }, '−'), el('b', {}, `${st.semitones > 0 ? '+' : ''}${st.semitones}`, el('span', {}, keyNow ? ' · ' + keyNow : '')), el('button', { onclick: () => nudge('semi', 1) }, '+')),
+      el('div', { class: 'mo-stepper', title: 'Velocidad: más lento o más rápido sin cambiar el tono' },
+        el('small', {}, 'Velocidad'), el('button', { onclick: () => nudge('tempo', -0.05) }, '−'), el('b', {}, Math.round(st.tempo * 100) + '%', el('span', {}, a?.bpm ? ` · ${Math.round(a.bpm * st.tempo)} BPM` : '')), el('button', { onclick: () => nudge('tempo', 0.05) }, '+')),
+      formants,
+      (st.semitones || st.tempo !== 1) ? el('button', { class: 'btn small ghost', title: 'Volver al tono y la velocidad originales', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Original') : null));
   }
   function explainer() {
     return el('div', { class: 'stems-explain' },
@@ -300,11 +327,9 @@
   }
   setInterval(() => {
     if (SN.S.view !== 'stems' || !st.playing) return;
-    const t = $('.stems-time'), i = $('.stems-pos i');
-    if (t) t.textContent = `${fmt(pos())} / ${fmt(dur())}`;
-    if (i) i.style.width = (pos() / Math.max(0.01, dur())) * 100 + '%';
+    paintPos();
     if (pos() >= dur() - 0.02) { stop(); st.offset = 0; render(); }
   }, 150);
-  SN.Views.stems = { render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
-  window.SonoraStems = { loadFile, separate, state: st };
+  SN.Views.stems = { onKey(e) { if (e.key === ' ' && st.original) { e.preventDefault(); if (st.playing) stop(); else play(); return true; } return false; }, render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
+  window.SonoraStems = { loadFile, separate, state: st, nudge, play, stop };
 })();

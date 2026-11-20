@@ -219,7 +219,7 @@
   }
 
   /* ---------------- botón en la barra superior ---------------- */
-  const btn = el('button', { class: 'btn ai-btn', id: 'btn-assistant', title: 'Asistente (Claude): consultas y generaciones con el contexto del proyecto', onclick: toggle }, '✦ Asistente');
+  const btn = el('button', { class: 'btn ai-btn', id: 'btn-assistant', title: 'Asistente (Claude): consultas y generaciones con el contexto del proyecto', onclick: toggle }, '✦', el('span', { class: 'lbl' }, ' Asistente'));
   $('#people')?.before(btn);
   window.SonoraAssistant = { toggle, ask, context, md };
 })();

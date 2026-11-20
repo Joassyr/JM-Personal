@@ -58,6 +58,90 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.8)
+
+### Tu trabajo ya no se pierde
+
+- **Refrescar o cerrar la pestaña** sin querer: el navegador pregunta antes de salir, y Sonora guarda lo pendiente en ese momento.
+- **«Atrás»** (en el navegador o en el botón del mouse) no sale de la app.
+- Si al volver eliges empezar otro proyecto encima de uno guardado, Sonora lo pregunta, y el anterior queda en **Copias de seguridad**.
+- **Copias de seguridad automáticas** cada 10 minutos (si hubo cambios), y siempre antes de crear o restaurar un proyecto. En el modo equipo las guarda el servidor (`server/data/backups`, las últimas 48); en el modo local, el navegador (las últimas 15). Se recuperan en **⋯ → Copias de seguridad**.
+
+### Nuevo proyecto
+
+**＋ Nuevo**, junto a **⤒ Abrir**, crea un proyecto:
+
+- vacío, con una pista por categoría;
+- en blanco;
+- o con la plantilla de la obra.
+
+El proyecto actual se guarda antes como copia. En el modo equipo lo crea el administrador y todos los conectados pasan al nuevo.
+
+### Función: lanzador por capas + cues con GO (Sesión quedó integrada aquí)
+
+Función, en «Obra», es ahora el lugar desde donde se tira todo durante la obra:
+
+- **Arriba, el lanzador:** una capa por pista (Score, Soundtrack, Ambientes, Foley, Walla, Voz, SFX) y columnas para cada momento de la obra.
+  - Clic en una celda la dispara; otro clic la para con su fundido.
+  - **▶ en la cabecera de una columna** dispara todas sus celdas a la vez.
+  - Cada capa tiene volumen, **M** (silencio) y **✕** (parar).
+  - Clic derecho en una celda abre sus ajustes: volumen, fade in/out y bucle. Los ambientes van en bucle por defecto.
+  - **Más… → Llenar con los sonidos del plan** coloca automáticamente el audio de cada cue en su escena y su capa.
+- **Abajo, la lista de cues con GO** (espacio) y el inspector. Los **pads de efectos** (opcionales) también están aquí.
+- **Fundir todo** (Esc) y **PÁNICO** (Shift+Esc) también detienen el lanzador.
+
+La vista **Sesión** desapareció de «Estudio». Las teclas de las vistas quedan: 1 Arreglo, 2 Mezcla, 3 Editor, 4 Máster, 5 Producción, 6 Diseño, 7 Función, 8 Live.
+
+### Live: pads de tonalidad
+
+Live ya no tiene pads de efectos: ahora tiene **pads de tonalidad**, el colchón armónico continuo de las apps de secuencias.
+
+- 12 tonalidades. Tocar otra cruza en fundido; tocar la misma la apaga.
+- Timbres: Cálido, Brillante, Aire (coro), Shimmer, Cuerdas, Órgano suave y Oscuro.
+- Controles de volumen, fundido (0,2–10 s), tono (oscuro ↔ brillante) y octava.
+- Suenan raíz + quinta + octava, sin tercera, así que sirven en mayor y en menor.
+- **Seguir la tonalidad de la canción:** cada canción del setlist tiene ahora su **Tonalidad**; al cambiar de canción, el pad pasa a la suya.
+- **Mi sonido:** elige un pad grabado por ti y di en qué tonalidad está; Sonora lo afina a las 12.
+- Se pueden asignar al AKAI: «Pad de tonalidad: tocar…», «…la de la canción», «…apagar», «…siguiente timbre» y el volumen en una perilla.
+
+### Separar, como una app de práctica
+
+- La canción arriba con su **BPM, tonalidad y duración**; el tipo de separación en una lista y **⤓ Exportar…** (pistas WAV, mezcla con tus niveles, → Live, → Arreglo, biblioteca).
+- Una fila por instrumento con su onda, que se ilumina mientras suena, más M, S, volumen y panorama. Clic en la onda para saltar.
+- **Barra inferior fija:**
+  - reproducir (también con Espacio) y línea de tiempo;
+  - **Tono − / +** y **Velocidad − / +**, que se aplican solos;
+  - **Voz natural** (cambia de nota sin cambiar el timbre) y **Original** para volver.
+
+### Máster, como un canal de mezcla
+
+- **A la izquierda, el canal máster:**
+  - **Inserts A–E:** EQ, Saturación, Compresor, Imagen estéreo, Limitador. Clic en uno abre su ventana; **⏻** lo puentea sin perder sus ajustes, y la exportación también lo respeta.
+  - I/O, preset y **fader vertical** junto a los medidores L/R; doble clic en el fader lo vuelve a 0 dB.
+  - Pico, RMS y pico máximo.
+- **A la derecha:** analizador, ventana del plugin, loudness (LUFS) y exportación.
+
+### Arreglo, como un DAW de clips
+
+- Las **cabeceras de pista van a la derecha**.
+  - Cada una tiene la barra de color con el nombre, el **activador numerado** (amarillo = suena; clic = silenciar), **S**, **●** (grabar), la categoría y el volumen en dB.
+- La línea de tiempo empieza en el borde izquierdo.
+- Los clips tienen la barra de título de su color y la onda oscura.
+
+### Diseño: sonidos creados con IA
+
+**✦ Sonido con IA (describe)**: escribes lo que quieres oír («pasos de soldados romanos sobre piedra con eco») y la IA de efectos de sonido de **ElevenLabs** lo crea.
+
+- Pide 1 a 3 **tomas** de hasta 30 s, elige la mejor y asígnala a la obra como cualquier otro sonido.
+- Marca **En bucle** para los ambientes.
+- **Libre ↔ Literal** controla cuánto se apega al texto.
+- **✦ Mejorar con Claude** convierte tu descripción en un prompt detallado en inglés. Necesita el asistente activado.
+- Al abrir un sonido desde Producción, la descripción del plan ya viene escrita.
+
+**Activarlo (una vez, el administrador):** crea una cuenta en elevenlabs.io (el plan gratis trae créditos de prueba). En tu perfil, ve a «API Keys» y crea una clave con permiso de **Sound Effects**. Pégala en **Diseño → ✦ Sonido con IA**.
+
+La clave se guarda solo en la PC del servidor (`server/data/soundai.json`). Cada segundo de sonido usa unos 40 créditos de ElevenLabs. Los generadores propios de Diseño siguen en la lista para quien los quiera.
+
 ## Lo nuevo (v0.7): asistente con Claude dentro de Sonora
 
 El botón **✦ Asistente** (arriba a la derecha) abre un panel para hacer consultas y pedir textos sin salir de la app. El asistente ve tu plan de producción, tus pistas, los efectos de cada clip y lo que tengas seleccionado, así que puedes preguntarle:
@@ -113,7 +197,7 @@ La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplica
 | Qué | Dónde | Notas |
 |---|---|---|
 | **Visual quitado** | — | Sonora se enfoca en el sonido. La proyección queda para un programa dedicado. |
-| **Sesión oculta** | ⚙ → Vistas en la barra | Repetía lo que ya hacen Live y los Pads. Sigue disponible si la activas. |
+| **Sesión oculta** | Integrada en Función (v0.8) | Su cuadrícula es ahora el lanzador por capas de Función. |
 | **Pantalla limpia** | Todo el programa | La biblioteca y el panel de la pista solo aparecen donde se usan (Arreglo, Mezcla, Producción). El Editor y el Máster quedan despejados, como en Pro Tools. |
 | **Más listas desplegables** | Editor, Máster, Instrumento, Live, pistas | El Editor tiene 6 acciones a la vista y el resto en los menús Ganancia, Tono, Voz y Efectos. Presets, sonidos y «Agregar canción» son listas. Cada pista tiene un menú ⋯ (renombrar, duplicar, exportar, eliminar con confirmación). |
 | **Live como Playback** | Live | Setlist a la izquierda; la canción y sus secciones al centro; las pistas abajo; los pads plegados. Salida, click y guía se configuran en su propia ventana (🎧). |
@@ -262,16 +346,15 @@ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (íco
 - **9 · Live**: ver arriba.
 
 **Obra**
-- **6 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
-- **7 · Diseño**: 28 generadores procedurales (viento, noche, fogata, sala de piedra con los 3 estados de AMB-01, templo, multitud/walla, susurros, risas, pasos, puerta, taller, pergaminos, apariciones celestiales, barridos de luz y sombra, latidos, rugidos, espadas, choque con corte seco…), con capas. También tiene **Narración**: teleprompter con el texto de Isaías, grabación de tomas, procesos de voz (narrador, celestial, tinieblas, fuera de escena) y una voz de referencia del sistema.
-- **8 · Función**: reproductor de cues para el operador. Botón **GO** (Espacio), cue en espera con su disparo («“Sin Dios”») y la siguiente, protección contra doble GO, cue de **SILENCIO** (FX-46) que corta todo, resaltado de la **cadena clave del choque al nacimiento**, fundidos, bucles, encadenado, **Fundir todo** (Esc) y **Pánico** (Shift+Esc).
+- **5 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
+- **6 · Diseño**: **✦ Sonido con IA** (ElevenLabs, ver v0.8) y 28 generadores procedurales (viento, noche, fogata, sala de piedra con los 3 estados de AMB-01, templo, multitud/walla, susurros, risas, pasos, puerta, taller, pergaminos, apariciones celestiales, barridos de luz y sombra, latidos, rugidos, espadas, choque con corte seco…), con capas. También tiene **Narración**: teleprompter con el texto de Isaías, grabación de tomas, procesos de voz (narrador, celestial, tinieblas, fuera de escena) y una voz de referencia del sistema.
+- **7 · Función**: lanzador por capas (la antigua Sesión) y reproductor de cues para el operador. Botón **GO** (Espacio), cue en espera con su disparo («“Sin Dios”») y la siguiente, protección contra doble GO, cue de **SILENCIO** (FX-46) que corta todo, resaltado de la **cadena clave del choque al nacimiento**, fundidos, bucles, encadenado, **Fundir todo** (Esc) y **Pánico** (Shift+Esc).
 
 **Estudio**
 - **1 · Arreglo**: multipista; cada pista tiene una categoría (SC, ST, AMB, FOL, WAL, VOZ, SFX) que la envía a su bus.
-- **2 · Sesión** (oculta por defecto): clips en bucle y escenas, al estilo Ableton.
-- **3 · Mezcla**: canales, **buses por categoría** y máster.
-- **4 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
-- **5 · Máster**: cadena de masterización con presets, exportación de la mezcla y de **stems por pista o por categoría**.
+- **2 · Mezcla**: canales, **buses por categoría** y máster.
+- **3 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
+- **4 · Máster**: canal máster con inserts A–E, fader y medidores; presets, exportación de la mezcla y de **stems por pista o por categoría**.
 - **Instrumento** y **Separar**: ver arriba.
 
 ## Sobre las recetas y los generadores
@@ -298,11 +381,15 @@ sonora-studio/
 ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
 ├── js/loudness.js       medición LUFS del máster
 ├── js/store.js          autoguardado local (IndexedDB)
-├── js/collab.js         acceso, permisos, sincronización, autoguardado
+├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
+├── js/launcher.js       Función: lanzador por capas
+├── js/keypads.js        Live: pads de tonalidad
+├── js/soundai.js        Diseño: sonido con IA
 ├── js/assistant.js      panel ✦ Asistente (consultas con Claude)
 ├── plugins/             ejemplo de plugin
 ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
 ├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
+├── server/soundai.js    sonido con IA: guarda la clave y llama a ElevenLabs
 ├── ABRIR SONORA.bat · Abrir Sonora.command · abrir-sonora.sh   abrir con doble clic
 └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
 ```

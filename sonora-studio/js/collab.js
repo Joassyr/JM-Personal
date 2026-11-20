@@ -19,7 +19,7 @@
     if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
     return data;
   };
-  const SYNC_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler'];
+  const SYNC_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler', 'funcion'];
   const isAdmin = () => C.me?.role === 'admin';
   const perm = (p) => !C.online || isAdmin() || !!C.me?.perms?.[p];
 
@@ -109,7 +109,7 @@
       if (ops.master) { S.master = ops.master; SN.master.apply(S.master); C.last.master = JSON.stringify(S.master); }
       if (ops.buses) { S.buses = ops.buses; SN.applyBuses(); C.last.buses = JSON.stringify(S.buses); }
       if (ops.production) { S.production = ops.production; C.last.production = JSON.stringify(S.production); }
-      ['live', 'pads', 'sampler'].forEach((k) => { if (k in ops) { S[k] = ops[k]; C.last[k] = JSON.stringify(S[k] ?? null); } });
+      ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (k in ops) { S[k] = ops[k]; C.last[k] = JSON.stringify(S[k] ?? null); } });
       SN.Hooks.restored();
     } finally { C.applying = false; }
     await ensureAll({ tracks: ops.tracks || {}, production: ops.production });
@@ -181,6 +181,7 @@
         C.remoteTransport = false;
       } else if (m.t === 'cue') toast(`${m.code} disparada por ${m.name}`);
       else if (m.t === 'control') window.SonoraRemote?.execute(m);
+      else if (m.t === 'reload') { C.allowLeave = true; toast(`${m.name || 'El administrador'} ${m.why || 'cambió el proyecto'}. Recargando…`); setTimeout(() => location.reload(), 1500); }
     };
   }
   SN.Hooks.transport = (action, beat) => {
@@ -199,7 +200,7 @@
     if (doc.master) { S.master = doc.master; SN.master.apply(S.master); }
     if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
     S.production = doc.production || ObraTemplate.create();
-    ['live', 'pads', 'sampler'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
     SN.Hooks.restored();
     S.selTrack = S.tracks[0]?.id || null;
     C.applying = false;
@@ -284,6 +285,14 @@
       const when = new Date(rec.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const b = el('button', { class: 'btn primary big', id: 'btn-resume', onclick: () => { C.resume = rec; $('#btn-start').click(); } }, `Continuar «${rec.title}»`);
       $('#btn-start').classList.remove('primary'); $('#btn-start').classList.add('ghost');
+      // empezar otro proyecto NO borra el guardado: se pide confirmación y se guarda una copia
+      $('#btn-start').addEventListener('click', async (e) => {
+        if (C.resume || C.confirmedNew) return;
+        e.stopImmediatePropagation(); e.preventDefault();
+        if (!confirm(`Ya tienes un proyecto guardado: «${rec.title}» (${when}).\n\nSi empiezas otro, el guardado pasa a «Copias de seguridad» y lo puedes recuperar.\n\n¿Empezar otro proyecto?`)) return;
+        await pushLocalBackup(rec, 'Antes de empezar otro proyecto');
+        C.confirmedNew = true; $('#btn-start').click();
+      }, true);
       $('#splash-actions').prepend(b, el('p', { class: 'hint' }, `Guardado automáticamente el ${when}`));
     });
   }
@@ -298,17 +307,17 @@
     if (!C.online) {
       box.append(
         el('span', { class: 'hint', id: 'autosave-note', title: 'El proyecto se guarda solo en este navegador' }, 'Autoguardado'),
-        el('button', { class: 'btn', title: 'Guardar el proyecto completo (con audio) en un archivo', onclick: saveFile }, '⤓ Guardar'),
-        el('label', { class: 'btn', title: 'Abrir un proyecto .sonora' }, '⤒ Abrir', el('input', { type: 'file', accept: '.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })));
+        ...projectButtons());
       return;
     }
+    box.append(...projectButtons());
     box.append(el('span', { id: 'sync-dot', class: 'sync-dot ' + syncState }));
     const av = el('div', { class: 'avatars' });
     C.onlineUsers.slice(0, 5).forEach((u) => av.append(el('i', { style: `--uc:${u.color}`, title: `${u.name} · ${ROLE_LABEL[u.role] || u.role}${u.view ? ' · en ' + u.view : ''}` }, initials(u.name))));
     box.append(av);
     box.append(el('button', { class: 'btn' + (C.follow ? ' on' : ''), title: 'Escucha conjunta: cuando alguien da Play, todos los que la tengan activa reproducen desde el mismo punto', onclick: () => { C.follow = !C.follow; renderPeople(); toast(C.follow ? 'Escucha conjunta activada' : 'Escucha conjunta desactivada'); } }, C.follow ? '⇄ Juntos' : '⇄'));
     box.append(el('button', { class: 'btn', title: 'Chat del equipo', onclick: toggleChat }, '💬', C.unread ? el('span', { class: 'badge' }, C.unread) : null));
-    if (isAdmin()) box.append(el('button', { class: 'btn', title: 'Usuarios y permisos', onclick: openAdmin }, '👥 Equipo'));
+    if (isAdmin()) box.append(el('button', { class: 'btn', title: 'Usuarios y permisos', onclick: openAdmin }, '👥', el('span', { class: 'lbl' }, ' Equipo')));
     box.append(el('button', { class: 'btn me', title: `${C.me?.name} · ${ROLE_LABEL[C.me?.role]}`, onclick: openMe }, el('i', { style: `--uc:${C.me?.color}` }, initials(C.me?.name || '?'))));
   }
   function toggleChat() {
@@ -386,7 +395,7 @@
   function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
   async function saveFile() {
     toast('Preparando archivo…');
-    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler };
+    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion };
     const audio = {};
     for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
     const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.sonora';
@@ -414,12 +423,12 @@
     await ensureAll(doc); applyTracks(doc.tracks, doc.order);
     S.master = doc.master || S.master; SN.master.apply(S.master); if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
     S.production = doc.production || null;
-    ['live', 'pads', 'sampler'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
     S.selTrack = S.tracks[0]?.id || null; SN.Hooks.restored();
   }
 
   /* =================== autoguardado local (modo sin servidor) =================== */
-  const docNow = () => ({ bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler });
+  const docNow = () => ({ bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion });
   function liveBuffers(doc) { const ids = new Set(referencedBuffers(doc)); (doc.live?.songs || []).forEach((s) => s.tracks.forEach((t) => ids.add(t.bufferId))); Object.values(doc.live?.guideVoices || {}).forEach((id) => ids.add(id)); (doc.pads?.pads || []).forEach((p) => p.action === 'sample' && p.arg && ids.add(p.arg)); (doc.sampler?.zones || []).forEach((z) => ids.add(z.bufferId)); return [...ids].filter(Boolean); }
   const savedBufs = new Set(); let lastAuto = '';
   async function autosave() {
@@ -446,11 +455,122 @@
   SN.Hooks.beforeStart = async (ids, demo) => { if (C.resume) { const r = C.resume; C.resume = null; return loadLocal(r); } return prevBefore(ids, demo); };
 
 
+  /* =================== proyecto: nuevo, copias de seguridad =================== */
+  function projectButtons() {
+    const canNew = !C.online || isAdmin();
+    const canFile = !C.online || perm('createTracks');
+    return [
+      canNew ? el('button', { class: 'btn', title: 'Crear un proyecto nuevo (el actual queda en Copias de seguridad)', onclick: openNewProject }, '＋ Nuevo') : null,
+      canFile ? el('label', { class: 'btn', title: 'Abrir un proyecto .sonora' }, '⤒ Abrir', el('input', { type: 'file', accept: '.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })) : null,
+      (() => {
+        const m = el('select', { class: 'btn proj-more', title: 'Guardar en archivo y copias de seguridad' },
+          el('option', { value: '' }, '⋯'), el('option', { value: 'save' }, '⤓ Guardar en archivo (.sonora)'), el('option', { value: 'backups' }, '🕘 Copias de seguridad…'));
+        m.onchange = () => { const v = m.value; m.value = ''; if (v === 'save') saveFile(); if (v === 'backups') openBackups(); };
+        return m;
+      })(),
+    ].filter(Boolean);
+  }
+  const EMPTY_PLAN = (title) => ({ title, subtitle: '', concept: '', rules: [], motifs: [], evolution: [], scenes: [], assets: [], banks: [], cues: [], keyChain: [], narration: '', pending: [] });
+  function openNewProject() {
+    const name = el('input', { value: 'Nuevo proyecto', placeholder: 'Nombre del proyecto' });
+    const kind = el('select', {},
+      el('option', { value: 'roles' }, 'Vacío, con una pista por categoría (Score, ST, AMB, FOL, WAL, VOZ, SFX)'),
+      el('option', { value: 'blank' }, 'En blanco, sin pistas'),
+      el('option', { value: 'obra' }, 'Plantilla de la obra «Se nos ha dado un niño»'));
+    const m = modal('Nuevo proyecto', el('div', { class: 'np-box' },
+      el('label', {}, el('span', {}, 'Nombre'), name),
+      el('label', {}, el('span', {}, 'Empezar con'), kind),
+      el('p', { class: 'hint' }, C.online ? 'El proyecto actual del equipo se guarda en Copias de seguridad (🕘) y todos los conectados pasan al nuevo.' : 'El proyecto actual se guarda en Copias de seguridad (🕘): lo puedes recuperar cuando quieras.'),
+      el('div', { class: 'row-form' }, el('button', { class: 'btn primary', onclick: async () => { m.remove(); await newProject(kind.value, name.value.trim() || 'Nuevo proyecto'); } }, 'Crear'), el('button', { class: 'btn', onclick: () => m.remove() }, 'Cancelar'))));
+    setTimeout(() => name.select(), 30);
+  }
+  async function newProject(kind, title) {
+    SN.pause?.();
+    if (!C.online) await pushLocalBackup({ doc: docNow(), savedAt: Date.now(), title: S.production?.title || 'Proyecto' }, 'Antes de crear «' + title + '»');
+    C.applying = true;
+    await applyDoc({ bpm: 100, sig: 4, tracks: {}, order: [], master: S.master, buses: S.buses, production: null });
+    if (kind === 'obra') SonoraProduction.buildObra();
+    else {
+      if (kind === 'roles') { const names = { score: 'Score', soundtrack: 'Soundtrack', amb: 'Ambientes', foley: 'Foley', walla: 'Walla', voz: 'Voz', sfx: 'SFX' }; Object.entries(names).forEach(([r, n]) => SN.createTrack(n, { role: r, color: SN.roleOf?.(r)?.color })); }
+      S.production = EMPTY_PLAN(title);
+    }
+    if (S.production) S.production.title = title;
+    S.selTrack = S.tracks[0]?.id || null;
+    if (C.online) {
+      try { await api('/api/project/new', { method: 'POST', body: JSON.stringify({ doc: docNow() }) }); C.allowLeave = true; toast('Proyecto creado. Recargando…'); setTimeout(() => location.reload(), 800); }
+      catch (e) { C.applying = false; toast('No se pudo crear: ' + e.message); }
+      return;
+    }
+    C.applying = false; SN.Hooks.restored(); SN.renderLibrary(); SN.renderAll(); await autosave(); toast(`Proyecto «${title}» creado`);
+  }
+  // copias locales: hasta 15, la más nueva primero (el audio ya vive en el almacén por id)
+  async function pushLocalBackup(rec, why) {
+    if (!window.SonoraStore || !rec?.doc) return;
+    const list = (await SonoraStore.get('backups')) || [];
+    list.unshift({ doc: rec.doc, savedAt: rec.savedAt || Date.now(), title: rec.title || 'Proyecto', why, at: Date.now() });
+    await SonoraStore.set('backups', list.slice(0, 15));
+  }
+  let lastBackupJ = '';
+  setInterval(async () => {
+    if (C.online || document.getElementById('splash') || !window.SonoraStore) return;
+    const doc = docNow(), j = JSON.stringify(doc); if (j === lastBackupJ) return;
+    if (!lastBackupJ) { lastBackupJ = j; return; }
+    lastBackupJ = j; await pushLocalBackup({ doc, title: S.production?.title || 'Proyecto' }, 'Copia automática');
+  }, 10 * 60 * 1000);
+  async function openBackups() {
+    const box = el('div', { class: 'bk-list' }, el('p', { class: 'hint' }, 'Cargando…'));
+    const m = modal('Copias de seguridad', box, true);
+    const fmt = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let items = [];
+    try {
+      if (C.online) items = (await api('/api/backups')).backups.map((b) => ({ ...b, when: b.at }));
+      else items = ((await SonoraStore.get('backups')) || []).map((b, i) => ({ i, title: b.title, why: b.why, when: b.at, tracks: Object.keys(b.doc?.tracks || {}).length, clips: Object.values(b.doc?.tracks || {}).reduce((n, t) => n + (t.clips || []).length, 0) }));
+    } catch (e) { box.innerHTML = ''; box.append(el('p', {}, e.message)); return; }
+    box.innerHTML = '';
+    box.append(el('p', { class: 'hint' }, C.online ? 'El servidor guarda una copia del proyecto del equipo cada 10 minutos (si hubo cambios) y antes de crear o restaurar un proyecto. Se conservan las últimas 48.' : 'Este navegador guarda una copia cada 10 minutos (si hubo cambios) y antes de empezar o abrir otro proyecto. Se conservan las últimas 15. Para guardarla fuera del navegador usa ⤓ Guardar.'));
+    if (!items.length) { box.append(el('p', {}, 'Todavía no hay copias.')); return; }
+    const canRestore = !C.online || isAdmin();
+    items.forEach((b) => box.append(el('div', { class: 'bk-row' },
+      el('div', {}, el('b', {}, b.title || 'Proyecto'), el('span', { class: 'hint' }, ` · ${fmt(b.when)} · ${b.tracks} pistas, ${b.clips} clips`), b.why ? el('div', { class: 'hint' }, b.why) : null),
+      canRestore ? el('button', { class: 'btn', onclick: async () => {
+        if (!confirm('¿Restaurar esta copia? El proyecto actual se guarda antes como otra copia.')) return;
+        m.remove();
+        if (C.online) { try { await api('/api/backups/restore', { method: 'POST', body: JSON.stringify({ name: b.name }) }); C.allowLeave = true; toast('Copia restaurada. Recargando…'); setTimeout(() => location.reload(), 800); } catch (e) { toast(e.message); } return; }
+        const list = (await SonoraStore.get('backups')) || []; const rec = list[b.i]; if (!rec) return;
+        await pushLocalBackup({ doc: docNow(), title: S.production?.title || 'Proyecto' }, 'Antes de restaurar una copia');
+        SN.pause?.(); await loadLocal(rec); SN.renderLibrary(); SN.renderAll(); await autosave(); toast('Copia restaurada');
+      } }, 'Restaurar') : null)));
+  }
+
+  /* =================== no perder el trabajo al refrescar o retroceder =================== */
+  function flushNow() {
+    if (C.online) { if (C.ws?.readyState === 1 && C.started && !C.applying) { const ops = diff(); if (ops) C.ws.send(JSON.stringify({ t: 'patch', ops })); } }
+    else autosave().catch(() => {});
+  }
+  const appOpen = () => !document.getElementById('splash');
+  window.addEventListener('beforeunload', (e) => {
+    if (!appOpen() || C.allowLeave) return;
+    flushNow();
+    e.preventDefault(); e.returnValue = ''; // el navegador pregunta «¿Salir del sitio?»
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && appOpen()) flushNow(); });
+  window.addEventListener('pagehide', () => { if (appOpen()) flushNow(); });
+  // el botón «atrás» del navegador (o del mouse) no saca de la app
+  let trapped = false;
+  const trapBack = () => { if (trapped || !appOpen()) return; trapped = true; history.pushState({ sonora: 1 }, ''); };
+  window.addEventListener('popstate', () => {
+    if (!appOpen() || C.allowLeave) return;
+    history.pushState({ sonora: 1 }, '');
+    toast('«Atrás» está desactivado para no perder tu trabajo. Para salir, cierra la pestaña.');
+  });
+  setInterval(trapBack, 1000);
+
   window.SonoraCollab = {
     api, token: () => C.token, send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); },
     users: () => C.users, me: () => C.me, online: () => C.online,
     hasRemoteProject: () => C.online && C.remote && (Object.keys(C.remote.doc.tracks || {}).length > 0 || !!C.remote.doc.production),
     loadRemoteProject, publishInitial,
+    newProject, pushLocalBackup, openBackups, flushNow,
     broadcastCue: (code) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify({ t: 'cue', code })); },
   };
   boot();

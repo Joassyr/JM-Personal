@@ -166,7 +166,7 @@
   function snapshot() {
     return JSON.stringify({
       tracks: S.tracks.map(serializeTrack),
-      master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler,
+      master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion,
     });
   }
   function serializeTrack(t) {
@@ -183,7 +183,7 @@
     S.master = data.master; master.apply(S.master);
     if (data.buses) { S.buses = data.buses; applyBuses(); }
     if (data.production) S.production = data.production;
-    ['live', 'pads', 'sampler'].forEach((k) => { if (data[k]) S[k] = data[k]; });
+    ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (data[k]) S[k] = data[k]; });
     Hooks.restored();
     if (S.selTrack && !getTrack(S.selTrack)) S.selTrack = S.tracks[0]?.id || null;
     if (S.selClip && !findClip(S.selClip)) S.selClip = null;
@@ -395,7 +395,7 @@
     const imp = Engine.makeImpulse(off, 3.2, 2.6);
     let dest = off.destination;
     const stem = onlyTrack || onlyRole;
-    if (!stem) { const m = Engine.buildMaster(off, off.destination); m.apply(S.master); dest = m.input; }
+    if (!stem) { const m = Engine.buildMaster(off, off.destination); m.apply(effectiveMaster(S.master)); dest = m.input; }
     const obuses = {};
     ROLES.forEach((r) => { const g = off.createGain(); const p = S.buses[r.id]; g.gain.value = p.mute && !onlyRole ? 0 : dbToGain(p.volDb); g.connect(dest); obuses[r.id] = g; });
     for (const t of S.tracks) {
@@ -615,13 +615,17 @@
     roleSel.addEventListener('change', () => { commit(); t.role = roleSel.value; attachChannel(t); renderAll(); });
     const locked = !canEdit(t);
     const roleBadge = el('span', { class: 'rolebadge', style: `--rc:${r.color}`, title: 'Categoría: ' + r.name + ' (clic para cambiar)' }, r.code, roleSel);
-    return el('div', { class: 'th' + (locked ? ' locked' : ''), style: `--c:${t.color}`, onpointerdown: () => selectTrack(t.id) },
-      el('div', { class: 'tstrip' }),
-      el('div', { class: 'thc' }, el('div', { class: 'tnrow' }, roleBadge, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null),
+    const num = S.tracks.indexOf(t) + 1;
+    const activator = el('button', { class: 'mbtn act' + (t.mute ? '' : ' on'), title: t.mute ? 'Pista apagada: clic para activarla' : 'Pista activa: clic para silenciarla', onclick: (e) => { e.stopPropagation(); t.mute = !t.mute; applyAll(); renderAll(); } }, String(num));
+    const dbv = el('span', { class: 'tdb mono', title: 'Volumen' }, (t.volDb > 0 ? '+' : '') + (+t.volDb).toFixed(1));
+    vol.addEventListener('input', () => { dbv.textContent = (t.volDb > 0 ? '+' : '') + t.volDb.toFixed(1); });
+    return el('div', { class: 'th' + (locked ? ' locked' : '') + (t.mute ? ' off' : ''), style: `--c:${t.color}`, onpointerdown: () => selectTrack(t.id) },
+      meter,
+      el('div', { class: 'thc' },
+        el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null, trackMenu(t)),
         el('div', { class: 'tbtns' },
-          btn('m', 'M', 'mute', 'Mute'), btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'),
-          vol, trackMenu(t))),
-      meter);
+          activator, btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'), roleBadge, vol, dbv)),
+      el('div', { class: 'tstrip' }));
   }
   /** Menú ⋯ de la pista: las acciones poco frecuentes van aquí, no a la vista. */
   function trackMenu(t) {
@@ -670,11 +674,11 @@
       for (let t0 = 0, k = 0; t0 < c.duration; t0 += ll, k++) {
         const x0 = Math.round(t0 * pxs), x1 = Math.round(Math.min(c.duration, t0 + ll) * pxs);
         const tmp = document.createElement('canvas'); tmp.width = Math.max(1, x1 - x0); tmp.height = h;
-        drawWave(tmp, b, c.offset, Math.min(ll, c.duration - t0), 'rgba(255,255,255,.82)');
+        drawWave(tmp, b, c.offset, Math.min(ll, c.duration - t0), 'rgba(12,12,14,.8)');
         g.drawImage(tmp, x0, 0);
         if (k) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x0, 0, 1, h); }
       }
-    } else drawWave(cv, b, c.offset, c.duration, 'rgba(255,255,255,.82)');
+    } else drawWave(cv, b, c.offset, c.duration, 'rgba(12,12,14,.8)');
     g.fillStyle = 'rgba(0,0,0,.42)'; g.strokeStyle = color || '#fff'; g.lineWidth = 1.5;
     if (c.fadeIn > 0) {
       const fx = c.fadeIn * pxs;
@@ -786,7 +790,7 @@
     dlane.addEventListener('drop', (e) => handleDrop(e, null, dlane));
     rows.append(el('div', { class: 'row droprow' }, el('div', { class: 'th' }, 'Suelta aquí → pista nueva'), dlane));
     const lr = $('#loop-region');
-    lr.style.left = HEADER_W + S.loop.start * S.ppb + 'px'; lr.style.width = (S.loop.end - S.loop.start) * S.ppb + 'px';
+    lr.style.left = S.loop.start * S.ppb + 'px'; lr.style.width = (S.loop.end - S.loop.start) * S.ppb + 'px';
     resizeRuler(); updatePlayhead();
   }
   function resizeRuler() {
@@ -840,12 +844,12 @@
   }
   function renderLoopRegion() {
     const lr = $('#loop-region');
-    lr.style.left = HEADER_W + S.loop.start * S.ppb + 'px'; lr.style.width = (S.loop.end - S.loop.start) * S.ppb + 'px';
+    lr.style.left = S.loop.start * S.ppb + 'px'; lr.style.width = (S.loop.end - S.loop.start) * S.ppb + 'px';
     lr.classList.toggle('on', S.loop.on);
   }
   function updatePlayhead() {
     const b = curBeat();
-    $('#playhead').style.left = HEADER_W + b * S.ppb + 'px';
+    $('#playhead').style.left = b * S.ppb + 'px';
     if (S.playing && S.view === 'arrange') {
       const sc = $('#arr-scroll'), x = b * S.ppb;
       const visL = sc.scrollLeft, visR = sc.scrollLeft + sc.clientWidth - HEADER_W;
@@ -1327,21 +1331,57 @@
   const SFX_NAMES = { loopify: 'Loop sin costura', pitchKeepDown: 'Tono −3', pitchKeepUp: 'Tono +3', vozTinieblas: 'Voz de tinieblas', vozCelestial: 'Voz celestial', vozNarrador: 'Voz de narrador', vozFuera: 'Voz fuera de escena', vozEco: 'Eco' };
 
   /* =================== MÁSTER UI =================== */
+  /* Inserts del máster (orden fijo de procesamiento). Cada uno se puede puentear sin perder sus ajustes. */
+  const INSERTS = [
+    { id: 'eq', name: 'EQ máster', type: 'EQ 3 bandas', neutral: { eqLow: 0, eqMid: 0, eqHigh: 0 } },
+    { id: 'sat', name: 'Saturación', type: 'Saturador de cinta', neutral: { sat: 0 } },
+    { id: 'comp', name: 'Compresor de bus', type: 'Dinámica', neutral: { compRatio: 1 } },
+    { id: 'width', name: 'Imagen estéreo', type: 'M/S', neutral: { width: 1 } },
+    { id: 'limit', name: 'Limitador', type: 'Maximizador', neutral: { ceiling: 0 } },
+  ];
+  // el motor siempre recibe los parámetros efectivos (los puenteados, en neutro)
+  const rawApply = master.apply;
+  function effectiveMaster(p) { const by = p.bypass || {}; const eff = { ...p }; INSERTS.forEach((x) => { if (by[x.id]) Object.assign(eff, x.neutral); }); return eff; }
+  master.apply = (p) => rawApply(effectiveMaster(p));
+  let ptSel = 'eq';
   function renderMaster() {
-    const box = $('#master-chain'); box.innerHTML = '';
-    const m = S.master;
+    const m = S.master; m.bypass = m.bypass || {};
     const set = (k) => (v) => { m[k] = v; master.apply(m); const ps = $('#master-preset'); if (ps) ps.value = ''; };
     const K = (label, k, min, max, o = {}) => knob({ label, min, max, value: m[k], def: MASTER_DEFAULT[k], onStart: commit, onInput: set(k), ...o });
-    const card = (title, ...kids) => el('div', { class: 'card on' }, el('h4', {}, title), el('div', { class: 'kn' }, ...kids));
-    const arrow = () => el('div', { class: 'arrow' }, '→');
-    box.append(
-      card('1 · EQ máster', K('Graves', 'eqLow', -12, 12, { fmt: fmtDb, color: '#ffb020' }), K('Medios', 'eqMid', -12, 12, { fmt: fmtDb, color: '#ffb020' }), K('Agudos', 'eqHigh', -12, 12, { fmt: fmtDb, color: '#ffb020' })), arrow(),
-      card('2 · Saturación', K('Calidez', 'sat', 0, 1, { fmt: fmtPct, color: '#ff7a45' })), arrow(),
-      card('3 · Compresor de bus', K('Umbral', 'compThresh', -40, 0, { fmt: (v) => v.toFixed(0) + 'dB', color: '#ff4d7d' }), K('Ratio', 'compRatio', 1, 10, { log: true, fmt: (v) => v.toFixed(1) + ':1', color: '#ff4d7d' }),
-        K('Ataque', 'compAttack', 0.001, 0.2, { log: true, fmt: (v) => Math.round(v * 1000) + 'ms', color: '#ff4d7d' }), K('Release', 'compRelease', 0.03, 1, { log: true, fmt: (v) => Math.round(v * 1000) + 'ms', color: '#ff4d7d' })), arrow(),
-      card('4 · Imagen estéreo', K('Ancho', 'width', 0, 2, { fmt: fmtPct, color: '#3aa0ff' })), arrow(),
-      card('5 · Limitador', K('Techo', 'ceiling', -12, 0, { fmt: (v) => v.toFixed(1) + 'dB', color: '#00d9b0' })), arrow(),
-      card('6 · Salida', K('Ganancia', 'outDb', -24, 12, { fmt: fmtDb, color: '#8b6cff' })));
+    // tira: inserts A–E
+    const ins = $('#pt-inserts'); ins.innerHTML = '';
+    INSERTS.forEach((x, i) => {
+      const by = !!m.bypass[x.id];
+      ins.append(el('div', { class: 'pt-slot' + (ptSel === x.id ? ' sel' : '') + (by ? ' byp' : '') },
+        el('span', { class: 'pt-letter' }, 'ABCDE'[i]),
+        el('button', { class: 'pt-plug', title: `Abrir ${x.name}`, onclick: () => { ptSel = x.id; renderMaster(); } }, x.name),
+        el('button', { class: 'pt-pow' + (by ? '' : ' on'), title: by ? 'Puenteado: clic para activarlo' : 'Activo: clic para puentearlo (bypass)', onclick: () => { commit(); m.bypass[x.id] = !by; master.apply(m); renderMaster(); } }, '⏻')));
+    });
+    // fader de salida
+    const fd = $('#pt-fader'), fv = $('#pt-vol-val');
+    fd.value = m.outDb; fv.textContent = (m.outDb > 0 ? '+' : '') + (+m.outDb).toFixed(1);
+    fd.onpointerdown = () => commit();
+    fd.oninput = () => { m.outDb = +fd.value; master.apply(m); fv.textContent = (m.outDb > 0 ? '+' : '') + m.outDb.toFixed(1); const ps = $('#master-preset'); if (ps) ps.value = ''; };
+    fd.ondblclick = () => { commit(); m.outDb = 0; master.apply(m); renderMaster(); };
+    // ventana del plugin seleccionado
+    const x = INSERTS.find((i) => i.id === ptSel), idx = INSERTS.indexOf(x), by = !!m.bypass[x.id];
+    const knobs = {
+      eq: () => [K('Graves', 'eqLow', -12, 12, { fmt: fmtDb, color: '#ffb020' }), K('Medios', 'eqMid', -12, 12, { fmt: fmtDb, color: '#ffb020' }), K('Agudos', 'eqHigh', -12, 12, { fmt: fmtDb, color: '#ffb020' })],
+      sat: () => [K('Calidez', 'sat', 0, 1, { fmt: fmtPct, color: '#ff7a45' })],
+      comp: () => [K('Umbral', 'compThresh', -40, 0, { fmt: (v) => v.toFixed(0) + 'dB', color: '#ff4d7d' }), K('Ratio', 'compRatio', 1, 10, { log: true, fmt: (v) => v.toFixed(1) + ':1', color: '#ff4d7d' }),
+        K('Ataque', 'compAttack', 0.001, 0.2, { log: true, fmt: (v) => Math.round(v * 1000) + 'ms', color: '#ff4d7d' }), K('Release', 'compRelease', 0.03, 1, { log: true, fmt: (v) => Math.round(v * 1000) + 'ms', color: '#ff4d7d' })],
+      width: () => [K('Ancho', 'width', 0, 2, { fmt: fmtPct, color: '#3aa0ff' })],
+      limit: () => [K('Techo', 'ceiling', -12, 0, { fmt: (v) => v.toFixed(1) + 'dB', color: '#00d9b0' })],
+    };
+    const win = $('#master-chain'); win.innerHTML = '';
+    win.append(el('div', { class: 'pt-win' + (by ? ' byp' : '') },
+      el('div', { class: 'pt-win-bar' },
+        el('span', { class: 'pt-letter' }, 'ABCDE'[idx]), el('b', {}, x.name), el('span', { class: 'dim' }, x.type),
+        el('span', { class: 'grow' }),
+        el('button', { class: 'btn small' + (by ? '' : ' on'), onclick: () => { commit(); m.bypass[x.id] = !by; master.apply(m); renderMaster(); } }, by ? 'Puenteado' : 'Activo'),
+        el('button', { class: 'icon-btn', title: 'Insert anterior', onclick: () => { ptSel = INSERTS[(idx + 4) % 5].id; renderMaster(); } }, '◀'),
+        el('button', { class: 'icon-btn', title: 'Insert siguiente', onclick: () => { ptSel = INSERTS[(idx + 1) % 5].id; renderMaster(); } }, '▶')),
+      el('div', { class: 'kn pt-knobs' }, ...knobs[x.id]())));
   }
 
   /* =================== MEDIDORES / ESPECTRO =================== */
@@ -1515,7 +1555,7 @@
   }
   function setZoom(v, anchorX) {
     const sc = $('#arr-scroll');
-    const ax = anchorX != null ? anchorX - sc.getBoundingClientRect().left - HEADER_W : (sc.clientWidth - HEADER_W) / 2;
+    const ax = anchorX != null ? anchorX - sc.getBoundingClientRect().left : (sc.clientWidth - HEADER_W) / 2;
     const beatAtAnchor = (sc.scrollLeft + ax) / S.ppb;
     S.ppb = clamp(v, 8, 200); $('#zoom').value = S.ppb;
     renderArrange();
@@ -1544,7 +1584,7 @@
     else if (k === '-') setZoom(S.ppb / 1.25);
     else if (k === '?') $('#help').classList.toggle('hidden');
     else if (k === 'Escape') { $('#help').classList.add('hidden'); selectClip(null); }
-    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = [null, 'arrange', 'session', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'session', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
+    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = [null, 'arrange', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
   }
 
   /* =================== BIBLIOTECA / DEMO =================== */

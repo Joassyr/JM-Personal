@@ -20,10 +20,10 @@
     <p>Estudio de sonido para teatro y cine: score, ambientes, foley, walla, voz, diseño sonoro y la función en vivo.</p>
     <ul class="splash-features">
       <li><b>Producción</b>: el plan del guion técnico como tablero de trabajo</li>
-      <li><b>Diseño</b>: generadores de ambientes, foley, walla y efectos</li>
-      <li><b>Función</b>: reproductor de cues con GO para el operador</li>
-      <li><b>Estudio</b>: arreglo, sesión en vivo, mezcla y máster</li>
-      <li><b>Escenario</b>: Live (secuencias, guía y pads)</li>
+      <li><b>Diseño</b>: sonidos creados con IA a partir de una descripción, y generadores propios</li>
+      <li><b>Función</b>: lanzador por capas (soundtrack, ambientes, efectos…) y cues con GO</li>
+      <li><b>Estudio</b>: arreglo, mezcla, editor, máster y separación</li>
+      <li><b>Escenario</b>: Live (secuencias, guía y pads de tonalidad)</li>
       <li><b>Equipo</b>: usuarios, roles, MIDI y control desde el celular</li>
     </ul>
     <div id="splash-actions" class="splash-actions">
@@ -71,20 +71,19 @@
   <nav class="views" id="views" aria-label="Vistas">
     <div class="vgroup"><em>Estudio</em>
       <button data-view="arrange" class="active"><span>1</span>Arreglo</button>
-      <button data-view="session"><span>2</span>Sesión</button>
-      <button data-view="mixer"><span>3</span>Mezcla</button>
-      <button data-view="editor"><span>4</span>Editor</button>
-      <button data-view="master"><span>5</span>Máster</button>
+      <button data-view="mixer"><span>2</span>Mezcla</button>
+      <button data-view="editor"><span>3</span>Editor</button>
+      <button data-view="master"><span>4</span>Máster</button>
       <button data-view="instrument" title="Sintetizador, arpegiador y MIDI">Instrumento</button>
       <button data-view="stems" title="Separar pistas, tono y tempo">Separar</button>
     </div>
     <div class="vgroup obra"><em>Obra</em>
-      <button data-view="production"><span>6</span>Producción</button>
-      <button data-view="design"><span>7</span>Diseño</button>
-      <button data-view="show"><span>8</span>Función</button>
+      <button data-view="production"><span>5</span>Producción</button>
+      <button data-view="design"><span>6</span>Diseño</button>
+      <button data-view="show" title="Lanzador por capas y lista de cues con GO"><span>7</span>Función</button>
     </div>
     <div class="vgroup stage"><em>Escenario</em>
-      <button data-view="live" title="Reproducción de secuencias en vivo"><span>9</span>Live</button>
+      <button data-view="live" title="Reproducción de secuencias en vivo"><span>8</span>Live</button>
     </div>
   </nav>
 
@@ -233,37 +232,46 @@
 
     <!-- ============ MÁSTER ============ -->
     <div id="view-master" class="view">
-      <div class="master-top">
-        <div class="master-spec"><canvas id="master-spectrum"></canvas><div class="spec-label">Analizador de espectro · Bus máster</div></div>
-        <div class="master-meters">
-          <canvas id="master-meter" width="90" height="240"></canvas>
+      <div class="pt-wrap">
+        <!-- tira de canal del máster: inserts, salida, fader y medidores -->
+        <aside class="pt-strip" aria-label="Canal máster">
+          <div class="pt-sec"><em>Inserts A–E</em><div id="pt-inserts" class="pt-inserts"></div></div>
+          <div class="pt-sec"><em>I/O</em><div class="pt-io"><span>Entrada</span><b>Mezcla</b><span>Salida</span><b id="pt-out">Out 1–2</b></div></div>
+          <div class="pt-sec pt-auto"><em>Preset</em>
+            <select id="master-preset">
+              <option value="">— Personalizado —</option>
+              <option value="flat">Plano (sin procesar)</option>
+              <option value="cinema">Cinemático</option>
+              <option value="trailer">Tráiler (fuerte)</option>
+              <option value="stream">Streaming / redes</option>
+              <option value="warm">Cálido / Vintage</option>
+              <option value="ambient">Ambiental amplio</option>
+            </select>
+          </div>
+          <div class="pt-fadersec">
+            <div class="pt-scale"><span>+12</span><span>+6</span><span>0</span><span>−6</span><span>−12</span><span>−24</span></div>
+            <input type="range" id="pt-fader" class="pt-fader" min="-24" max="12" step="0.1" value="0" title="Volumen de salida del máster (doble clic: 0 dB)">
+            <canvas id="master-meter" width="90" height="240"></canvas>
+          </div>
+          <div class="pt-vol"><b id="pt-vol-val">0.0</b><span>dB</span></div>
           <div class="readouts">
             <div><span>Pico</span><b id="ro-peak">-∞</b></div>
             <div><span>RMS</span><b id="ro-rms">-∞</b></div>
             <div><span>Pico máx.</span><b id="ro-hold">-∞</b></div>
           </div>
-        </div>
-      </div>
-      <div class="master-presets">
-        <label class="field inline"><span>Preset</span>
-          <select id="master-preset">
-            <option value="">— Personalizado —</option>
-            <option value="flat">Plano (sin procesar)</option>
-            <option value="cinema">Cinemático</option>
-            <option value="trailer">Tráiler (fuerte)</option>
-            <option value="stream">Streaming / redes</option>
-            <option value="warm">Cálido / Vintage</option>
-            <option value="ambient">Ambiental amplio</option>
-          </select>
-        </label>
-        <div id="loudness" class="loudness"></div>
-      </div>
-      <div class="master-chain" id="master-chain"></div>
-      <div class="master-export">
-        <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
-        <button class="btn" id="btn-stems">⤓ Stems por pista</button>
-        <button class="btn" id="btn-stems-role">⤓ Stems por categoría</button>
-        <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
+          <div class="pt-name">Master 1</div>
+        </aside>
+        <main class="pt-main">
+          <div class="master-spec"><canvas id="master-spectrum"></canvas><div class="spec-label">Analizador de espectro · Bus máster</div></div>
+          <div class="master-chain" id="master-chain"></div>
+          <div id="loudness" class="loudness"></div>
+          <div class="master-export">
+            <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
+            <button class="btn" id="btn-stems">⤓ Stems por pista</button>
+            <button class="btn" id="btn-stems-role">⤓ Stems por categoría</button>
+            <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
+          </div>
+        </main>
       </div>
     </div>
   </section>
@@ -320,10 +328,13 @@
 <script src="js/instrument.js"></script>
 <script src="js/sampler.js"></script>
 <script src="js/pads.js"></script>
+<script src="js/launcher.js"></script>
 <script src="js/live.js"></script>
+<script src="js/keypads.js"></script>
 <script src="js/midi.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/assistant.js"></script>
+<script src="js/soundai.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/collab.js"></script>
 <script>SonoraLayout.init();</script>

@@ -377,7 +377,9 @@
   }
   function openDesign(item, kind, special) {
     const rec = kind === 'cue' ? item.recipe : item.recipe?.[0];
+    des.aiText = [item.name, item.desc || item.effect].filter(Boolean).join(': ');
     if (special === 'narracion') des.gen = 'narracion';
+    else if (window.SonoraSoundAI?.state.status?.configured) des.gen = 'ia'; // con la IA activa, se empieza por ella
     else if (rec?.gen) { des.gen = rec.gen; des.params = { ...(rec.p || {}) }; }
     des.target = kind === 'cue' ? `cue:${item.code}` : `asset:${item.code}${item.recipe?.some((r) => r.v) ? ':0' : ''}`;
     des.result = null;
@@ -399,6 +401,7 @@
     const list = el('aside', { class: 'gen-list' });
     const groups = {};
     SonoraFX.LIST.forEach((g) => (groups[g.cat] = groups[g.cat] || []).push(g));
+    if (window.SonoraSoundAI) list.append(el('button', { class: 'gen-item special ai' + (des.gen === 'ia' ? ' on' : ''), onclick: () => { des.gen = 'ia'; renderDesign(); } }, el('span', { class: 'dot', style: '--rc:#a78bfa' }), '✦ Sonido con IA (describe)'));
     list.append(el('button', { class: 'gen-item special' + (des.gen === 'narracion' ? ' on' : ''), onclick: () => { des.gen = 'narracion'; renderDesign(); } }, el('span', { class: 'dot', style: `--rc:${roleOf('voz').color}` }), 'Narración y voz (grabar)'));
     Object.entries(groups).forEach(([cat, gs]) => {
       list.append(el('div', { class: 'gen-cat' }, cat));
@@ -407,6 +410,7 @@
     const main = el('section', { class: 'gen-main' });
     box.append(list, main);
     if (des.gen === 'narracion') return renderNarration(main);
+    if (des.gen === 'ia' && window.SonoraSoundAI) return SonoraSoundAI.render(main, { des, targetOptions, assignResult, saveResult, resultToArrangement, drawPreview, rerender: renderDesign });
     const g = genDef();
     g.params.forEach((q) => { if (des.params[q.k] == null) des.params[q.k] = q.def; });
     const knobs = el('div', { class: 'gen-params' });
@@ -566,6 +570,7 @@
   function stopNow(a) { try { a.src.stop(); } catch (e) { /* */ } a.g.disconnect(); }
   function silenceAll() {
     show.active.forEach(stopNow); show.active = [];
+    window.SonoraLauncher?.panic();
     if (S.playing) SN.pause();
     if (playing) { try { playing.src.stop(); } catch (e) { /* */ } playing = null; }
   }
@@ -584,7 +589,9 @@
   function renderShow() {
     const box = $('#view-show'); box.innerHTML = '';
     const list = showCues();
-    if (!list.length) { box.append(el('div', { class: 'empty-state' }, el('h2', {}, 'No hay cues'), el('p', {}, 'Carga la plantilla de la obra en Producción.'))); return; }
+    // Función = lanzador por capas (arriba) + lista de cues con GO (abajo)
+    const launcher = window.SonoraLauncher ? SonoraLauncher.panel() : null;
+    if (!list.length) { box.append(...[launcher, el('div', { class: 'empty-state' }, el('h2', {}, 'No hay cues'), el('p', {}, 'Usa el lanzador de arriba, o carga un guion técnico en Producción para tener la lista de cues con GO.'))].filter(Boolean)); return; }
     const sb = list[show.standby], p = P();
     const next = el('div', { class: 'standby' + (sb && p.keyChain.includes(sb.code) ? ' key' : '') + (sb?.action === 'silence' ? ' silence' : '') });
     if (sb) {
@@ -605,7 +612,7 @@
     const ctrls = el('div', { class: 'show-ctrls' },
       el('button', { class: 'btn', onclick: () => { show.standby = Math.max(0, show.standby - 1); renderShow(); } }, '↑ Anterior'),
       el('button', { class: 'btn', onclick: () => { show.standby = Math.min(list.length - 1, show.standby + 1); renderShow(); } }, '↓ Saltar'),
-      el('button', { class: 'btn', title: 'Fundir todo en 3 s (Esc)', onclick: () => { show.active.forEach((a) => fadeOut(a, 3)); } }, 'Fundir todo'),
+      el('button', { class: 'btn', title: 'Fundir todo en 3 s (Esc)', onclick: () => { show.active.forEach((a) => fadeOut(a, 3)); window.SonoraLauncher?.stopAll(3); } }, 'Fundir todo'),
       el('button', { class: 'btn danger', title: 'Cortar todo al instante (Shift+Esc)', onclick: () => { silenceAll(); renderShow(); } }, 'PÁNICO'));
     const activeBox = el('div', { class: 'active-list' }, el('h4', { class: 'mini' }, 'Sonando'));
     const act = el('div', { class: 'active-items' }); activeBox.append(act);
@@ -630,8 +637,9 @@
     const insp = renderInspector();
     const need = list.filter((c) => !isLive(c) && c.action !== 'silence'), ready = need.filter((c) => cueBuffer(c));
     const readiness = el('span', { class: 'readiness' + (ready.length === need.length ? ' ok' : ''), title: 'Cues de pista con audio vinculado' }, `${ready.length}/${need.length} con audio`);
-    box.append(left, el('div', { class: 'show-mid' }, el('div', { class: 'cue-list-head' }, el('h3', {}, 'Lista de cues'), readiness, el('span', { class: 'hint' }, 'Clic: editar · Doble clic: poner en espera'), el('span', { class: 'grow' }),
-      el('button', { class: 'btn small', onclick: addCue, disabled: !can('production') }, '+ Cue')), table), insp);
+    const pads = window.SonoraPads ? el('details', { class: 'show-pads', open: !!show.padsOpen, ontoggle: (e) => { show.padsOpen = e.target.open; } }, el('summary', {}, 'Pads de efectos (opcional)'), SonoraPads.panel()) : null;
+    box.append(...[launcher, el('div', { class: 'show-cols' }, left, el('div', { class: 'show-mid' }, el('div', { class: 'cue-list-head' }, el('h3', {}, 'Lista de cues'), readiness, el('span', { class: 'hint' }, 'Clic: editar · Doble clic: poner en espera'), el('span', { class: 'grow' }),
+      el('button', { class: 'btn small', onclick: addCue, disabled: !can('production') }, '+ Cue')), table), el('div', { class: 'show-right' }, insp, pads))].filter(Boolean));
     const sbRow = table.querySelector('.cue-row.standby'); if (sbRow) sbRow.scrollIntoView({ block: 'center' });
     show.actEl = act;
     updateActive();
@@ -697,7 +705,7 @@
   setInterval(() => { if (S.view === 'show') updateActive(); }, 200);
   function showKey(e) {
     if (e.key === ' ') { e.preventDefault(); go(); return true; }
-    if (e.key === 'Escape') { e.preventDefault(); if (e.shiftKey) silenceAll(); else show.active.forEach((a) => fadeOut(a, 3)); renderShow(); return true; }
+    if (e.key === 'Escape') { e.preventDefault(); if (e.shiftKey) silenceAll(); else { show.active.forEach((a) => fadeOut(a, 3)); window.SonoraLauncher?.stopAll(3); } renderShow(); return true; }
     if (e.key === 'ArrowDown') { e.preventDefault(); show.standby = Math.min(showCues().length - 1, show.standby + 1); renderShow(); return true; }
     if (e.key === 'ArrowUp') { e.preventDefault(); show.standby = Math.max(0, show.standby - 1); renderShow(); return true; }
     return false;
@@ -722,5 +730,5 @@
     if (window.SonoraCollab?.publishInitial) await window.SonoraCollab.publishInitial();
   };
   document.getElementById('btn-demo')?.addEventListener('click', () => { startMode = 'demo'; document.getElementById('btn-start').click(); });
-  window.SonoraProduction = { fire, go, silenceAll, quickGenerate, buildObra, show };
+  window.SonoraProduction = { openDesign, cueBuffer, cueRole, fire, go, silenceAll, quickGenerate, buildObra, show };
 })();

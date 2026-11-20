@@ -228,6 +228,15 @@
     const st = L().settings;
     return [st.split ? 'Dividida L/R' : 'Estéreo', st.click ? 'Click' : null, st.guideCues ? 'Guía' : null].filter(Boolean).join(' · ');
   }
+  // tonalidad de la canción: la usan los pads de tonalidad («seguir la canción»)
+  function keySelect(s) {
+    const ks = window.SonoraKeyPads?.KEYS || ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const sel = el('select', { class: 'song-key', title: 'Tonalidad de la canción (los pads de tonalidad la siguen)' }, el('option', { value: '' }, 'Tonalidad —'),
+      ks.map((k) => el('option', { value: k, selected: s.key === k }, k)), ks.map((k) => el('option', { value: k + 'm', selected: s.key === k + 'm' }, k + 'm')));
+    if (s.key && ![...sel.options].some((o) => o.value === s.key)) sel.append(el('option', { value: s.key, selected: true }, s.key));
+    sel.onchange = () => { SN.commit(); s.key = sel.value; render(); };
+    return sel;
+  }
   function panelSong() {
     const s = song(); const box = el('div', { class: 'live-song' });
     if (!s) { box.append(el('div', { class: 'empty-small' }, 'Elige o agrega una canción.')); return box; }
@@ -236,7 +245,7 @@
     const bpm = el('input', { type: 'number', min: 40, max: 240, value: s.bpm, title: 'BPM de la canción (define compases, click y saltos)' }); bpm.onchange = () => { SN.commit(); s.bpm = +bpm.value; render(); };
     box.append(el('div', { class: 'live-top' },
       el('button', { class: 'go-btn live-play' + (E.playing ? ' on' : ''), onclick: toggle }, el('b', {}, E.playing ? '■' : '▶'), el('span', {}, 'Espacio')),
-      el('div', { class: 'live-meta' }, name, el('div', { class: 'live-meta-row' }, el('label', {}, 'BPM ', bpm), s.key ? el('span', { class: 'chip', style: '--sc:#8b6cff' }, s.key) : null, el('span', { class: 'mono live-time' }, `${fmt(pos)} / ${fmt(songLen(s))}`), el('span', { class: 'mono live-bar' }, `Compás ${Math.floor(pos / spBar(s)) + 1}`))),
+      el('div', { class: 'live-meta' }, name, el('div', { class: 'live-meta-row' }, el('label', {}, 'BPM ', bpm), keySelect(s), el('span', { class: 'mono live-time' }, `${fmt(pos)} / ${fmt(songLen(s))}`), el('span', { class: 'mono live-bar' }, `Compás ${Math.floor(pos / spBar(s)) + 1}`))),
       el('div', { class: 'live-modes' },
         el('div', { class: 'seg-btns' }, [['section', 'Al terminar sección'], ['bar', 'Próximo compás'], ['now', 'Inmediato']].map(([v, n]) => el('button', { class: st.jump === v ? 'on' : '', onclick: () => { st.jump = v; render(); } }, n))),
         el('div', { class: 'gen-actions' }, el('button', { class: 'btn' + (E.repeat ? ' on' : ''), title: 'Repite la sección actual hasta que elijas otra (R)', onclick: () => { E.repeat = !E.repeat; render(); } }, '⟲ Repetir sección'), el('button', { class: 'btn', onclick: () => nextSong(-1) }, '⏮'), el('button', { class: 'btn', onclick: () => nextSong(1) }, '⏭'), el('button', { class: 'btn' + (st.autoNext ? ' on' : ''), onclick: () => { st.autoNext = !st.autoNext; render(); } }, 'Auto‑siguiente')))));
@@ -334,7 +343,7 @@
       { id: 'setlist', title: 'Setlist', body: panelSetlist, span: 1 },
       { id: 'song', title: 'Canción y secciones', body: panelSong, span: 2 },
       { id: 'tracks', title: 'Pistas de la canción', body: panelTracks, span: 2 },
-      { id: 'pads', title: 'Pads (efectos)', body: () => SonoraPads.panel(), span: 1, collapsed: true },
+      { id: 'keypads', title: 'Pads de tonalidad', body: () => window.SonoraKeyPads ? SonoraKeyPads.panel() : el('div'), span: 1 },
     ];
     box.append(el('div', { class: 'live-bar' },
       el('span', { class: 'dim' }, 'Salida: ', el('b', {}, outSummary())),
@@ -383,5 +392,5 @@
     const { idx, list } = sectionAt(s, position());
     return { song: s.name, songs: L().songs.map((x) => x.name), sections: list.map((x) => ({ name: x.name, color: x.color })), current: E.playing ? idx : -1, queued: E.queued, playing: E.playing, repeat: E.repeat };
   }
-  window.SonoraLive = { addSong, play, stop, toggle, queueSection, nextSong, remoteState, engine: E, routeOutputs, render, openOutput };
+  window.SonoraLive = { song, buses: { seq: seqBus }, addSong, play, stop, toggle, queueSection, nextSong, remoteState, engine: E, routeOutputs, render, openOutput };
 })();

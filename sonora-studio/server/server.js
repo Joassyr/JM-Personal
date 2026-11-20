@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.7.1';
+const APP_VERSION = '0.8.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -247,9 +247,41 @@ function serveStatic(req, res, url) {
   });
 }
 
+/* ---------------- copias de seguridad del proyecto ----------------
+ *  Cada 10 minutos (si hubo cambios) y antes de crear o restaurar un proyecto.
+ *  Se guardan en data/backups y se conservan las últimas 48. */
+const BACKUPS = path.join(DATA, 'backups');
+fs.mkdirSync(BACKUPS, { recursive: true });
+let backupVersion = project.version;
+function backupNow(why) {
+  const at = new Date(), name = 'project-' + at.toISOString().replace(/[:.]/g, '-') + '.json';
+  fs.writeFileSync(path.join(BACKUPS, name), JSON.stringify({ at: at.getTime(), why, version: project.version, doc: project.doc }));
+  backupVersion = project.version;
+  const all = fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort();
+  all.slice(0, Math.max(0, all.length - 48)).forEach((f) => { try { fs.unlinkSync(path.join(BACKUPS, f)); } catch (e) { /* */ } });
+  return name;
+}
+setInterval(() => { if (project.version !== backupVersion) { try { backupNow('Copia automática'); } catch (e) { console.warn('copia', e.message); } } }, 10 * 60 * 1000);
+function listBackups() {
+  return fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort().reverse().map((name) => {
+    try { const b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); const tr = Object.values(b.doc?.tracks || {}); return { name, at: b.at, why: b.why, version: b.version, title: b.doc?.production?.title || 'Proyecto', tracks: tr.length, clips: tr.reduce((n, t) => n + (t.clips || []).length, 0) }; } catch (e) { return null; }
+  }).filter(Boolean);
+}
+function replaceProject(doc, by, why) {
+  if (project.doc && (Object.keys(project.doc.tracks || {}).length || project.doc.production)) backupNow('Antes de: ' + why);
+  project.doc = { bpm: doc.bpm || 100, sig: doc.sig || 4, tracks: doc.tracks || {}, order: doc.order || [], master: doc.master || null, buses: doc.buses || null, production: doc.production || null, live: doc.live || null, pads: doc.pads || null, sampler: doc.sampler || null, funcion: doc.funcion || null };
+  project.version++; save('project.json', project);
+  broadcast({ t: 'reload', name: by.name, why });
+}
+
 /* ---------------- asistente (Claude) ---------------- */
 const assistant = require('./assistant').create({
   DATA, readJson, send,
+  saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+});
+
+const soundai = require('./soundai').create({
+  DATA, readJson, send, can: (u, k) => can(u, k),
   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
 });
 
@@ -307,6 +339,26 @@ async function api(req, res, url) {
       }
     }
     if (await assistant.handle(p, m, req, res, me)) return;
+    if (await soundai.handle(p, m, req, res, me)) return;
+    if (p === '/api/backups' && m === 'GET') {
+      if (me.role !== 'admin' && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso' });
+      return send(res, 200, { backups: listBackups() });
+    }
+    if (p === '/api/backups/restore' && m === 'POST') {
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador restaura copias' });
+      const { name } = await readJson(req);
+      if (!/^project-[\w-]+\.json$/.test(name || '')) return send(res, 400, { error: 'Copia no válida' });
+      let b; try { b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch (e) { return send(res, 404, { error: 'No existe esa copia' }); }
+      replaceProject(b.doc, me, 'restauró una copia de seguridad');
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/project/new' && m === 'POST') {
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador crea proyectos' });
+      const { doc } = await readJson(req, 50e6);
+      if (!doc || typeof doc !== 'object') return send(res, 400, { error: 'Proyecto no válido' });
+      replaceProject(doc, me, 'creó un proyecto nuevo');
+      return send(res, 200, { ok: true });
+    }
     if (p === '/api/settings' && m === 'GET') return send(res, 200, settings);
     if (p === '/api/settings' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
@@ -448,7 +500,7 @@ function onMessage(c, msg) {
       }
     }
     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
-    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange' };
+    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
       if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
@@ -564,6 +616,7 @@ server.listen(PORT, HOST, () => {
   console.log('  Separación IA: revisando en segundo plano…');
   const as = assistant.status();
   console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SONORA lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
+  console.log(`  Sonido IA:  ${soundai.status().configured ? 'ElevenLabs listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido con IA)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');
 });

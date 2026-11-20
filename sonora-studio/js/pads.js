@@ -84,7 +84,7 @@ const SonoraActions = (() => {
   A.define('inst-sustain', { name: 'Sustain (mientras se mantiene)', group: 'Instrumento', run: () => I()?.setSustain(true), onRelease: () => I()?.setSustain(false) });
   A.define('inst-rec', { name: 'Grabar el instrumento on/off', group: 'Instrumento', run: () => I()?.toggleRec() });
   /* vistas */
-  const VIEWS = [['arrange', 'Arreglo'], ['session', 'Sesión'], ['mixer', 'Mezcla'], ['editor', 'Editor'], ['master', 'Máster'], ['instrument', 'Instrumento'], ['stems', 'Separar'], ['production', 'Producción'], ['design', 'Diseño'], ['show', 'Función'], ['live', 'Live']];
+  const VIEWS = [['arrange', 'Arreglo'], ['mixer', 'Mezcla'], ['editor', 'Editor'], ['master', 'Máster'], ['instrument', 'Instrumento'], ['stems', 'Separar'], ['production', 'Producción'], ['design', 'Diseño'], ['show', 'Función'], ['live', 'Live']];
   A.define('view', { name: 'Ir a la vista…', group: 'Vistas', arg: { type: 'select', label: 'Vista', options: () => VIEWS }, run: (v) => SN.setView(v) });
 
   A.defineControl('master', { name: 'Volumen máster', group: 'Mezcla', set: (v) => { S.master.outDb = -24 + v * 36; SN.master.apply(S.master); }, get: () => (S.master.outDb + 24) / 36 });
