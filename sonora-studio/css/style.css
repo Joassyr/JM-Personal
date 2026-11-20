@@ -1023,3 +1023,5 @@ body[data-view=master] .devices, body[data-view=editor] .devices, body[data-view
 .ai-btn + .people { margin-left: 0; }
 .ai-check input { width: auto; margin: 0; }
 .ai-row .ai-check { white-space: nowrap; }
+
+.splash-version { margin-top: 10px; text-align: center; font-size: 11px; color: var(--muted); letter-spacing: .04em; }

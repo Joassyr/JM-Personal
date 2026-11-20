@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.7.1';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -47,11 +47,20 @@ const { spawn } = require('child_process');
 const os = require('os');
 /* La detección corre EN SEGUNDO PLANO, después de abrir: cargar la IA (torch) puede tardar
  * minutos en Windows y antes bloqueaba el arranque (la ventana quedaba negra y no abría). */
+/* En Windows los comandos pasan por cmd.exe: se arma UNA línea con cada parte entre comillas.
+ * Así funcionan las carpetas con espacios («Tec Eventum», «Plugins Claude Code») y Node no
+ * muestra el aviso DEP0190. En Mac/Linux se usa spawn normal, sin shell. */
+const WIN = process.platform === 'win32';
+const winQuote = (a) => (/^[\w.:\\/=+-]+$/.test(String(a)) ? String(a) : '"' + String(a).replace(/"/g, '\\"') + '"');
+function spawnCmd(parts, opts = {}) {
+  if (WIN) return spawn(parts.map(winQuote).join(' '), { ...opts, shell: true, windowsHide: true });
+  return spawn(parts[0], parts.slice(1), opts);
+}
 function tryCmd(c) {
   return new Promise((resolve) => {
     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
     try {
-      const ch = spawn(c[0], [...c.slice(1), '--help'], { stdio: 'ignore', shell: process.platform === 'win32', windowsHide: true });
+      const ch = spawnCmd([...c, '--help'], { stdio: 'ignore' });
       const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, 120000);
       ch.on('error', () => { clearTimeout(t); fin(false); });
       ch.on('exit', (code) => { clearTimeout(t); fin(code === 0); });
@@ -85,7 +94,7 @@ const SEP_MODES = {
 const STEM_LABEL = { vocals: 'Voz principal', backing: 'Coros', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarras', piano: 'Piano y teclados', winds: 'Vientos', strings: 'Cuerdas', other: 'Otros' };
 function runTool(cmd, args, onLine) {
   return new Promise((resolve, reject) => {
-    const ch = spawn(cmd[0], [...cmd.slice(1), ...args], { shell: process.platform === 'win32' });
+    const ch = spawnCmd([...cmd, ...args]);
     let err = '';
     const feed = (d) => { const t = String(d); err += t; if (err.length > 8000) err = err.slice(-4000); onLine?.(t); };
     ch.stderr.on('data', feed); ch.stdout.on('data', feed);

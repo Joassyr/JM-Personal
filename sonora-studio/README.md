@@ -41,6 +41,13 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 **En tiempo real:** los cambios se sincronizan por pista en menos de medio segundo, junto con el audio. Además hay presencia (quién está en qué pista), chat del equipo y **⇄ Escucha conjunta**: cuando alguien da Play, reproducen todos los que la tengan activa. Cada persona escucha el audio en su propia computadora; el servidor no transmite el sonido en vivo.
 
+### Cómo actualizar (sin perder tu proyecto)
+
+1. Cierra la ventana negra de Sonora.
+2. Descarga la versión nueva (en GitHub: **Code → Download ZIP** de la rama, o el enlace que te comparta el administrador).
+3. Descomprímela **encima de la carpeta que ya tienes**, aceptando reemplazar los archivos. Tu carpeta `server/data` (usuarios, proyecto y audio) no viene en el ZIP, así que queda intacta.
+4. Abre `ABRIR SONORA.bat`. La ventana negra y la pantalla de inicio muestran la versión («Sonora Studio 0.7.1»): si dice otra, abriste la copia vieja.
+
 ### Si no abre
 
 1. **¿Quedó abierta una ventana negra de una versión anterior?** Ciérrala (o reinicia la PC) y vuelve a abrir `ABRIR SONORA.bat`. Ahora Sonora lo detecta y lo avisa.

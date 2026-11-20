@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Sonora Studio', version: '0.7.0', edition: cfg.edition || 'community',
+    name: 'Sonora Studio', version: '0.7.1', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -143,6 +143,8 @@ const SonoraLayout = (() => {
   }
   function init() {
     ui = load(); topButtons(); splitters(); applyUI();
+    // versión visible en la pantalla de inicio (para saber qué copia se abrió)
+    document.querySelector('.splash-card')?.append(Object.assign(document.createElement('div'), { className: 'splash-version', textContent: 'Versión ' + SonoraEdition.version }));
     const n = SonoraEdition.launches(), s = SonoraEdition.support;
     if (s.reminder && s.url && n > 1 && n % (s.every || 15) === 0) setTimeout(() => openAbout(true), 4000);
     if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
