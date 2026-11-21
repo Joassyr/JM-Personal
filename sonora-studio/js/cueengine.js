@@ -43,7 +43,8 @@
   const fmt = (s) => { if (!isFinite(s)) return '∞'; s = Math.max(0, s); const m = Math.floor(s / 60); return (m ? m + ':' + String(Math.floor(s % 60)).padStart(2, '0') : Math.floor(s % 60)) + '.' + Math.floor((s % 1) * 10) + (m ? '' : ' s'); };
   const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const P = () => S.production;
-  const cues = () => P()?.cues || [];
+  // las cues de versiones anteriores se migran al primer uso (también si solo opera el celular o el AKAI)
+  const cues = () => { const l = P()?.cues || []; if (l.length && (l[0]._v !== 2 || l[l.length - 1]._v !== 2)) migrate(); return l; };
   const can = (perm) => (SN.Hooks.can ? SN.Hooks.can(perm) : true);
   const byCode = (code) => cues().find((c) => c.code === code);
 
@@ -89,7 +90,7 @@
     }
   }
   function migrate() {
-    const list = cues();
+    const list = P()?.cues || [];
     list.forEach((c, i) => {
       if (c._v === 2) return;
       c.enabled ??= true; c.exclusive ??= false; c.confirm ??= false; c.page ??= ''; c.when ??= ''; c.opNotes ??= '';
@@ -523,7 +524,7 @@
   }
 
   /* =================== operación =================== */
-  const isManual = (c) => c.enabled && (!c.act || c.act.type === 'manual');
+  const isManual = (c) => c.enabled !== false && (!c.act || c.act.type === 'manual');
   function nextManual(from) { const l = cues(); for (let k = Math.max(0, from); k < l.length; k++) if (isManual(l[k])) return k; return l.length; }
   function exclusivePlaying() { const now = ctx.currentTime; return R.inst.find((i) => !i.dead && i.c.exclusive && i.t0 <= now && i.end > now); }
   function markScene(c) {

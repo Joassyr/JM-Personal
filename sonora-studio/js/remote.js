@@ -22,7 +22,7 @@
     const p = S.production, sh = window.SonoraProduction?.show;
     const sb = p && sh ? p.cues[sh.standby] : null;
     return {
-      cue: sb ? { code: sb.code, trigger: sb.trigger, effect: sb.effect, live: /^Vivo/.test(sb.exec) && !/respaldo/.test(sb.exec), silence: sb.action === 'silence', next: p.cues[sh.standby + 1]?.code || null } : null,
+      cue: sb ? { code: sb.code, trigger: sb.trigger, effect: sb.effect, live: /^Vivo/.test(sb.exec) && !/respaldo/.test(sb.exec), silence: sb.action === 'silence' || !!sb.subs?.some((s) => s.type === 'sfr' && s.action === 'panic'), next: p.cues[sh.standby + 1]?.code || null } : null,
       live: window.SonoraLive?.remoteState() || null,
       pads: SonoraPads.pads().pads.map((x) => ({ label: x.label, color: x.color })),
       controls: SonoraActions.listControls().map((c) => ({ id: c.id, name: c.name })),
