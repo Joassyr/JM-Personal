@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Instrumento: sintetizador polifónico + arpegiador
+ * SOLI — Instrumento: sintetizador polifónico + arpegiador
  * Se toca con el teclado en pantalla, el teclado del computador o MIDI
  * (AKAI MPK mini, etc.). Suena por la pista destino (su cadena y su bus) y
  * graba lo que tocas como clip de audio.
@@ -200,9 +200,9 @@
     const box = $('#view-instrument'); if (!box || S.view !== 'instrument') return;
     box.innerHTML = '';
     const p = P();
-    // un solo desplegable: sonidos de Sonora + instrumentos de plugins (incluido «Mis sonidos»)
+    // un solo desplegable: sonidos de Soli + instrumentos de plugins (incluido «Mis sonidos»)
     const presetSel = el('select', { class: 'preset-select' },
-      el('optgroup', { label: 'Sonidos de Sonora' }, Object.entries(PRESETS).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+      el('optgroup', { label: 'Sonidos de Soli' }, Object.entries(PRESETS).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
       el('optgroup', { label: 'Plugins de instrumento' }, SonoraPlugins.list('instrument').map((pl) => el('option', { value: 'i:' + pl.id, selected: ins.plugin === pl.id }, '🔌 ' + pl.name))));
     presetSel.onchange = () => {
       allOff(); const [k, id] = [presetSel.value.slice(0, 1), presetSel.value.slice(2)];

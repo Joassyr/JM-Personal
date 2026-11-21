@@ -1,11 +1,11 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Asistente (Claude)
+ * SOLI — Asistente (Claude)
  *  Consultas y generaciones con el contexto del proyecto, desde la propia app.
  *  La clave de la API vive SOLO en el servidor (server/data/assistant.json o la
  *  variable ANTHROPIC_API_KEY); el navegador nunca la recibe.
  *  Usa el SDK oficial (@anthropic-ai/sdk). Si no está instalado, el resto de
- *  Sonora funciona igual y el asistente explica cómo activarlo.
+ *  Soli funciona igual y el asistente explica cómo activarlo.
  * ========================================================================= */
 const fs = require('fs');
 const path = require('path');
@@ -16,9 +16,9 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 let SDK = null, sdkError = null;
 try { SDK = require('@anthropic-ai/sdk'); } catch (e) { sdkError = e.message; }
 
-const SYSTEM = `Eres el asistente de Sonora Studio, un estudio de sonido que corre en el navegador. Lo usa un productor musical y diseñador sonoro de una iglesia para sus producciones; ahora prepara la obra de teatro navideña del proyecto que verás en el contexto. Respondes en español, con frases claras y directas, como un colega con experiencia en sonido para teatro, producción musical y mezcla.
+const SYSTEM = `Eres el asistente de Soli, un estudio de sonido que corre en el navegador. Lo usa un productor musical y diseñador sonoro de una iglesia para sus producciones; ahora prepara la obra de teatro navideña del proyecto que verás en el contexto. Respondes en español, con frases claras y directas, como un colega con experiencia en sonido para teatro, producción musical y mezcla.
 
-Qué hace el usuario con Sonora:
+Qué hace el usuario con Soli:
 1. Graba voces e instrumentos.
 2. Edita pistas y sonidos (recortes, fundidos, volumen por clip, efectos en capas no destructivas).
 3. Arma secuencias de pistas.
@@ -36,7 +36,7 @@ Cómo trabajar:
 - Usa el contexto del proyecto que recibes (plan de producción, pistas, selección actual). Cita los códigos tal como aparecen (ESC, ST-, AMB-, FX-, VOZ-, MOT-), para que el usuario los encuentre.
 - Si algo no está en el contexto, dilo y pregunta o propone; no lo inventes ni lo presentes como un hecho.
 - El guion y el guion técnico son de la obra: no cambies textos, escenas ni decisiones artísticas sin una razón técnica clara, y cuando propongas un cambio, márcalo como sugerencia y explica por qué.
-- Cuando des pasos dentro de Sonora, nombra la vista y el control exactos del mapa de arriba.
+- Cuando des pasos dentro de Soli, nombra la vista y el control exactos del mapa de arriba.
 - Para recetas de sonido, da valores concretos (dB, ms, Hz, % de mezcla) y el orden de las capas.
 - Si el usuario pega un guion técnico, ordénalo en tablas por escena: cues (código, disparador, efecto, ejecución), assets por categoría (Score, ST, AMB, FOL, WAL, VOZ, SFX) y pendientes.
 - Sé breve en lo simple y completo en lo complejo. Usa listas y tablas en Markdown cuando ayuden a leer.`;
@@ -80,7 +80,7 @@ function create({ DATA, readJson, send, saveFile }) {
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     const out = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
     const system = [{ type: 'text', text: SYSTEM }];
-    system.push({ type: 'text', text: `Usuario: ${me.name} (${me.role}).\n\n` + (context ? 'Contexto del proyecto (JSON exportado desde Sonora):\n' + context : 'El usuario no compartió el contexto del proyecto en esta consulta.') });
+    system.push({ type: 'text', text: `Usuario: ${me.name} (${me.role}).\n\n` + (context ? 'Contexto del proyecto (JSON exportado desde Soli):\n' + context : 'El usuario no compartió el contexto del proyecto en esta consulta.') });
 
     const stream = clientFor(keyOf()).beta.messages.stream({
       model: MODEL,
@@ -121,7 +121,7 @@ function create({ DATA, readJson, send, saveFile }) {
       send(res, 200, status()); return true;
     }
     if (p === '/api/assistant/chat' && m === 'POST') {
-      if (!SDK) { send(res, 400, { error: 'Falta instalar el asistente: cierra Sonora y vuelve a abrir «ABRIR SONORA» con internet (lo instala solo).' }); return true; }
+      if (!SDK) { send(res, 400, { error: 'Falta instalar el asistente: cierra Soli y vuelve a abrir «ABRIR SOLI» con internet (lo instala solo).' }); return true; }
       if (!keyOf()) { send(res, 400, { error: me.role === 'admin' ? 'Falta la clave de la API: pégala en ⚙ del asistente.' : 'El administrador aún no configuró el asistente.' }); return true; }
       await chat(req, res, me); return true;
     }

@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Pads de tonalidad (Live)
+ * SOLI — Pads de tonalidad (Live)
  *  Colchón armónico continuo en las 12 tonalidades, como los pads de
  *  ambiente de una app de secuencias: al tocar otra tonalidad, cruza en
  *  fundido. Raíz + quinta + octava (sin tercera), así sirve en mayor y menor.
@@ -143,7 +143,7 @@
     };
     const oct = el('select', { title: 'Octava' }, [[-1, '−1'], [0, '0'], [1, '+1']].map(([v, n]) => el('option', { value: v, selected: c.octave === v }, 'Octava ' + n)));
     oct.onchange = () => { c.octave = +oct.value; refreshVoice(); };
-    const mine = el('select', { class: 'kp-mine', title: 'Usa un pad grabado por ti: Sonora lo afina a las 12 tonalidades' },
+    const mine = el('select', { class: 'kp-mine', title: 'Usa un pad grabado por ti: Soli lo afina a las 12 tonalidades' },
       el('option', { value: '' }, 'Mi sonido: elegir audio…'),
       Object.entries(S.buffers).filter(([, b]) => !b.hidden).map(([id, b]) => el('option', { value: id, selected: c.custom?.bufferId === id }, b.name)));
     const root = el('select', { title: '¿En qué tonalidad está grabado tu pad?' }, KEYS.map((k, i) => el('option', { value: i, selected: (c.custom?.root ?? 0) === i }, 'grabado en ' + k)));

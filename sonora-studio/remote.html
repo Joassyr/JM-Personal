@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0c0e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Sonora Control</title>
+<title>Soli Control</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -55,7 +55,7 @@
 </style>
 </head>
 <body>
-<header><span class="dot" id="dot"></span><b>SONORA · CONTROL</b><span class="muted" id="who"></span></header>
+<header><span class="dot" id="dot"></span><b>SOLI · CONTROL</b><span class="muted" id="who"></span></header>
 <main id="main"></main>
 <nav id="nav" hidden>
   <button data-tab="show" class="on">Función</button>
@@ -111,7 +111,7 @@
     }
   }
   document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
-  if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Sonora (http://IP:8080/remote.html).')); return; }
+  if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Soli (http://IP:8080/remote.html).')); return; }
   if (token) connect(); else login();
 })();
 </script>

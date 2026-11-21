@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Plugin «Mis sonidos» (sampler)
+ * SOLI — Plugin «Mis sonidos» (sampler)
  *  Instrumento hecho con TUS grabaciones o archivos:
  *   - Cromático: un sonido (o varios por registro) repartido en todo el teclado.
  *   - Kit: cada sonido en su propia tecla o pad (C1 = nota 36 = pad A1 del MPK).
@@ -33,7 +33,7 @@
   }
 
   SonoraPlugins.register({
-    id: 'sampler', name: 'Mis sonidos (sampler)', type: 'instrument', author: 'Sonora', version: '1.0',
+    id: 'sampler', name: 'Mis sonidos (sampler)', type: 'instrument', author: 'Soli', version: '1.0',
     description: 'Toca tus propios sonidos con el teclado o los pads: un sonido afinado en todas las teclas, varios por registro, o un kit con un sonido por tecla.',
     create(ctx, out) {
       const voices = new Map();

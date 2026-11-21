@@ -1,4 +1,6 @@
-# Sonora Studio
+# Soli
+
+> **Antes se llamaba Sonora Studio.** Soli viene de *Soli Deo Gloria*, «solo a Dios la gloria», la firma con que Bach cerraba sus partituras (SDG); y en música, *soli* significa «solos». Los archivos de proyecto ahora son **`.soli`** (los `.sonora` antiguos se siguen abriendo). Por dentro se conservan los nombres técnicos antiguos (variables `SONORA_*`, la base de datos del navegador) para no perder tu trabajo ni tus ajustes.
 
 Estudio de sonido en el navegador para **teatro y cine**: score, soundtrack, ambientes, foley, walla, voz y narración, diseño sonoro, mezcla, masterización y **la función en vivo**. Incluye el plan completo de la obra **«Se nos ha dado un niño» (Obra navideña 2026)**, transcrito del guion técnico musical v3.
 
@@ -12,14 +14,14 @@ Estudio de sonido en el navegador para **teatro y cine**: score, soundtrack, amb
 
 **Cada vez que lo uses:**
 
-- **Windows:** doble clic en **`ABRIR SONORA.bat`**.
-- **Mac:** doble clic en **`Abrir Sonora.command`**. La primera vez: clic derecho → Abrir, porque macOS pide confirmación.
-- **Linux:** `./abrir-sonora.sh`.
+- **Windows:** doble clic en **`ABRIR SOLI.bat`**.
+- **Mac:** doble clic en **`Abrir Soli.command`**. La primera vez: clic derecho → Abrir, porque macOS pide confirmación.
+- **Linux:** `./abrir-soli.sh`.
 
-Se abre el navegador con Sonora. Deja abierta la ventana negra (la consola): mientras esté abierta, Sonora funciona. Para cerrar el programa, ciérrala.
+Se abre el navegador con Soli. Deja abierta la ventana negra (la consola): mientras esté abierta, Soli funciona. Para cerrar el programa, ciérrala.
 
-- **La primera vez** Sonora te pide crear tu cuenta. Esa cuenta es la del **administrador**. Desde **👥 Equipo** creas después las cuentas de los demás músicos.
-- **Si no instalaste Node.js**, el mismo archivo abre Sonora en modo «solo en esta PC». Sirve para producir, pero sin trabajo en equipo, control desde el celular ni separación con IA.
+- **La primera vez** Soli te pide crear tu cuenta. Esa cuenta es la del **administrador**. Desde **👥 Equipo** creas después las cuentas de los demás músicos.
+- **Si no instalaste Node.js**, el mismo archivo abre Soli en modo «solo en esta PC». Sirve para producir, pero sin trabajo en equipo, control desde el celular ni separación con IA.
 
 **Los otros dos músicos** abren desde su PC, en la misma red, la dirección que muestra la consola, por ejemplo `http://192.168.1.20:8080`. No instalan nada.
 
@@ -43,28 +45,41 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 ### Cómo actualizar (sin perder tu proyecto)
 
-1. Cierra la ventana negra de Sonora.
+1. Cierra la ventana negra de Soli.
 2. Descarga la versión nueva (en GitHub: **Code → Download ZIP** de la rama, o el enlace que te comparta el administrador).
 3. Descomprímela **encima de la carpeta que ya tienes**, aceptando reemplazar los archivos. Tu carpeta `server/data` (usuarios, proyecto y audio) no viene en el ZIP, así que queda intacta.
-4. Abre `ABRIR SONORA.bat`. La ventana negra y la pantalla de inicio muestran la versión («Sonora Studio 0.7.1»): si dice otra, abriste la copia vieja.
+4. Abre `ABRIR SOLI.bat`. La ventana negra y la pantalla de inicio muestran la versión («Soli 0.7.1»): si dice otra, abriste la copia vieja.
 
 ### Si no abre
 
-1. **¿Quedó abierta una ventana negra de una versión anterior?** Ciérrala (o reinicia la PC) y vuelve a abrir `ABRIR SONORA.bat`. Ahora Sonora lo detecta y lo avisa.
-2. **¿Descargaste la versión nueva en otra carpeta?** Copia la carpeta `server/data` de la versión anterior a la nueva: ahí están tus usuarios, el proyecto y el audio. Si no la copias, Sonora empieza en blanco y te pide crear la cuenta otra vez.
+1. **¿Quedó abierta una ventana negra de una versión anterior?** Ciérrala (o reinicia la PC) y vuelve a abrir `ABRIR SOLI.bat`. Ahora Soli lo detecta y lo avisa.
+2. **¿Descargaste la versión nueva en otra carpeta?** Copia la carpeta `server/data` de la versión anterior a la nueva: ahí están tus usuarios, el proyecto y el audio. Si no la copias, Soli empieza en blanco y te pide crear la cuenta otra vez.
 3. **¿La ventana negra muestra un error?** Tómale una foto: el mensaje dice qué pasó. La ventana ya no se cierra sola cuando hay un error.
 4. Si el navegador no se abre solo, entra a mano a `http://localhost:8080`.
-5. **¿Se queda en «Conectando con el equipo…»?** Era un error de la versión 0.6, corregido en la 0.7. Chrome no deja encender el audio hasta que haces clic, y cuando Sonora entraba solo con tu sesión recordada se quedaba esperando ese permiso. Ahora abre igual y enciende el audio con tu primer clic. Si alguna vez algo falla al abrir, Sonora muestra el motivo y los botones «Reintentar» y «Entrar de nuevo», en vez de quedarse cargando.
+5. **¿Se queda en «Conectando con el equipo…»?** Era un error de la versión 0.6, corregido en la 0.7. Chrome no deja encender el audio hasta que haces clic, y cuando Soli entraba solo con tu sesión recordada se quedaba esperando ese permiso. Ahora abre igual y enciende el audio con tu primer clic. Si alguna vez algo falla al abrir, Soli muestra el motivo y los botones «Reintentar» y «Entrar de nuevo», en vez de quedarse cargando.
 
-Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+
+## Lo nuevo (v0.11): se llama Soli y la barra superior es nueva
+
+- **Nuevo nombre:** Soli. Cambian el título, el logo, los lanzadores (`ABRIR SOLI.bat`, `Abrir Soli.command`, `abrir-soli.sh`), los mensajes y la extensión de los proyectos (`.soli`).
+- **Barra superior, fila 1, rediseñada** según «Soli · Rediseño del Header» (`docs/Sonora_Header_rediseno.md`, fases 1 y 2):
+  - Un solo acento verde azulado para «activo»; rojo solo para grabar. Planos, sin degradados ni sombras.
+  - **Transporte en dos grupos** (Inicio · Stop · Play · Rec · ▾ y Bucle · Metrónomo). Stop queda marcado cuando está parado; Play muestra pausa al reproducir; al grabar se enrojece el borde del display.
+  - **Display unificado:** posición, tiempo, BPM y compás en un solo bloque de ancho fijo.
+  - **Nombre del proyecto y estado de guardado** junto al logo (solo con datos reales: «Sincronizado», «Guardando…», «Guardado 21:55»).
+  - **Iconos SVG** (conjunto Lucide, local) y **tooltips propios** con el atajo; todos los botones solo-icono tienen etiqueta para lectores de pantalla.
+- **Funciona sin internet:** las fuentes Inter y JetBrains Mono ya van dentro del programa (`fonts/`), no se piden a Google.
+- Quedan para las fases 3 y 4: la fila 2 (navegación, ✦, Nuevo/Abrir, equipo), el menú de desbordamiento y el resto del responsive.
+- Documentación de las fases en `docs/diseno_header/`.
 
 ## Lo nuevo (v0.10): Función, motor de cues para teatro
 
-Basado en la especificación «Sonora · Cue Engine para teatro» (inspirada en Show Cue Systems). **Live** queda para tocar con la banda en los servicios; **Obra → Función** es para obras, teatro y presentaciones.
+Basado en la especificación «Soli · Cue Engine para teatro» (inspirada en Show Cue Systems). **Live** queda para tocar con la banda en los servicios; **Obra → Función** es para obras, teatro y presentaciones.
 
 ### La lista de cues
 
-- Cada cue tiene **sub-cues**: audio, control de otras cues (stop, fade-out y stop, soltar bucle, hibernar, reanudar, **PÁNICO**), cambio de nivel, crossfade, ir a, invocar, envío a la consola (OSC o MIDI), acción de Sonora (por ejemplo, Live) y nota o memo.
+- Cada cue tiene **sub-cues**: audio, control de otras cues (stop, fade-out y stop, soltar bucle, hibernar, reanudar, **PÁNICO**), cambio de nivel, crossfade, ir a, invocar, envío a la consola (OSC o MIDI), acción de Soli (por ejemplo, Live) y nota o memo.
 - **Activación:** manual (GO), auto-start (después del inicio, después del final o X s antes del final de otra cue, con retardo), tecla rápida (disparo, alternar o mientras se mantiene), invocable (hasta 4 parámetros, `$nombre`) o marcador de otra cue.
 - **Audio:** inicio y fin, fades con curva lineal o logarítmica, **bucle sin costura** con número de vueltas o infinito y **soltar bucle**, nivel y pan **por zona**, nivel bajo diálogo, envolvente de nivel e inicio relativo o «al terminar el audio anterior» (stinger + cama con un solo GO). Los archivos nunca se modifican.
 - **Zonas:** frente, sub, laterales, atrás y arriba. En estéreo se mezclan en 1‑2; con una interfaz (o la X32 por USB) de más canales, cada zona sale por sus canales (mapa editable). Máster con mute y dim, y medidores peak y RMS por zona.
@@ -111,7 +126,7 @@ Las pruebas de aceptación de la especificación pasan en el navegador:
 
 ## Lo nuevo (v0.9): Live v2, como un reproductor de secuencias profesional
 
-Basado en la especificación «Sonora · módulo LIVE v2».
+Basado en la especificación «Soli · módulo LIVE v2».
 
 ### Fase 0: banco de pruebas de tu equipo
 
@@ -159,8 +174,8 @@ Antes de mandar audio por varias salidas físicas hay que medir qué permite tu 
 ### Preparar canciones
 
 - **Mapa** por compás, con notas y loop infinito por sección. **Arreglo**: el orden en que se tocan, con secciones repetidas o quitadas (‹ › −). **Arreglos con nombre** para reutilizar.
-- **Tono** −6 a +6 y **tempo** ±20 BPM (admite decimales). Se **pre-renderizan** con **⚙ Preparar**, sin tocar los originales: con **Rubber Band** si tu PC lo tiene (Python `pedalboard` o FFmpeg con `rubberband`), si no, con el motor de Sonora. Mientras haya pistas sin preparar, la canción no arranca. La batería y la percusión no se transponen (casilla ♯ por pista).
-- **Buses:** Click, Guía, Pad, Música, Voces, FX, Ambiente y Aux. Cada uno tiene fader (80 % por defecto), M, S, medidor y zona (sala o monitor). Al agregar pistas, Sonora las asigna por nombre («Click», «Drums», «Vox BGV»…).
+- **Tono** −6 a +6 y **tempo** ±20 BPM (admite decimales). Se **pre-renderizan** con **⚙ Preparar**, sin tocar los originales: con **Rubber Band** si tu PC lo tiene (Python `pedalboard` o FFmpeg con `rubberband`), si no, con el motor de Soli. Mientras haya pistas sin preparar, la canción no arranca. La batería y la percusión no se transponen (casilla ♯ por pista).
+- **Buses:** Click, Guía, Pad, Música, Voces, FX, Ambiente y Aux. Cada uno tiene fader (80 % por defecto), M, S, medidor y zona (sala o monitor). Al agregar pistas, Soli las asigna por nombre («Click», «Drums», «Vox BGV»…).
 - **Master por canción**, pan por pista.
 - **Click del motor:** madera, digital, cencerro o aro; subdivisiones; acento; cuenta al iniciar. Si la canción trae click grabado, suena uno de los dos.
 - **Guía dinámica:** cada sección anuncia la siguiente con su clip (voz grabada o el clip que elijas) un compás antes; si no cabe, no suena y la música no espera.
@@ -181,9 +196,9 @@ Antes de mandar audio por varias salidas físicas hay que medir qué permite tu 
 
 ### Tu trabajo ya no se pierde
 
-- **Refrescar o cerrar la pestaña** sin querer: el navegador pregunta antes de salir, y Sonora guarda lo pendiente en ese momento.
+- **Refrescar o cerrar la pestaña** sin querer: el navegador pregunta antes de salir, y Soli guarda lo pendiente en ese momento.
 - **«Atrás»** (en el navegador o en el botón del mouse) no sale de la app.
-- Si al volver eliges empezar otro proyecto encima de uno guardado, Sonora lo pregunta, y el anterior queda en **Copias de seguridad**.
+- Si al volver eliges empezar otro proyecto encima de uno guardado, Soli lo pregunta, y el anterior queda en **Copias de seguridad**.
 - **Copias de seguridad automáticas** cada 10 minutos (si hubo cambios), y siempre antes de crear o restaurar un proyecto. En el modo equipo las guarda el servidor (`server/data/backups`, las últimas 48); en el modo local, el navegador (las últimas 15). Se recuperan en **⋯ → Copias de seguridad**.
 
 ### Nuevo proyecto
@@ -220,7 +235,7 @@ Live ya no tiene pads de efectos: ahora tiene **pads de tonalidad**, el colchón
 - Controles de volumen, fundido (0,2–10 s), tono (oscuro ↔ brillante) y octava.
 - Suenan raíz + quinta + octava, sin tercera, así que sirven en mayor y en menor.
 - **Seguir la tonalidad de la canción:** cada canción del setlist tiene ahora su **Tonalidad**; al cambiar de canción, el pad pasa a la suya.
-- **Mi sonido:** elige un pad grabado por ti y di en qué tonalidad está; Sonora lo afina a las 12.
+- **Mi sonido:** elige un pad grabado por ti y di en qué tonalidad está; Soli lo afina a las 12.
 - Se pueden asignar al AKAI: «Pad de tonalidad: tocar…», «…la de la canción», «…apagar», «…siguiente timbre» y el volumen en una perilla.
 
 ### Separar, como una app de práctica
@@ -261,7 +276,7 @@ Live ya no tiene pads de efectos: ahora tiene **pads de tonalidad**, el colchón
 
 La clave se guarda solo en la PC del servidor (`server/data/soundai.json`). Cada segundo de sonido usa unos 40 créditos de ElevenLabs. Los generadores propios de Diseño siguen en la lista para quien los quiera.
 
-## Lo nuevo (v0.7): asistente con Claude dentro de Sonora
+## Lo nuevo (v0.7): asistente con Claude dentro de Soli
 
 El botón **✦ Asistente** (arriba a la derecha) abre un panel para hacer consultas y pedir textos sin salir de la app. El asistente ve tu plan de producción, tus pistas, los efectos de cada clip y lo que tengas seleccionado, así que puedes preguntarle:
 
@@ -274,13 +289,13 @@ La lista **Consultas rápidas** tiene estas preguntas listas. **Normal / Rápido
 
 **Activarlo (una vez, lo hace el administrador):**
 
-1. La primera vez que abres `ABRIR SONORA` con internet, se instala solo el componente del asistente (el SDK oficial de Claude). Si no hay internet, Sonora abre igual y lo instala la próxima vez.
+1. La primera vez que abres `ABRIR SOLI` con internet, se instala solo el componente del asistente (el SDK oficial de Claude). Si no hay internet, Soli abre igual y lo instala la próxima vez.
 2. Entra a [platform.claude.com](https://platform.claude.com), agrega créditos y crea una clave en «API Keys». **La API se paga por uso y es aparte de la suscripción de claude.ai.**
-3. En Sonora: ✦ Asistente → pega la clave → Guardar. Sonora la comprueba antes de guardarla.
+3. En Soli: ✦ Asistente → pega la clave → Guardar. Soli la comprueba antes de guardarla.
 
 La clave se guarda solo en la PC del servidor (`server/data/assistant.json`). El navegador y el equipo nunca la reciben, y solo el administrador puede cambiarla o quitarla (⚙). Los demás miembros pueden hacer consultas, y el costo va a la cuenta de esa clave.
 
-El asistente usa Claude Opus 5.5. Si Claude rechaza una consulta por seguridad, Sonora reintenta automáticamente con un modelo de respaldo (función «fallbacks» de la API). No recuerda las conversaciones de otros chats: solo lo que hay en el panel y el contexto del proyecto.
+El asistente usa Claude Opus 5.5. Si Claude rechaza una consulta por seguridad, Soli reintenta automáticamente con un modelo de respaldo (función «fallbacks» de la API). No recuerda las conversaciones de otros chats: solo lo que hay en el panel y el contexto del proyecto.
 
 ### Los efectos afectan solo lo que eliges
 
@@ -315,7 +330,7 @@ La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplica
 
 | Qué | Dónde | Notas |
 |---|---|---|
-| **Visual quitado** | — | Sonora se enfoca en el sonido. La proyección queda para un programa dedicado. |
+| **Visual quitado** | — | Soli se enfoca en el sonido. La proyección queda para un programa dedicado. |
 | **Sesión oculta** | Integrada en Función (v0.8) | Su cuadrícula es ahora el lanzador por capas de Función. |
 | **Pantalla limpia** | Todo el programa | La biblioteca y el panel de la pista solo aparecen donde se usan (Arreglo, Mezcla, Producción). El Editor y el Máster quedan despejados, como en Pro Tools. |
 | **Más listas desplegables** | Editor, Máster, Instrumento, Live, pistas | El Editor tiene 6 acciones a la vista y el resto en los menús Ganancia, Tono, Voz y Efectos. Presets, sonidos y «Agregar canción» son listas. Cada pista tiene un menú ⋯ (renombrar, duplicar, exportar, eliminar con confirmación). |
@@ -336,13 +351,13 @@ La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplica
 
 Lo que tocas pasa por la pista destino (con sus efectos) y se puede grabar. La configuración se guarda con el proyecto y la ve todo el equipo.
 
-**Plugins en JavaScript:** además de «Mis sonidos», 🔌 → «Instalar plugin (.js)» agrega efectos o instrumentos escritos para Sonora. Hay un ejemplo comentado en `plugins/`. Los VST y AU no se pueden cargar en un navegador.
+**Plugins en JavaScript:** además de «Mis sonidos», 🔌 → «Instalar plugin (.js)» agrega efectos o instrumentos escritos para Soli. Hay un ejemplo comentado en `plugins/`. Los VST y AU no se pueden cargar en un navegador.
 
 ## Novedades de v0.4
 
 | Qué | Dónde | Notas |
 |---|---|---|
-| **Abrir con doble clic** | `ABRIR SONORA.bat` / `.command` | Arranca el servidor y abre el navegador. Si ya estaba abierto, solo abre la ventana. |
+| **Abrir con doble clic** | `ABRIR SOLI.bat` / `.command` | Arranca el servidor y abre el navegador. Si ya estaba abierto, solo abre la ventana. |
 | **El controlador MIDI como controlador general** | 🎹 → «Asignar un control del aparato a una función» | Cualquier tecla, pad o perilla hace lo que le asignes: más de 45 funciones de botón y 30 continuas (detalle abajo). |
 | **Separación completa** | Separar → «IA · Completa» | Voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. Se instala una vez con `instalar-separacion-ia`. |
 | **Grabación de calidad** | ▾ junto al botón ● | Sin pérdida (24 bits). Eliges la entrada de la interfaz, ves el medidor, tienes cuenta previa, compensación de latencia, tomas y punch con el bucle. |
@@ -372,7 +387,7 @@ Si tus perillas giran sin tope (encoders), elige «Relativa» en su fila.
 
 ### Grabar
 
-1. Arma la pista con ● en su cabecera. Si no hay ninguna armada, Sonora crea una pista «Grabación».
+1. Arma la pista con ● en su cabecera. Si no hay ninguna armada, Soli crea una pista «Grabación».
 2. En **▾**, junto al botón de grabar, elige la entrada (tu interfaz y la entrada 1, la 2 o las dos en estéreo). Revisa que el medidor no llegue al rojo.
 3. Pulsa ● o la tecla R. Con la cuenta previa suenan 1 o 2 compases de click antes de grabar.
 4. ¿No salió? Graba encima. Cada intento queda como **toma** del mismo clip, y en Editor → Versiones eliges la mejor.
@@ -412,9 +427,9 @@ Nada de lo que haces en el Editor borra audio. Cada operación (normalizar, reco
 
 1. Instala **Python** desde https://www.python.org/downloads/. En Windows, marca «Add python.exe to PATH» en el instalador.
 2. Doble clic en **`instalar-separacion-ia.bat`** (en Mac o Linux: `instalar-separacion-ia.sh`). Instala Demucs y audio-separator, los mismos tipos de modelo que usan las apps comerciales.
-3. Vuelve a abrir Sonora. La primera separación descarga los modelos (varios cientos de MB).
+3. Vuelve a abrir Soli. La primera separación descarga los modelos (varios cientos de MB).
 
-La separación corre en la PC donde abriste Sonora, con barra de progreso. Sin tarjeta gráfica, la completa tarda varios minutos por canción. Sonora le envía el audio ya decodificado, así que sirve igual para mp3, m4a o el audio de un video mp4.
+La separación corre en la PC donde abriste Soli, con barra de progreso. Sin tarjeta gráfica, la completa tarda varios minutos por canción. Soli le envía el audio ya decodificado, así que sirve igual para mp3, m4a o el audio de un video mp4.
 
 **Límites honestos:**
 
@@ -424,7 +439,7 @@ La separación corre en la PC donde abriste Sonora, con barra de progreso. Sin t
 
 ### Cambiar el tono sin deformar
 
-Sonora usa un *phase vocoder* con enganche de fase. Al transponer conserva la duración, y al cambiar la velocidad conserva el tono. Además:
+Soli usa un *phase vocoder* con enganche de fase. Al transponer conserva la duración, y al cambiar la velocidad conserva el tono. Además:
 
 - **Formantes:** con «Voces naturales» activado, la voz cambia de nota sin cambiar su timbre, así que no suena a ardilla al subir ni a monstruo al bajar. En Separar se aplica solo a las pistas de voz y coros; los instrumentos se transponen tal cual.
 - **Golpes:** en los transitorios (batería, ataques) la fase se reinicia, para que al estirar no suenen «lavados».
@@ -449,7 +464,7 @@ Con el servidor iniciado: en la PC de la función abre 📱 y activa «Este equi
 
 ### Plugins
 
-Sonora corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una API de plugins en JavaScript (Web Audio). `plugins/ejemplo-eco-pingpong.js` está comentado paso a paso. Instala solo plugins de confianza: son código.
+Soli corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una API de plugins en JavaScript (Web Audio). `plugins/ejemplo-eco-pingpong.js` está comentado paso a paso. Instala solo plugins de confianza: son código.
 
 ### Donaciones (preparado, apagado)
 
@@ -457,7 +472,7 @@ Sonora corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una
 
 ### Instalar como aplicación
 
-Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (ícono en la barra de direcciones): queda con su propio ícono y ventana.
+Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Soli» (ícono en la barra de direcciones): queda con su propio ícono y ventana.
 
 ## Vistas
 
@@ -478,13 +493,14 @@ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Sonora Studio» (íco
 
 ## Sobre las recetas y los generadores
 
-Las recetas ✦ son **sugerencias** de Sonora para empezar. El guion no las define: se proponen a partir de su descripción de cada sonido. Sirven para ensayar y como base de diseño. Para lo que el guion marca como clave, conviene grabar o usar audio real con licencia: el **llanto del bebé (FX-47)** sintético es solo un marcador de ensayo. Los leitmotivs los compones y tocas tú (Fase 1 del guion).
+Las recetas ✦ son **sugerencias** de Soli para empezar. El guion no las define: se proponen a partir de su descripción de cada sonido. Sirven para ensayar y como base de diseño. Para lo que el guion marca como clave, conviene grabar o usar audio real con licencia: el **llanto del bebé (FX-47)** sintético es solo un marcador de ensayo. Los leitmotivs los compones y tocas tú (Fase 1 del guion).
 
 ## Estructura
 
 ```
 sonora-studio/
-├── index.html · remote.html (celular) · config.js · css/style.css
+├── index.html · remote.html (celular) · config.js · css/style.css · css/tokens.css · css/header.css
+├── fonts/ · icons/      Inter, JetBrains Mono y licencias (Lucide) locales
 ├── js/engine.js         motor de audio, canales, máster, biblioteca, WAV
 ├── js/dsp.js            worker: tono/tempo, separación, BPM y tonalidad
 ├── js/sfxgen.js         generadores de diseño sonoro y procesos de voz
@@ -502,6 +518,7 @@ sonora-studio/
 ├── js/store.js          autoguardado local (IndexedDB)
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
 ├── js/launcher.js       Función: lanzador por capas
+├── js/icons.js · js/tooltip.js   iconos SVG y tooltips de la barra superior
 ├── js/keypads.js        Live: pads de tonalidad
 ├── js/cueengine.js      Función: motor de cues para teatro
 ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
@@ -511,6 +528,6 @@ sonora-studio/
 ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
 ├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
 ├── server/soundai.js    sonido con IA: guarda la clave y llama a ElevenLabs
-├── ABRIR SONORA.bat · Abrir Sonora.command · abrir-sonora.sh   abrir con doble clic
+├── ABRIR SOLI.bat · Abrir Soli.command · abrir-soli.sh   abrir con doble clic
 └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
 ```

@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Producción de la obra, Diseño sonoro y Función (cues)
+ * SOLI — Producción de la obra, Diseño sonoro y Función (cues)
  * Vistas: 'production' (tablero), 'design' (generadores + narración),
  *         'show' (reproductor de cues para la función en vivo).
  * ========================================================================= */
@@ -203,7 +203,7 @@
       const intro = el('div', { class: 'intro' },
         el('div', { class: 'intro-steps' },
           el('div', {}, el('span', { class: 'pn' }, '1'), el('div', {}, el('b', {}, 'Elige un sonido del tablero'), el('p', {}, 'Empieza por los ambientes (AMB): son los más fáciles y se notan de inmediato.'))),
-          el('div', {}, el('span', { class: 'pn' }, '2'), el('div', {}, el('b', {}, 'Pulsa ✦ Diseñar o Generar'), el('p', {}, 'Sonora propone una receta según el guion técnico. Escúchala y ajusta las perillas.'))),
+          el('div', {}, el('span', { class: 'pn' }, '2'), el('div', {}, el('b', {}, 'Pulsa ✦ Diseñar o Generar'), el('p', {}, 'Soli propone una receta según el guion técnico. Escúchala y ajusta las perillas.'))),
           el('div', {}, el('span', { class: 'pn' }, '3'), el('div', {}, el('b', {}, 'Márcalo como Listo'), el('p', {}, 'Lo que esté vinculado ya suena en la vista Función con su cue.')))),
         el('button', { class: 'btn small ghost', onclick: () => { try { localStorage.setItem('sonora_intro_off', '1'); } catch (e) { /* */ } intro.remove(); } }, 'Entendido'),
         el('button', { class: 'btn small', onclick: () => { prod.tab = 'guide'; renderProduction(); } }, 'Ver la guía completa'));
@@ -219,7 +219,7 @@
     q.oninput = () => { prod.q = q.value; renderList(); };
     const st = el('select', {}, el('option', { value: '' }, 'Todos los estados'), STATUS.map((s) => el('option', { value: s.id, selected: prod.status === s.id }, s.name)));
     st.onchange = () => { prod.status = st.value; renderList(); };
-    bar.append(q, st, el('span', { class: 'grow' }), el('span', { class: 'hint' }, 'Las recetas ✦ son sugerencias de Sonora: genera, escucha y ajusta en Diseño.'));
+    bar.append(q, st, el('span', { class: 'grow' }), el('span', { class: 'hint' }, 'Las recetas ✦ son sugerencias de Soli: genera, escucha y ajusta en Diseño.'));
     const grid = el('div', { class: 'board' });
     body.append(bar, grid);
     function renderList() {
@@ -326,7 +326,7 @@
       n.onblur = () => { if (n.textContent !== d.missing) { SN.commit(); d.missing = n.textContent; } };
       tb.append(el('tr', {}, el('td', {}, el('b', {}, d.topic)), el('td', {}, s), el('td', {}, n)));
     });
-    body.append(el('p', { class: 'hint' }, 'Sonora resuelve una de estas decisiones: la vista Función es un reproductor de cues con FX-01 a FX-54 ya cargados.'), el('div', { class: 'table-wrap' }, t));
+    body.append(el('p', { class: 'hint' }, 'Soli resuelve una de estas decisiones: la vista Función es un reproductor de cues con FX-01 a FX-54 ya cargados.'), el('div', { class: 'table-wrap' }, t));
   }
   const GUIDE = [
     ['score', 'Score y leitmotivs', 'La música compuesta para la obra. Un leitmotiv es una melodía corta que identifica a un personaje o idea y vuelve transformada.', ['Graba cada motivo tocándolo tú (piano o guitarra) en una pista SC. Así suena igual en todas las piezas.', 'Haz variantes del mismo motivo: eco (con reverb y lejos), fragmento (solo 2–3 notas), completo, deformado (Editor → −1 st, Lo‑Fi) y fanfarria.', 'Nombra cada clip con el motivo y la variante: "P · fragmento".'], 'La música baja unos 8–12 dB cuando hay diálogo.'],
@@ -341,7 +341,7 @@
     const p = P();
     body.append(el('div', { class: 'guide-intro' },
       el('h2', {}, 'Cómo trabajar el sonido de la obra'),
-      el('p', {}, 'Sonora organiza el trabajo por categorías. Cada pista del Arreglo tiene una categoría (insignia de color) que la envía a su bus en el Mezclador: así puedes subir o bajar todos los ambientes a la vez y exportar stems por categoría.'),
+      el('p', {}, 'Soli organiza el trabajo por categorías. Cada pista del Arreglo tiene una categoría (insignia de color) que la envía a su bus en el Mezclador: así puedes subir o bajar todos los ambientes a la vez y exportar stems por categoría.'),
       el('div', { class: 'rules' }, p.rules.map((r) => el('div', { class: 'rule-card' }, r)))));
     const g = el('div', { class: 'guide' });
     GUIDE.forEach(([role, title, what, tips, level]) => {
@@ -560,12 +560,12 @@
   }
   /* --- Control Send: mensajes OSC a la consola (vía el servidor) --- */
   async function sendConsole(text, code) {
-    const C = window.SonoraCollab; if (!C?.online?.()) { toast('OSC a la consola: abre Sonora con el servidor'); return; }
+    const C = window.SonoraCollab; if (!C?.online?.()) { toast('OSC a la consola: abre Soli con el servidor'); return; }
     try { await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: text }) }); }
     catch (e) { toast('Consola: ' + e.message); }
   }
   async function openConsole() {
-    const C = window.SonoraCollab; if (!C?.online?.()) return toast('La consola se configura con Sonora abierto desde su servidor');
+    const C = window.SonoraCollab; if (!C?.online?.()) return toast('La consola se configura con Soli abierto desde su servidor');
     let cfg = { host: '', port: 10023, model: 'x32' }; try { cfg = await C.api('/api/console'); } catch (e) { /* */ }
     const host = el('input', { value: cfg.host, placeholder: '192.168.1.50' }), port = el('input', { type: 'number', value: cfg.port, style: 'width:90px' });
     const model = el('select', {}, [['x32', 'Behringer X32 / Midas M32 (OSC, puerto 10023)'], ['xr', 'Behringer XR18 / XR12 (OSC, puerto 10024)'], ['otra', 'Otra consola con OSC']].map(([v, n]) => el('option', { value: v, selected: cfg.model === v }, n)));

@@ -2,7 +2,7 @@
 /* =========================================================================
  * Plantilla de producción: «Se nos ha dado un niño» (Obra navideña 2026)
  * Transcrita del Guion técnico musical v3. Los textos se conservan tal cual;
- * los campos "recipe" son SUGERENCIAS de Sonora para crear cada sonido y
+ * los campos "recipe" son SUGERENCIAS de Soli para crear cada sonido y
  * están marcados como tales en la interfaz.
  * ========================================================================= */
 const ObraTemplate = (() => {

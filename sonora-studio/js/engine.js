@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Motor de audio (Web Audio API)
+ * SOLI — Motor de audio (Web Audio API)
  * Canales con inserts (EQ, filtro, saturación, compresor, delay, reverb),
  * bus máster de masterización y generador de la biblioteca de sonidos.
  * ========================================================================= */

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Servidor de colaboración (sin dependencias)
+ * SOLI — Servidor de colaboración (sin dependencias)
  *  - Sirve la aplicación web
  *  - Usuarios, roles y permisos (contraseñas con scrypt)
  *  - Proyecto compartido + archivos de audio
@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.11.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -310,7 +310,7 @@ async function inventory() {
   inv.rubberbandCli = (await runOut('rubberband', ['--version']))?.split('\n')[0] || null;
   const ff = await runOut('ffmpeg', ['-hide_banner', '-version']); inv.ffmpeg = ff ? ff.split('\n')[0] : null;
   if (ff) inv.ffmpegRubberband = /rubberband/.test((await runOut('ffmpeg', ['-hide_banner', '-filters'])) || '');
-  inv.recommendation = inv.pedalboard ? 'pedalboard (Rubber Band incluido)' : inv.pyrubberband && inv.rubberbandCli ? 'pyrubberband + binario rubberband' : inv.ffmpegRubberband ? 'ffmpeg con filtro rubberband' : 'Ninguno instalado: Sonora usa su motor propio en el navegador. Para Rubber Band: pip install pedalboard';
+  inv.recommendation = inv.pedalboard ? 'pedalboard (Rubber Band incluido)' : inv.pyrubberband && inv.rubberbandCli ? 'pyrubberband + binario rubberband' : inv.ffmpegRubberband ? 'ffmpeg con filtro rubberband' : 'Ninguno instalado: Soli usa su motor propio en el navegador. Para Rubber Band: pip install pedalboard';
   return inv;
 }
 
@@ -445,7 +445,7 @@ async function api(req, res, url) {
       save('settings.json', settings); return send(res, 200, settings);
     }
     if (p === '/api/separate' && m === 'POST') {
-      if (!DEMUCS) return send(res, 400, { error: aiChecking ? 'Sonora todavía está revisando si la IA está instalada; espera unos segundos e intenta de nuevo' : 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
+      if (!DEMUCS) return send(res, 400, { error: aiChecking ? 'Soli todavía está revisando si la IA está instalada; espera unos segundos e intenta de nuevo' : 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
       if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
       if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
       const mode = SEP_MODES[url.searchParams.get('mode')] ? url.searchParams.get('mode') : '4';
@@ -470,7 +470,7 @@ async function api(req, res, url) {
       if (m === 'GET') {
         const f = audioPath(id); if (!fs.existsSync(f)) return send(res, 404, { error: 'No existe' });
         const meta = audioIndex[id] || {};
-        res.writeHead(200, { 'Content-Type': meta.type || 'audio/wav', 'X-Sonora-Name': encodeURIComponent(meta.name || id), 'X-Sonora-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
+        res.writeHead(200, { 'Content-Type': meta.type || 'audio/wav', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
         return fs.createReadStream(f).pipe(res);
       }
       if (m === 'PUT') {
@@ -692,21 +692,21 @@ function openBrowser(u) {
 }
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
-    // ¿quién ocupa el puerto? Si es una versión ANTERIOR de Sonora (otra carpeta), avisar en vez de abrirla
+    // ¿quién ocupa el puerto? Si es una versión ANTERIOR de Soli (otra carpeta), avisar en vez de abrirla
     http.get({ host: '127.0.0.1', port: PORT, path: '/api/status', timeout: 2500 }, (r) => {
       let b = ''; r.on('data', (d) => { b += d; });
       r.on('end', () => {
-        let st = null; try { st = JSON.parse(b); } catch (err) { /* no es Sonora */ }
+        let st = null; try { st = JSON.parse(b); } catch (err) { /* no es Soli */ }
         if (st && st.app === APP_VERSION) {
-          console.log(`\n  Sonora ya está abierto en este equipo (puerto ${PORT}).`);
+          console.log(`\n  Soli ya está abierto en este equipo (puerto ${PORT}).`);
           if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); }
           return setTimeout(() => process.exit(0), 1500);
         }
-        console.log(st ? `\n  Hay OTRA versión de Sonora abierta (${st.app || 'anterior'}) en el puerto ${PORT}.` : `\n  Otro programa está usando el puerto ${PORT}.`);
-        console.log(st ? '  Cierra su ventana negra (o reinicia la PC) y vuelve a abrir «ABRIR SONORA».' : '  Ciérralo o reinicia la PC y vuelve a abrir «ABRIR SONORA».');
+        console.log(st ? `\n  Hay OTRA versión de Soli abierta (${st.app || 'anterior'}) en el puerto ${PORT}.` : `\n  Otro programa está usando el puerto ${PORT}.`);
+        console.log(st ? '  Cierra su ventana negra (o reinicia la PC) y vuelve a abrir «ABRIR SOLI».' : '  Ciérralo o reinicia la PC y vuelve a abrir «ABRIR SOLI».');
         process.exit(1);
       });
-    }).on('error', () => { console.log(`\n  El puerto ${PORT} está ocupado. Reinicia la PC y vuelve a abrir «ABRIR SONORA».`); process.exit(1); });
+    }).on('error', () => { console.log(`\n  El puerto ${PORT} está ocupado. Reinicia la PC y vuelve a abrir «ABRIR SOLI».`); process.exit(1); });
     return;
   }
   throw e;
@@ -716,14 +716,14 @@ server.listen(PORT, HOST, () => {
   setTimeout(() => detectAI().catch(() => { aiChecking = false; }), 300);
   const nets = require('os').networkInterfaces();
   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
-  console.log(`\n  Sonora Studio ${APP_VERSION} · servidor de colaboración`);
+  console.log(`\n  Soli ${APP_VERSION} · servidor de colaboración`);
   console.log(`  Local:      http://localhost:${PORT}`);
   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
   console.log(`  Datos en:   ${DATA}`);
   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
   console.log('  Separación IA: revisando en segundo plano…');
   const as = assistant.status();
-  console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SONORA lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
+  console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SOLI lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
   console.log(`  Sonido IA:  ${soundai.status().configured ? 'ElevenLabs listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido con IA)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');

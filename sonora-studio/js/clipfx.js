@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Efectos por clip (capas, como en Premiere)
+ * SOLI — Efectos por clip (capas, como en Premiere)
  *  Cada clip del Arreglo tiene su propio volumen, fundidos, bucle y una pila
  *  de CAPAS de efectos (eco, catedral, sala, filtro, EQ, radio…). Las capas
  *  no tocan el audio: se aplican al reproducir y al exportar. Se encienden,
@@ -18,7 +18,7 @@
 
   /* ---------------- efectos que faltaban (sirven también como inserts de pista) ---------------- */
   P.register({
-    id: 'eco', name: 'Eco', type: 'effect', author: 'Sonora', version: '1.0', description: 'Repeticiones del sonido: de un eco corto a un valle lejano.',
+    id: 'eco', name: 'Eco', type: 'effect', author: 'Soli', version: '1.0', description: 'Repeticiones del sonido: de un eco corto a un valle lejano.',
     params: [{ k: 'time', label: 'Tiempo', min: 0.05, max: 1.5, def: 0.35, log: true, fmt: (v) => Math.round(v * 1000) + ' ms' }, { k: 'fb', label: 'Repeticiones', min: 0, max: 0.9, def: 0.45, fmt: pct }, { k: 'tone', label: 'Tono', min: 800, max: 12000, def: 4500, log: true, fmt: hz }, { k: 'mix', label: 'Mezcla', min: 0, max: 1, def: 0.35, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain(), d = c.createDelay(2), fb = c.createGain(), lp = c.createBiquadFilter();
@@ -27,7 +27,7 @@
     },
   });
   P.register({
-    id: 'sala', name: 'Reverb de sala', type: 'effect', author: 'Sonora', version: '1.0', description: 'Ambiente de habitación, salón o templo pequeño.',
+    id: 'sala', name: 'Reverb de sala', type: 'effect', author: 'Soli', version: '1.0', description: 'Ambiente de habitación, salón o templo pequeño.',
     params: [{ k: 'size', label: 'Tamaño', min: 0.3, max: 4, def: 1.6, fmt: (v) => v.toFixed(1) + ' s' }, { k: 'mix', label: 'Mezcla', min: 0, max: 1, def: 0.3, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain(), cv = c.createConvolver();
@@ -37,7 +37,7 @@
     },
   });
   P.register({
-    id: 'filtro', name: 'Filtro', type: 'effect', author: 'Sonora', version: '1.0', description: 'Quita graves o agudos: voz lejana, a través de una pared, bajo el agua.',
+    id: 'filtro', name: 'Filtro', type: 'effect', author: 'Soli', version: '1.0', description: 'Quita graves o agudos: voz lejana, a través de una pared, bajo el agua.',
     params: [{ k: 'type', label: 'Tipo', min: 0, max: 2, def: 0, fmt: (v) => ['Paso bajo', 'Paso alto', 'Paso banda'][Math.round(v)] }, { k: 'freq', label: 'Frecuencia', min: 60, max: 16000, def: 2000, log: true, fmt: hz }, { k: 'q', label: 'Resonancia', min: 0.3, max: 12, def: 0.9, log: true, fmt: (v) => v.toFixed(1) }],
     create(c) {
       const f = c.createBiquadFilter();
@@ -45,7 +45,7 @@
     },
   });
   P.register({
-    id: 'eq3', name: 'Ecualizador', type: 'effect', author: 'Sonora', version: '1.0', description: 'Graves, medios y agudos.',
+    id: 'eq3', name: 'Ecualizador', type: 'effect', author: 'Soli', version: '1.0', description: 'Graves, medios y agudos.',
     params: [{ k: 'low', label: 'Graves', min: -18, max: 18, def: 0, fmt: db }, { k: 'mid', label: 'Medios', min: -18, max: 18, def: 0, fmt: db }, { k: 'high', label: 'Agudos', min: -18, max: 18, def: 0, fmt: db }],
     create(c) {
       const lo = c.createBiquadFilter(), mi = c.createBiquadFilter(), hi = c.createBiquadFilter();
@@ -55,7 +55,7 @@
     },
   });
   P.register({
-    id: 'distorsion', name: 'Distorsión', type: 'effect', author: 'Sonora', version: '1.0', description: 'Calienta o rompe el sonido: de saturación suave a amplificador roto.',
+    id: 'distorsion', name: 'Distorsión', type: 'effect', author: 'Soli', version: '1.0', description: 'Calienta o rompe el sonido: de saturación suave a amplificador roto.',
     params: [{ k: 'drive', label: 'Cantidad', min: 0, max: 1, def: 0.35, fmt: pct }, { k: 'mix', label: 'Mezcla', min: 0, max: 1, def: 1, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain(), sh = c.createWaveShaper(); sh.oversample = '4x';

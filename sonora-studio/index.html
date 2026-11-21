@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sonora Studio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<title>Soli</title>
+<link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/header.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
@@ -16,7 +16,7 @@
 <!-- ============ PANTALLA DE INICIO ============ -->
 <div id="splash">
   <div class="splash-card">
-    <div class="logo-big"><span class="logo-wave"></span>SONORA<em>studio</em></div>
+    <div class="logo-big"><span class="logo-wave"></span>SOLI</div>
     <p>Estudio de sonido para teatro y cine: score, ambientes, foley, walla, voz, diseño sonoro y la función en vivo.</p>
     <ul class="splash-features">
       <li><b>Producción</b>: el plan del guion técnico como tablero de trabajo</li>
@@ -36,35 +36,40 @@
 
 <!-- ============ BARRA SUPERIOR ============ -->
 <header class="topbar">
-  <div class="logo"><span class="logo-wave"></span>SONORA<em>studio</em></div>
-
-  <div class="transport">
-    <button class="tbtn" id="t-home" title="Al inicio (Inicio)">⏮</button>
-    <button class="tbtn" id="t-stop" title="Detener (doble = volver al inicio)">■</button>
-    <button class="tbtn play" id="t-play" title="Reproducir / Pausa (Espacio)">▶</button>
-    <button class="tbtn rec" id="t-rec" title="Grabar en pista armada (R)">●</button>
-    <button class="tbtn rec-set" id="t-rec-set" title="Grabación: entrada, nivel, cuenta previa, latencia">▾<span class="rec-meter" title="Nivel de entrada"><i></i></span></button>
-    <button class="tbtn toggle" id="t-loop" title="Bucle (L)">⟲</button>
-    <button class="tbtn toggle" id="t-metro" title="Metrónomo (M)">♩</button>
+  <div class="tb-ident">
+    <button class="logo" type="button" aria-label="Acerca de Soli"><i data-mark="20"></i><span class="logo-word">SOLI</span></button>
+    <span class="tb-sep" aria-hidden="true" id="tb-sep"></span>
+    <div class="tb-proj" id="tb-proj" hidden><span class="tb-name" id="tb-name"></span><span class="tb-state" id="tb-state" hidden><i class="tb-dot"></i><span></span></span></div>
   </div>
 
-  <div class="lcd">
-    <div class="lcd-main" id="lcd-bars">1.1.1</div>
-    <div class="lcd-sub" id="lcd-time">00:00.000</div>
+  <div class="transport" role="group" aria-label="Transporte">
+    <div class="seg">
+      <button class="tbtn" id="t-home" title="Al inicio (Inicio)"><i data-icon="skip-back" data-fill></i></button>
+      <button class="tbtn" id="t-stop" title="Detener (doble = volver al inicio)"><i data-icon="square" data-fill></i></button>
+      <button class="tbtn play" id="t-play" title="Reproducir / Pausa (Espacio)"><i data-icon="play" data-fill></i><i data-icon="pause" data-fill></i></button>
+      <button class="tbtn rec" id="t-rec" title="Grabar en pista armada (R)"><i data-icon="circle" data-fill></i></button>
+      <button class="tbtn rec-set" id="t-rec-set" title="Grabación: entrada, nivel, cuenta previa, latencia"><i data-icon="chevron-down" data-size="12"></i><span class="rec-meter" title="Nivel de entrada"><i></i></span></button>
+    </div>
+    <div class="seg">
+      <button class="tbtn toggle" id="t-loop" title="Bucle (L)"><i data-icon="repeat"></i></button>
+      <button class="tbtn toggle" id="t-metro" title="Metrónomo (M)"><i data-icon="metronome"></i></button>
+    </div>
   </div>
 
-  <div class="tempo">
-    <label>BPM <input type="number" id="bpm" min="40" max="240" value="100"></label>
-    <label>Compás <select id="sig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select></label>
+  <div class="lcd" role="group" aria-label="Posición, tempo y compás">
+    <div class="cell cell-pos"><span class="cell-l">Posición</span><span class="lcd-main" id="lcd-bars">1.1.1</span></div>
+    <div class="cell cell-time"><span class="cell-l">Tiempo</span><span class="lcd-sub" id="lcd-time">00:00.000</span></div>
+    <label class="cell cell-bpm"><span class="cell-l">BPM</span><input type="number" id="bpm" min="40" max="240" value="100"></label>
+    <label class="cell cell-sig"><span class="cell-l">Compás</span><span class="sel"><select id="sig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select><i data-icon="chevron-down" data-size="12"></i></span></label>
   </div>
-
 
   <span class="grow"></span>
   <div class="top-actions">
-    <button class="btn" id="btn-undo" title="Deshacer (Ctrl+Z)">↶</button>
-    <button class="btn" id="btn-redo" title="Rehacer (Ctrl+Shift+Z)">↷</button>
-    <button class="btn" id="btn-help" title="Atajos (?)">?</button>
-    <button class="btn primary" id="btn-export">⤓ Exportar WAV</button>
+    <button class="btn" id="btn-undo" title="Deshacer (Ctrl+Z)"><i data-icon="undo-2"></i></button>
+    <button class="btn" id="btn-redo" title="Rehacer (Ctrl+Shift+Z)"><i data-icon="redo-2"></i></button>
+    <button class="btn" id="btn-help" title="Atajos (?)"><i data-icon="circle-help"></i></button>
+    <span class="tb-sep" aria-hidden="true"></span>
+    <button class="btn export" id="btn-export" title="Exportar la mezcla a WAV"><i data-icon="download"></i><span class="lbl">Exportar WAV</span></button>
   </div>
 </header>
 <div class="viewbar">
@@ -313,6 +318,8 @@
 
 <script src="config.js"></script>
 <script src="js/store.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/tooltip.js"></script>
   <script src="js/engine.js"></script>
 <script src="js/sfxgen.js"></script>
 <script src="js/dsp.js"></script>

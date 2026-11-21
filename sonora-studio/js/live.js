@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Live v2 (reproductor de secuencias en vivo)
+ * SOLI — Live v2 (reproductor de secuencias en vivo)
  *
  *  Motor
  *   · Un solo reloj: el del AudioContext. Un Worker solo «despierta» al
@@ -951,7 +951,7 @@
     if (ctx.setSinkId && navigator.mediaDevices?.enumerateDevices) {
       navigator.mediaDevices.enumerateDevices().then((ds) => ds.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default').forEach((d, i) => dev.append(el('option', { value: d.deviceId, selected: ctx.sinkId === d.deviceId }, d.label || `Salida ${i + 1}`))));
       dev.onchange = async () => { try { await ctx.setSinkId(dev.value); toast('Salida de audio cambiada'); } catch (e) { toast('No se pudo cambiar la salida: ' + e.message); } };
-      box.append(el('label', { class: 'field' }, el('span', {}, 'Interfaz de audio (todo Sonora)'), dev));
+      box.append(el('label', { class: 'field' }, el('span', {}, 'Interfaz de audio (todo Soli)'), dev));
     }
     box.append(el('p', { class: 'hint' }, 'Para elegir la ruta de audio (canales discretos, dos interfaces o Auto‑Pan) corre el banco de pruebas: ', el('a', { href: 'lab/live-bench.html', target: '_blank' }, 'lab/live-bench.html'), '.'));
     const gv = el('div', { class: 'guide-voices' }, el('div', { class: 'mini' }, 'Voces guía por nombre de sección (1,5 s con tu voz)'));

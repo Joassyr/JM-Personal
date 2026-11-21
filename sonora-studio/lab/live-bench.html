@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sonora · Banco de pruebas de Live</title>
+<title>Soli · Banco de pruebas de Live</title>
 <style>
   :root { color-scheme: dark; --bg: #0c0f15; --panel: #151a23; --line: #262e3d; --text: #e6e9f2; --muted: #8b93a6; --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --acc: #8b6cff; }
   * { box-sizing: border-box; }
@@ -60,7 +60,7 @@ async function fillDevices() {
 }
 
 /* ---------- T1 · Canales ---------- */
-card('T1', 'T1 · Canales de salida', 'Elige la interfaz. Sonora emite un tono distinto por cada canal (1 pitido = canal 1, 2 pitidos = canal 2…). Marca qué salida física sonó.', [h('select', { class: 'dev', id: 't1dev' }), h('button', { onclick: t1 }, 'Probar canales')]);
+card('T1', 'T1 · Canales de salida', 'Elige la interfaz. Soli emite un tono distinto por cada canal (1 pitido = canal 1, 2 pitidos = canal 2…). Marca qué salida física sonó.', [h('select', { class: 'dev', id: 't1dev' }), h('button', { onclick: t1 }, 'Probar canales')]);
 async function t1() {
   if (!ctx) return alert('Primero «Activar audio»');
   const devId = $('#t1dev').value; const c = new AudioContext();
@@ -167,7 +167,7 @@ async function t6() {
 }
 
 /* ---------- T7 · Inventario ---------- */
-card('T7', 'T7 · Inventario del equipo', 'Navegador, sistema, audio y, si Sonora está abierto con su servidor, versiones de Node y Python y qué motor de tono/tempo de calidad (Rubber Band) se puede usar.', [h('button', { onclick: t7 }, 'Leer inventario')]);
+card('T7', 'T7 · Inventario del equipo', 'Navegador, sistema, audio y, si Soli está abierto con su servidor, versiones de Node y Python y qué motor de tono/tempo de calidad (Rubber Band) se puede usar.', [h('button', { onclick: t7 }, 'Leer inventario')]);
 async function t7() {
   const ua = navigator.userAgentData ? (await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platformVersion'])) : null;
   const inv = {
@@ -178,7 +178,7 @@ async function t7() {
     salidas: (await outputs()).map((d) => d.label || '(sin nombre)'),
     servidor: null,
   };
-  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); } catch (e) { inv.servidor = 'abre esta página desde Sonora (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
+  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
   const ok = inv.soporte.setSinkId && inv.soporte.webMIDI && inv.soporte.audioWorklet;
   set('T7', ok ? 'pasa' : 'falla', `${inv.navegador.slice(0, 80)} · ${typeof inv.audio === 'object' ? inv.audio.canalesSalida + ' canales' : ''} · Tono/tempo: ${inv.servidor?.recommendation || 'sin dato del servidor'}`, inv);
 }
@@ -188,7 +188,7 @@ function route() {
   const t1 = R.T1?.datos, t6 = R.T6;
   if (t1 && t1.maxChannelCount >= 4 && R.T1.estado === 'pasa') return ['A', 'Ruta A · canales discretos en el navegador: la interfaz expone y respeta cada canal. Live puede mandar monitor y sala por salidas separadas sin cables en Y.'];
   if (t6 && t6.estado !== 'falla' && t6.datos) return ['B2', 'Ruta B2 · un contexto de audio por dispositivo (sala + in-ear) con realineación al iniciar cada canción.'];
-  if (t1) return ['B1', 'Ruta B1 · estéreo con Auto-Pan: click y guía a un lado, música al otro (lo que Sonora ya hace con la «salida dividida»).'];
+  if (t1) return ['B1', 'Ruta B1 · estéreo con Auto-Pan: click y guía a un lado, música al otro (lo que Soli ya hace con la «salida dividida»).'];
   return [null, 'Corre al menos T1 para obtener una recomendación.'];
 }
 function report() {

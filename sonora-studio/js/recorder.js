@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Grabación
+ * SOLI — Grabación
  *  - Sin pérdida: PCM en coma flotante desde un AudioWorklet (no MP3/Opus).
  *  - Entrada elegible (micrófono o interfaz), entrada 1, 2 o estéreo 1+2.
  *  - Monitoreo opcional a través de los efectos de la pista.
@@ -206,12 +206,12 @@
         el('label', { class: 'field' }, el('span', {}, 'Escucharme mientras grabo'), sel(R.monitor ? 1 : 0, [[0, 'No (escucho directo de la interfaz)'], [1, 'Sí, con los efectos de la pista']], (v) => { R.monitor = v === '1'; routeMonitor(); }))),
       R.monitor ? el('p', { class: 'warn' }, 'Usa audífonos: con parlantes el micrófono capta el sonido y se acopla.') : null,
       el('h4', { class: 'mini' }, 'Compensación de latencia'),
-      el('p', { class: 'hint' }, 'Sonora corrige el retraso entre lo que escuchas y lo que grabas, para que la toma quede a tiempo. Si al escucharla queda adelantada o atrasada respecto al click, ajústalo aquí (positivo = adelanta la toma).'),
+      el('p', { class: 'hint' }, 'Soli corrige el retraso entre lo que escuchas y lo que grabas, para que la toma quede a tiempo. Si al escucharla queda adelantada o atrasada respecto al click, ajústalo aquí (positivo = adelanta la toma).'),
       el('label', { class: 'slider-row' }, el('span', {}, 'Ajuste manual'), off, offLbl),
       el('p', { class: 'dim' }, 'Automática: ', el('b', { class: 'mono' }, Math.round(autoLatency() * 1000) + ' ms'), ' · Total aplicada: ', totLbl),
       el('h4', { class: 'mini' }, 'Cómo grabar'),
       el('ol', { class: 'rec-steps' },
-        el('li', {}, 'Arma la pista con ● en su cabecera', t ? el('span', { class: 'dim' }, ` (armada: ${t.name})`) : el('span', { class: 'dim' }, ' (si no hay ninguna, Sonora crea «Grabación»)')),
+        el('li', {}, 'Arma la pista con ● en su cabecera', t ? el('span', { class: 'dim' }, ` (armada: ${t.name})`) : el('span', { class: 'dim' }, ' (si no hay ninguna, Soli crea «Grabación»)')),
         el('li', {}, 'Coloca el cursor donde empiezas y pulsa ● o la tecla R. Activa el metrónomo (M) si grabas con click.'),
         el('li', {}, 'Para repetir una parte, vuelve a grabar encima: cada intento queda como toma y en Editor → Versiones eliges la mejor.'),
         el('li', {}, 'Con el bucle (L) activo, la grabación se detiene sola al final del bucle.')),

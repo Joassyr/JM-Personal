@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Control remoto (equipo receptor)
+ * SOLI — Control remoto (equipo receptor)
  *  El celular (remote.html) y las apps OSC (TouchOSC, etc.) envían órdenes
  *  al servidor; el equipo marcado como «receptor» las ejecuta y publica su
  *  estado (cue en espera, secciones de Live, pads).
@@ -44,7 +44,7 @@
     m.append(el('div', { class: 'modal-card wide' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Control remoto (celular y OSC)'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')), body));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m);
-    if (!online) { body.append(el('p', {}, 'El control remoto necesita el servidor de Sonora: ábrelo con «ABRIR SONORA» (doble clic) y entra por su dirección. Así el celular y la PC se encuentran en la misma red.')); return; }
+    if (!online) { body.append(el('p', {}, 'El control remoto necesita el servidor de Soli: ábrelo con «ABRIR SOLI» (doble clic) y entra por su dirección. Así el celular y la PC se encuentran en la misma red.')); return; }
     const url = `${location.origin}/remote.html`;
     const chk = el('input', { type: 'checkbox', checked: R.receiver }); chk.onchange = () => { setReceiver(chk.checked); toast(chk.checked ? 'Este equipo ejecutará las órdenes del control remoto' : 'Este equipo ya no recibe el control remoto'); };
     let settings = {}; try { settings = await C().api('/api/settings'); } catch (e) { /* sin permiso */ }

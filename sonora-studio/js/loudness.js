@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Loudness (LUFS) en el Máster
+ * SOLI — Loudness (LUFS) en el Máster
  *  Medición integrada según ITU-R BS.1770 / EBU R128: filtro de ponderación K,
  *  bloques de 400 ms con 75 % de solape, compuerta absoluta (−70 LUFS) y
  *  relativa (−10 LU). Se mide sobre la mezcla final renderizada (con el máster).

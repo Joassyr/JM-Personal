@@ -1,8 +1,8 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — MIDI (Web MIDI API)
+ * SOLI — MIDI (Web MIDI API)
  *  El controlador es un CONTROLADOR GENERAL: cualquier tecla, pad, perilla,
- *  fader o botón se asigna a cualquier función de Sonora (subir volumen,
+ *  fader o botón se asigna a cualquier función de Soli (subir volumen,
  *  cambiar de sonido, pausar, grabar, GO, saltar de sección…).
  *   1. Mapa MIDI  (pads.map): nota o CC → acción o control.  Manda sobre lo demás.
  *   2. Pads       (pads.notes): notas del canal de pads → los 16 pads.

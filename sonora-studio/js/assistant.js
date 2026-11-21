@@ -1,9 +1,9 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Asistente (Claude) dentro de la app
+ * SOLI — Asistente (Claude) dentro de la app
  *  Panel lateral para consultas y generaciones con el contexto del proyecto:
  *  plan de producción, pistas, clips y selección actual. Habla con el
- *  servidor de Sonora (/api/assistant/*), que guarda la clave de la API.
+ *  servidor de Soli (/api/assistant/*), que guarda la clave de la API.
  * ========================================================================= */
 (() => {
   const SN = window.Sonora;
@@ -16,12 +16,12 @@
     ['', 'Consultas rápidas…'],
     ['falta', '¿Qué me falta para la función?', 'Revisa el plan de producción y dime qué me falta para la función: assets y cues pendientes o en revisión, por escena y en orden de urgencia. Termina con los 5 próximos pasos concretos.'],
     ['escena', 'Diseño sonoro de una escena…', 'Propón el diseño sonoro de la escena ', true],
-    ['receta', 'Receta para un efecto…', 'Dame la receta para crear este sonido en Sonora (generador de Diseño, capas de efectos con valores y orden): ', true],
+    ['receta', 'Receta para un efecto…', 'Dame la receta para crear este sonido en Soli (generador de Diseño, capas de efectos con valores y orden): ', true],
     ['mezcla', 'Revisar la mezcla actual', 'Revisa la mezcla de las pistas del proyecto (volúmenes, efectos, roles) y dime qué ajustarías y por qué, con valores concretos.'],
     ['clip', 'Efectos para el clip seleccionado', 'Para el clip seleccionado, sugiere capas de efectos (en orden, con valores) según la escena y el propósito del sonido.'],
     ['cues', 'Hoja de cues para el operador', 'Arma la hoja de cues para el operador de la función: tabla por escena con código, disparador (la frase o acción), qué suena, ejecución y notas de seguridad para los momentos encadenados.'],
-    ['guion', 'Ordenar un guion técnico (pegar o adjuntar)', 'Ordena este guion técnico para Sonora: tablas por escena de cues (código, disparador, efecto, ejecución), assets por categoría (Score, ST, AMB, FOL, WAL, VOZ, SFX) y una lista de pendientes. Guion:\n\n', true],
-    ['grabar', 'Plan de grabación de voces', 'Arma un plan de grabación de las voces e instrumentos que faltan: orden de sesiones, micrófono y distancia sugeridos, ajustes de Sonora (cuenta atrás, monitoreo, latencia) y qué tomar en cada sesión.'],
+    ['guion', 'Ordenar un guion técnico (pegar o adjuntar)', 'Ordena este guion técnico para Soli: tablas por escena de cues (código, disparador, efecto, ejecución), assets por categoría (Score, ST, AMB, FOL, WAL, VOZ, SFX) y una lista de pendientes. Guion:\n\n', true],
+    ['grabar', 'Plan de grabación de voces', 'Arma un plan de grabación de las voces e instrumentos que faltan: orden de sesiones, micrófono y distancia sugeridos, ajustes de Soli (cuenta atrás, monitoreo, latencia) y qué tomar en cada sesión.'],
   ];
 
   /* ---------------- contexto del proyecto ---------------- */
@@ -106,19 +106,19 @@
     const body = el('div', { class: 'ai-list', id: 'ai-list' });
     d.append(body);
     if (!C()?.online?.()) {
-      body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'El asistente necesita el servidor de Sonora.'), el('p', { class: 'hint' }, 'Abre Sonora con «ABRIR SONORA» (no con index.html) y entra con tu cuenta.')));
+      body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'El asistente necesita el servidor de Soli.'), el('p', { class: 'hint' }, 'Abre Soli con «ABRIR SOLI» (no con index.html) y entra con tu cuenta.')));
       return;
     }
     const st = A.status || {};
     if (st.error) { body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'No se pudo consultar el asistente: ' + st.error))); return; }
     if (!st.sdk) {
-      body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'Falta instalar el asistente en esta PC.'), el('p', { class: 'hint' }, 'Cierra la ventana negra de Sonora y vuelve a abrir «ABRIR SONORA» con internet: lo instala solo la primera vez.')));
+      body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'Falta instalar el asistente en esta PC.'), el('p', { class: 'hint' }, 'Cierra la ventana negra de Soli y vuelve a abrir «ABRIR SOLI» con internet: lo instala solo la primera vez.')));
       return;
     }
     if (!st.configured) { if (isAdmin) keyForm(false, body); else body.append(el('div', { class: 'ai-empty' }, el('p', {}, 'El administrador todavía no activó el asistente.'))); return; }
     if (!A.msgs.length) {
       body.append(el('div', { class: 'ai-empty' },
-        el('p', {}, 'Pregunta lo que necesites sobre la obra, el sonido o cómo hacerlo en Sonora. Ve tu plan de producción, tus pistas y lo que tengas seleccionado.'),
+        el('p', {}, 'Pregunta lo que necesites sobre la obra, el sonido o cómo hacerlo en Soli. Ve tu plan de producción, tus pistas y lo que tengas seleccionado.'),
         el('p', { class: 'hint' }, 'Ejemplos: «¿qué cues de la escena IV no tienen audio?», «receta para una risa de Satanás en catedral», «ordena este guion técnico».')));
     }
     A.msgs.forEach((m, i) => body.append(msgNode(m, i)));

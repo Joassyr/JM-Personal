@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Separar (stems), tono y tempo
+ * SOLI — Separar (stems), tono y tempo
  * Carga mp3/wav/ogg/flac/m4a/mp4, detecta BPM y tonalidad, separa en
  * Voz · Batería · Bajo · Otros, mezcla en vivo, cambia tono/tempo sin
  * deformar y envía al Arreglo o a Live.
@@ -73,7 +73,7 @@
   }
   async function separateAI() {
     const C = window.SonoraCollab;
-    if (!C?.online?.()) return toast('La separación con IA necesita el servidor de Sonora (ábrelo con «ABRIR SONORA»)');
+    if (!C?.online?.()) return toast('La separación con IA necesita el servidor de Soli (ábrelo con «ABRIR SOLI»)');
     const mode = st.method === 'ai' ? '4' : st.method;
     st.busy = { p: 0.01, msg: 'Preparando el audio…' }; render();
     try {

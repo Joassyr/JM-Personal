@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Personalización de la interfaz, edición y «Acerca de»
+ * SOLI — Personalización de la interfaz, edición y «Acerca de»
  *  - panelGrid: paneles reordenables / redimensionables / plegables
  *  - divisores arrastrables (biblioteca y panel inferior)
  *  - temas, color de acento, tamaño de interfaz, vistas visibles
@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Sonora Studio', version: '0.10.0', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.11.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -111,7 +111,7 @@ const SonoraLayout = (() => {
         el('h4', { class: 'mini' }, 'Vistas en la barra'), el('div', { class: 'perm-grid' }, $$('#views button').map((b) => { const i = el('input', { type: 'checkbox', checked: !ui.hidden.includes(b.dataset.view) }); i.onchange = () => { ui.hidden = i.checked ? ui.hidden.filter((x) => x !== b.dataset.view) : [...ui.hidden, b.dataset.view]; save(); applyUI(); }; return el('label', { class: 'check' }, i, b.textContent.replace(/^\d/, '').trim()); })),
         el('div', { class: 'modal-actions' }, el('button', { class: 'btn ghost', onclick: () => { ui = { ...DEFAULT, grids: {} }; save(); applyUI(); SN.renderAll(); draw(); toast('Interfaz restablecida'); } }, 'Restablecer todo'), el('button', { class: 'btn primary', onclick: () => m.remove() }, 'Listo')));
     };
-    m.append(el('div', { class: 'modal-card' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Personalizar la interfaz'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')), el('p', { class: 'hint' }, 'Estos ajustes se guardan para tu usuario en este equipo; cada persona acomoda Sonora a su gusto.'), body));
+    m.append(el('div', { class: 'modal-card' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Personalizar la interfaz'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')), el('p', { class: 'hint' }, 'Estos ajustes se guardan para tu usuario en este equipo; cada persona acomoda Soli a su gusto.'), body));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m); draw();
   }
@@ -119,13 +119,13 @@ const SonoraLayout = (() => {
   /* ---------------- acerca de / apoyar ---------------- */
   function openAbout(reminder) {
     const E = SonoraEdition, m = el('div', { class: 'modal' });
-    m.append(el('div', { class: 'modal-card about' }, el('header', { class: 'modal-head' }, el('h2', {}, reminder ? 'Gracias por usar Sonora' : 'Acerca de Sonora Studio'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
+    m.append(el('div', { class: 'modal-card about' }, el('header', { class: 'modal-head' }, el('h2', {}, reminder ? 'Gracias por usar Soli' : 'Acerca de Soli'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
       el('p', {}, el('b', {}, `${E.name} ${E.version}`), ' · estudio de sonido para teatro, cine y música en vivo.'),
       el('p', { class: 'hint' }, 'Arreglo, mezcla, editor, máster, instrumento, separación de pistas, producción, diseño sonoro, función y Live.'),
       el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Apoyar el proyecto'),
-        E.support.url ? [el('p', {}, E.support.message || 'Sonora es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
-          : el('p', { class: 'hint' }, 'Sonora funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),
-      el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, reminder ? 'Seguir usando Sonora' : 'Cerrar'))));
+        E.support.url ? [el('p', {}, E.support.message || 'Soli es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
+          : el('p', { class: 'hint' }, 'Soli funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),
+      el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, reminder ? 'Seguir usando Soli' : 'Cerrar'))));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m);
   }
@@ -133,16 +133,29 @@ const SonoraLayout = (() => {
   /* ---------------- botones de la barra superior ---------------- */
   function topButtons() {
     const bar = $('.top-actions'), help = $('#btn-help');
-    const add = (attrs, label) => { const b = el('button', { class: 'btn', ...attrs }, label); bar.insertBefore(b, help); return b; };
-    add({ id: 'midi-dot', title: 'MIDI y controladores', onclick: () => SonoraMIDI.openSettings() }, '🎹');
-    add({ title: 'Plugins', onclick: () => SonoraPluginUI.openManager() }, '🔌');
-    add({ title: 'Control remoto: celular y OSC', onclick: () => SonoraRemote.openModal() }, '📱');
-    add({ title: 'Personalizar la interfaz', onclick: openCustomize }, '⚙');
+    const add = (attrs, icon) => { const b = el('button', { class: 'btn', ...attrs }, SoliIcons.svg(icon)); bar.insertBefore(b, help); return b; };
+    const sep = (before) => bar.insertBefore(el('span', { class: 'tb-sep', 'aria-hidden': 'true' }), before);
+    const midi = add({ id: 'midi-dot', title: 'MIDI y controladores', onclick: () => SonoraMIDI.openSettings() }, 'piano');
+    add({ title: 'Plugins', onclick: () => SonoraPluginUI.openManager() }, 'plug');
+    add({ title: 'Control remoto: celular y OSC', onclick: () => SonoraRemote.openModal() }, 'smartphone');
+    const cfg = add({ title: 'Personalizar la interfaz', onclick: openCustomize }, 'settings');
+    sep(midi); sep(cfg); // [deshacer · rehacer] | [MIDI · plugins · remoto] | [ajustes · ayuda] | exportar
     $('.topbar .logo').addEventListener('click', () => openAbout(false));
-    $('.topbar .logo').style.cursor = 'pointer';
+    window.SoliTips?.scan($('.topbar'));
   }
+  /* ---------------- bloque de identidad: nombre del proyecto y estado de guardado ---------------- */
+  const Ident = { name: '', state: '', text: '' };
+  function paintIdent() {
+    const proj = $('#tb-proj'), nm = $('#tb-name'), st = $('#tb-state'); if (!proj) return;
+    const t = (S.production?.title || '').trim();
+    if (t !== Ident.name) { Ident.name = t; nm.textContent = t; nm.title = t; }
+    proj.hidden = !t;
+    st.hidden = !Ident.text; st.dataset.s = Ident.state; st.lastChild.textContent = Ident.text;
+  }
+  /** Lo llaman collab.js al guardar o sincronizar: «ok», «saving», «off» (con servidor) o «local» (solo en este navegador). */
+  function setSaveState(state, text) { Ident.state = state; Ident.text = text; paintIdent(); }
   function init() {
-    ui = load(); topButtons(); splitters(); applyUI();
+    ui = load(); topButtons(); splitters(); applyUI(); paintIdent(); setInterval(paintIdent, 1500);
     // versión visible en la pantalla de inicio (para saber qué copia se abrió)
     document.querySelector('.splash-card')?.append(Object.assign(document.createElement('div'), { className: 'splash-version', textContent: 'Versión ' + SonoraEdition.version }));
     const n = SonoraEdition.launches(), s = SonoraEdition.support;
@@ -150,7 +163,7 @@ const SonoraLayout = (() => {
     if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     SonoraMIDI.init(false);
   }
-  return { panelGrid, openCustomize, openAbout, init, reload: () => { ui = load(); applyUI(); }, viewVisible: (v) => !ui.hidden.includes(v) };
+  return { panelGrid, openCustomize, openAbout, init, setSaveState, reload: () => { ui = load(); applyUI(); }, viewVisible: (v) => !ui.hidden.includes(v) };
 })();
 
 window.SonoraEdition = SonoraEdition;

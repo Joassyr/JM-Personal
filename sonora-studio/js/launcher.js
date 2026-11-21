@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Lanzador de la Función (estilo VJ / lanzador en vivo)
+ * SOLI — Lanzador de la Función (estilo VJ / lanzador en vivo)
  *  Capas = pistas (Score, Soundtrack, Ambientes, Foley, Walla, Voz, SFX),
  *  columnas = momentos de la obra. Cada celda dispara un sonido al instante
  *  (sin tempo), con bucle y fundidos propios. Una columna dispara todas sus

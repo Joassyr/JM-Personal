@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Almacén local (IndexedDB)
+ * SOLI — Almacén local (IndexedDB)
  *  Autoguardado del proyecto y de su audio en el navegador (modo local).
  * ========================================================================= */
 const SonoraStore = (() => {

@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Generadores de diseño sonoro
+ * SOLI — Generadores de diseño sonoro
  * Síntesis procedural de ambientes, walla (multitudes), foley, efectos
  * celestiales / de tinieblas / batalla, y procesos de voz.
  * Todo se renderiza offline a AudioBuffer: no requiere archivos externos.

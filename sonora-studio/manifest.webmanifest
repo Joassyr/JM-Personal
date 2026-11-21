@@ -1,6 +1,6 @@
 {
-  "name": "Sonora Studio",
-  "short_name": "Sonora",
+  "name": "Soli",
+  "short_name": "Soli",
   "description": "Estudio de sonido para teatro, cine y música en vivo",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Diseño: «Sonido con IA»
+ * SOLI — Diseño: «Sonido con IA»
  *  Escribe lo que quieres oír y la IA de efectos de sonido (ElevenLabs) lo
  *  crea: varias tomas para elegir, de hasta 30 s, en bucle si es un ambiente.
  *  Claude (el asistente) puede convertir la descripción del plan en un
@@ -64,7 +64,7 @@
     main.append(head);
     const st = AI.status;
     if (!st) { main.append(el('p', { class: 'hint' }, 'Consultando…')); refresh().then(h.rerender); return; }
-    if (st.offline) { main.append(el('div', { class: 'ai-empty' }, el('p', {}, 'La IA de sonido necesita el servidor de Sonora.'), el('p', { class: 'hint' }, 'Abre Sonora con «ABRIR SONORA» (no con index.html) y entra con tu cuenta.'))); return; }
+    if (st.offline) { main.append(el('div', { class: 'ai-empty' }, el('p', {}, 'La IA de sonido necesita el servidor de Soli.'), el('p', { class: 'hint' }, 'Abre Soli con «ABRIR SOLI» (no con index.html) y entra con tu cuenta.'))); return; }
     if (st.error) { main.append(el('p', {}, 'No se pudo consultar: ' + st.error)); return; }
     if (!st.configured) { if (isAdmin) keyForm(main, () => h.rerender()); else main.append(el('p', {}, 'El administrador todavía no activó la IA de sonido.')); return; }
 

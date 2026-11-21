@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — DSP pesado en un Web Worker
+ * SOLI — DSP pesado en un Web Worker
  *  - pitchTempo: cambio de tono y/o tempo independientes (phase vocoder con
  *    enganche de fase por picos y coherencia estéreo)
  *  - separate:   separación en 4 stems (voz, batería, bajo, otros) mediante

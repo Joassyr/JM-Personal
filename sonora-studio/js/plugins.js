@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Plugins
+ * SOLI — Plugins
  * API para efectos e instrumentos escritos en JavaScript (Web Audio).
  * Los navegadores no pueden cargar VST/AU nativos; esta API cumple esa función
  * y se puede ampliar con plugins propios (ver plugins/ejemplo-eco-pingpong.js).
@@ -30,7 +30,7 @@ const SonoraPlugins = (() => {
   const lfo = (c, hz, depth, target) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g); g.connect(target); o.start(); return { o, g }; };
   const pct = (v) => Math.round(v * 100) + '%';
   register({
-    id: 'chorus', name: 'Chorus estéreo', type: 'effect', author: 'Sonora', version: '1.0', description: 'Ensancha y engrosa voces, guitarras y pads.',
+    id: 'chorus', name: 'Chorus estéreo', type: 'effect', author: 'Soli', version: '1.0', description: 'Ensancha y engrosa voces, guitarras y pads.',
     params: [{ k: 'rate', label: 'Velocidad', min: 0.05, max: 5, def: 0.6, log: true, fmt: (v) => v.toFixed(2) + ' Hz' }, { k: 'depth', label: 'Profundidad', min: 0, max: 1, def: 0.5, fmt: pct }, { k: 'mix', label: 'Mezcla', min: 0, max: 1, def: 0.5, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain(), split = c.createChannelSplitter(2), merge = c.createChannelMerger(2);
@@ -42,7 +42,7 @@ const SonoraPlugins = (() => {
     },
   });
   register({
-    id: 'autopan', name: 'Auto‑pan', type: 'effect', author: 'Sonora', version: '1.0', description: 'Mueve el sonido de izquierda a derecha. Ideal para apariciones y ambientes.',
+    id: 'autopan', name: 'Auto‑pan', type: 'effect', author: 'Soli', version: '1.0', description: 'Mueve el sonido de izquierda a derecha. Ideal para apariciones y ambientes.',
     params: [{ k: 'rate', label: 'Velocidad', min: 0.05, max: 8, def: 0.4, log: true, fmt: (v) => v.toFixed(2) + ' Hz' }, { k: 'depth', label: 'Amplitud', min: 0, max: 1, def: 0.8, fmt: pct }],
     create(c) {
       const input = c.createGain(), p = c.createStereoPanner(); input.connect(p);
@@ -51,7 +51,7 @@ const SonoraPlugins = (() => {
     },
   });
   register({
-    id: 'tremolo', name: 'Trémolo', type: 'effect', author: 'Sonora', version: '1.0', description: 'Pulsa el volumen rítmicamente.',
+    id: 'tremolo', name: 'Trémolo', type: 'effect', author: 'Soli', version: '1.0', description: 'Pulsa el volumen rítmicamente.',
     params: [{ k: 'rate', label: 'Velocidad', min: 0.5, max: 16, def: 5, log: true, fmt: (v) => v.toFixed(1) + ' Hz' }, { k: 'depth', label: 'Profundidad', min: 0, max: 1, def: 0.5, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(); input.connect(output); output.gain.value = 0.75;
@@ -60,7 +60,7 @@ const SonoraPlugins = (() => {
     },
   });
   register({
-    id: 'radio', name: 'Teléfono / radio', type: 'effect', author: 'Sonora', version: '1.0', description: 'Voz por teléfono, megáfono o radio antigua (proclama del funcionario).',
+    id: 'radio', name: 'Teléfono / radio', type: 'effect', author: 'Soli', version: '1.0', description: 'Voz por teléfono, megáfono o radio antigua (proclama del funcionario).',
     params: [{ k: 'low', label: 'Corte grave', min: 100, max: 1500, def: 350, log: true, fmt: (v) => Math.round(v) + ' Hz' }, { k: 'high', label: 'Corte agudo', min: 1500, max: 8000, def: 3200, log: true, fmt: (v) => Math.round(v) + ' Hz' }, { k: 'drive', label: 'Saturación', min: 0, max: 1, def: 0.4, fmt: pct }],
     create(c) {
       const input = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), sh = c.createWaveShaper(), output = c.createGain();
@@ -70,7 +70,7 @@ const SonoraPlugins = (() => {
     },
   });
   register({
-    id: 'catedral', name: 'Reverb catedral', type: 'effect', author: 'Sonora', version: '1.0', description: 'Espacio enorme y brillante para lo celestial.',
+    id: 'catedral', name: 'Reverb catedral', type: 'effect', author: 'Soli', version: '1.0', description: 'Espacio enorme y brillante para lo celestial.',
     params: [{ k: 'size', label: 'Tamaño', min: 1, max: 10, def: 6, fmt: (v) => v.toFixed(1) + ' s' }, { k: 'bright', label: 'Brillo', min: 0, max: 1, def: 0.6, fmt: pct }, { k: 'mix', label: 'Mezcla', min: 0, max: 1, def: 0.4, fmt: pct }],
     create(c) {
       const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain(), cv = c.createConvolver(), hs = c.createBiquadFilter();
@@ -172,12 +172,12 @@ const SonoraPlugins = (() => {
     };
     const file = el('input', { type: 'file', accept: '.js,text/javascript', hidden: true, onchange: async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      if (!confirm(`Un plugin es código que se ejecuta en Sonora. Instala solo plugins de personas de confianza.\n\n¿Instalar «${f.name}»?`)) return;
+      if (!confirm(`Un plugin es código que se ejecuta en Soli. Instala solo plugins de personas de confianza.\n\n¿Instalar «${f.name}»?`)) return;
       try { const ids = SonoraPlugins.installUser(await f.text(), f.name); toast('Instalado: ' + ids.join(', ')); render(); SN.renderDevices(); } catch (err) { toast('No se pudo instalar: ' + err.message); }
     } });
     m.append(el('div', { class: 'modal-card wide' },
       el('header', { class: 'modal-head' }, el('h2', {}, 'Plugins'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
-      el('p', { class: 'hint' }, 'Sonora corre en el navegador, que no puede abrir plugins VST/AU nativos. En su lugar usa plugins de Web Audio en JavaScript: efectos e instrumentos que se instalan desde un archivo .js. Hay un ejemplo comentado en la carpeta plugins/ para crear los tuyos.'),
+      el('p', { class: 'hint' }, 'Soli corre en el navegador, que no puede abrir plugins VST/AU nativos. En su lugar usa plugins de Web Audio en JavaScript: efectos e instrumentos que se instalan desde un archivo .js. Hay un ejemplo comentado en la carpeta plugins/ para crear los tuyos.'),
       el('div', { class: 'gen-actions' }, el('label', { class: 'btn primary' }, '+ Instalar plugin (.js)', file)), listBox));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m); render();

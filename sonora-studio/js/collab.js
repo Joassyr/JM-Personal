@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Colaboración en tiempo real
+ * SOLI — Colaboración en tiempo real
  *  Con servidor (node server/server.js): inicio de sesión, roles y permisos,
  *  sincronización por pista, audio compartido, presencia, chat, escucha
  *  conjunta y panel de administración.
@@ -62,7 +62,7 @@
       try {
         const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token } });
         if (!r.ok) throw new Error(r.status);
-        const name = decodeURIComponent(r.headers.get('X-Sonora-Name') || id), cat = decodeURIComponent(r.headers.get('X-Sonora-Cat') || 'Equipo');
+        const name = decodeURIComponent(r.headers.get('X-Soli-Name') || id), cat = decodeURIComponent(r.headers.get('X-Soli-Cat') || 'Equipo');
         const buf = await SN.ctx.decodeAudioData(await r.arrayBuffer());
         C.applying = true; SN.addBuffer(name, buf, cat, cat === 'Ediciones', id); C.applying = false;
         C.uploaded.add(id);
@@ -246,7 +246,7 @@
       el('button', { class: 'btn', onclick: () => { localStorage.removeItem('sonora_token'); location.reload(); } }, 'Entrar de nuevo')));
   }
   async function enter() {
-    const watchdog = setTimeout(() => { if ($('#splash')) enterFailed(new Error('tarda demasiado. Revisa que la ventana negra de Sonora siga abierta.')); }, 90000);
+    const watchdog = setTimeout(() => { if ($('#splash')) enterFailed(new Error('tarda demasiado. Revisa que la ventana negra de Soli siga abierta.')); }, 90000);
     try { await enterInner(); } catch (e) { enterFailed(e); } finally { clearTimeout(watchdog); }
   }
   async function enterInner() {
@@ -299,7 +299,7 @@
 
   /* =================== UI: equipo, chat, administración =================== */
   let syncState = 'off';
-  function setSync(s) { syncState = s; const d = $('#sync-dot'); if (d) { d.className = 'sync-dot ' + s; d.title = { ok: 'Sincronizado con el equipo', saving: 'Guardando…', off: 'Sin conexión: reintentando…' }[s] || ''; } }
+  function setSync(s) { syncState = s; const d = $('#sync-dot'); if (d) { d.className = 'sync-dot ' + s; d.title = { ok: 'Sincronizado con el equipo', saving: 'Guardando…', off: 'Sin conexión: reintentando…' }[s] || ''; } window.SonoraLayout?.setSaveState?.(s, { ok: 'Sincronizado', saving: 'Guardando…', off: 'Sin conexión' }[s] || ''); }
   function flashSync(who) { const d = $('#sync-dot'); if (d) { d.classList.add('flash'); setTimeout(() => d.classList.remove('flash'), 600); } if (who) $('#sync-dot').title = `Último cambio: ${who.name}`; }
   function renderPeople() {
     const box = $('#people'); if (!box) return;
@@ -398,7 +398,7 @@
     const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion };
     const audio = {};
     for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
-    const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.sonora';
+    const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.soli';
     SN.download(new Blob([JSON.stringify({ format: 'sonora-1', doc, audio })], { type: 'application/json' }), name);
     toast('Proyecto guardado: ' + name);
   }
@@ -440,7 +440,7 @@
     setSaved(Date.now());
   }
   setInterval(() => autosave().catch((e) => console.warn('autoguardado', e)), 3000);
-  function setSaved(t) { const n = $('#autosave-note'); if (n) n.textContent = 'Guardado ' + new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  function setSaved(t) { const hm = new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); const n = $('#autosave-note'); if (n) n.textContent = 'Guardado ' + hm; window.SonoraLayout?.setSaveState?.('local', 'Guardado ' + hm); }
   async function loadLocal(rec) {
     const doc = rec.doc;
     for (const id of liveBuffers(doc)) {
@@ -461,10 +461,10 @@
     const canFile = !C.online || perm('createTracks');
     return [
       canNew ? el('button', { class: 'btn', title: 'Crear un proyecto nuevo (el actual queda en Copias de seguridad)', onclick: openNewProject }, '＋ Nuevo') : null,
-      canFile ? el('label', { class: 'btn', title: 'Abrir un proyecto .sonora' }, '⤒ Abrir', el('input', { type: 'file', accept: '.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })) : null,
+      canFile ? el('label', { class: 'btn', title: 'Abrir un proyecto .soli (también abre los .sonora de versiones anteriores)' }, '⤒ Abrir', el('input', { type: 'file', accept: '.soli,.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })) : null,
       (() => {
         const m = el('select', { class: 'btn proj-more', title: 'Guardar en archivo y copias de seguridad' },
-          el('option', { value: '' }, '⋯'), el('option', { value: 'save' }, '⤓ Guardar en archivo (.sonora)'), el('option', { value: 'backups' }, '🕘 Copias de seguridad…'));
+          el('option', { value: '' }, '⋯'), el('option', { value: 'save' }, '⤓ Guardar en archivo (.soli)'), el('option', { value: 'backups' }, '🕘 Copias de seguridad…'));
         m.onchange = () => { const v = m.value; m.value = ''; if (v === 'save') saveFile(); if (v === 'backups') openBackups(); };
         return m;
       })(),

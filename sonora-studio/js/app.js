@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Aplicación
+ * SOLI — Aplicación
  * ========================================================================= */
 (() => {
   const ctx = Engine.ctx;
@@ -478,7 +478,7 @@
   }
   function updateTransportUI() {
     $('#t-play').classList.toggle('on', S.playing);
-    $('#t-play').textContent = S.playing ? '❚❚' : '▶';
+    // el icono de Play/Pausa lo alterna el CSS con la clase .on
     $('#t-rec').classList.toggle('on', S.recording);
     $('#t-loop').classList.toggle('on', S.loop.on);
     $('#t-metro').classList.toggle('on', S.metronome);

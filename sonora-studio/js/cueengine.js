@@ -1,10 +1,10 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Función: motor de cues para teatro
+ * SOLI — Función: motor de cues para teatro
  *  Inspirado en Show Cue Systems. Cada cue tiene sub-cues: audio, control
  *  de otros cues (stop, fade, soltar bucle, hibernar, pánico), cambio de
  *  nivel, crossfade, ir a, invocar, envío a la consola (OSC/MIDI), acción
- *  de Sonora y nota/memo. Todo se agenda sobre el reloj del audio: si la
+ *  de Soli y nota/memo. Todo se agenda sobre el reloj del audio: si la
  *  interfaz se congela, lo ya disparado y sus auto-start siguen a tiempo.
  *  Los archivos nunca se modifican: inicio, fin, bucle y nivel son
  *  parámetros del cue.
@@ -25,7 +25,7 @@
   ];
   const SUBT = {
     audio: 'Audio', sfr: 'Control de cues', level: 'Cambio de nivel', xfade: 'Crossfade', goto: 'Ir a cue',
-    call: 'Invocar cue', send: 'Enviar a consola', action: 'Acción de Sonora', note: 'Nota / memo',
+    call: 'Invocar cue', send: 'Enviar a consola', action: 'Acción de Soli', note: 'Nota / memo',
   };
   const SFR = { stop: 'Stop (corte)', fade_out_stop: 'Fade-out y stop', release_loop: 'Soltar bucle', hibernate: 'Hibernar', fade_out_hibernate: 'Fade-out e hibernar', resume: 'Reanudar', panic: 'PÁNICO (silencio absoluto)' };
   const TGT = { cue: 'Cue(s) concreta(s)', prev: 'Cue anterior', allPrev: 'Todas las anteriores', all: 'Todo lo que suena', except: 'Todo excepto…', role: 'Por tipo de sonido' };
@@ -518,7 +518,7 @@
         else if (/^pc$/i.test(t)) out.send([0xc0 | c, num(a) & 127]); });
       return log(code, `MIDI → ${out.name}: ${lines.join(' | ')}`);
     }
-    const C = window.SonoraCollab; if (!C?.online?.()) return log(code, 'Consola: abre Sonora con su servidor para enviar OSC', '', true);
+    const C = window.SonoraCollab; if (!C?.online?.()) return log(code, 'Consola: abre Soli con su servidor para enviar OSC', '', true);
     try { const r = await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: lines.join('\n') }) }); log(code, `Consola OSC: ${r.sent} mensaje(s) enviados`); }
     catch (e) { log(code, 'Consola: ' + e.message, '', true); }
   }

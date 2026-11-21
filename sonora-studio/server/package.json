@@ -1,7 +1,7 @@
 {
   "name": "sonora-studio-server",
   "private": true,
-  "description": "Servidor de Sonora Studio. Solo el asistente usa una dependencia (el SDK oficial de Claude); todo lo demás funciona sin instalar nada.",
+  "description": "Servidor de Soli. Solo el asistente usa una dependencia (el SDK oficial de Claude); todo lo demás funciona sin instalar nada.",
   "main": "server.js",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0"

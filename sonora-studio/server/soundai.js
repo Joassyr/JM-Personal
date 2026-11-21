@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Sonidos con IA (ElevenLabs, efectos de sonido por texto)
+ * SOLI — Sonidos con IA (ElevenLabs, efectos de sonido por texto)
  *  Describe el sonido («pasos sobre grava, lejos, de noche») y la IA lo crea.
  *  La clave vive SOLO en el servidor (server/data/soundai.json o la variable
  *  ELEVENLABS_API_KEY); el navegador nunca la recibe. Solo el administrador

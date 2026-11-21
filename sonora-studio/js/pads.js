@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Acciones y Pads
+ * SOLI — Acciones y Pads
  *  SonoraActions: registro común de acciones (botones) y controles
  *  (faders 0–1). Lo usan los pads, MIDI, el control del celular y OSC.
  *  SonoraPads: 16 pads (2 bancos de 8, como el AKAI MPK mini) con

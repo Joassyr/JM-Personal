@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================================
- * SONORA STUDIO — Importar guion técnico (.docx / .txt / .md)
+ * SOLI — Importar guion técnico (.docx / .txt / .md)
  *  Lee el documento en el navegador, reconoce por sus encabezados las tablas
  *  de escenas, motivos, catálogos (AMB / ST / TR / VOZ / SFX), cues (FX) y
  *  decisiones, y construye el plan de producción. No modifica el contenido:
@@ -184,7 +184,7 @@ const SonoraScriptImport = (() => {
       body.innerHTML = '';
       body.append(el('div', { class: 'import-title' }, el('div', { class: 'eyebrow' }, file.name), el('h3', {}, P.title), P.subtitle ? el('p', { class: 'hint' }, P.subtitle) : null),
         el('div', { class: 'import-counts' }, found.map(([n, v]) => el('div', { class: 'kpi' + (v ? '' : ' zero') }, el('b', {}, v), el('span', { class: 'kname' }, n)))),
-        total ? el('p', {}, `Sonora propone una receta de sonido para ${withRecipe} elementos, según su descripción. Son sugerencias: el texto del guion se conserva tal cual.`) : el('p', { class: 'warn' }, 'No se reconoció ninguna tabla de escenas, catálogo o cues. El guion debe tener tablas con encabezados como «Código / Nombre / Escenas / Descripción» o «Cue / Esc. / Disparo / Efecto».'),
+        total ? el('p', {}, `Soli propone una receta de sonido para ${withRecipe} elementos, según su descripción. Son sugerencias: el texto del guion se conserva tal cual.`) : el('p', { class: 'warn' }, 'No se reconoció ninguna tabla de escenas, catálogo o cues. El guion debe tener tablas con encabezados como «Código / Nombre / Escenas / Descripción» o «Cue / Esc. / Disparo / Efecto».'),
         P.scenes.length && !P.cues.length ? el('p', { class: 'hint' }, 'Parece un guion teatral (escenas y diálogos) sin lista de cues. Se crearán las escenas; los sonidos puedes añadirlos después.') : null,
         el('label', { class: 'check' }, tracks, 'Crear una pista por categoría si el proyecto aún no las tiene'),
         S.production ? el('p', { class: 'warn' }, 'Este proyecto ya tiene un plan de producción. Al importar se reemplaza (puedes deshacerlo con Ctrl+Z); el audio ya vinculado a códigos que coincidan se conserva.') : null,

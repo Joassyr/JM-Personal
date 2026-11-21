@@ -1,5 +1,5 @@
 /*
- * Plugin de ejemplo para Sonora Studio: «Eco ping‑pong»
+ * Plugin de ejemplo para Soli: «Eco ping‑pong»
  * Instálalo desde Plugins → «Instalar plugin (.js)».
  *
  * Un plugin llama a SonoraPlugins.register({...}) con:
@@ -7,7 +7,7 @@
  *   params: lista de perillas { k, label, min, max, def, fmt? (opcional), log? }
  *   create(ctx): devuelve { input, output, set(k, v), dispose() }
  *     - input / output: nodos de Web Audio (AudioNode) por donde entra y sale el sonido
- *     - set(k, v): Sonora lo llama cuando mueves una perilla
+ *     - set(k, v): Soli lo llama cuando mueves una perilla
  *     - dispose(): limpia osciladores u otros recursos (opcional)
  * La misma función create() se usa al exportar WAV (contexto offline), así que
  * no dependas de nada fuera de ctx.
