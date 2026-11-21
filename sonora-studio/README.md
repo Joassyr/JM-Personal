@@ -58,6 +58,57 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.10): Función, motor de cues para teatro
+
+Basado en la especificación «Sonora · Cue Engine para teatro» (inspirada en Show Cue Systems). **Live** queda para tocar con la banda en los servicios; **Obra → Función** es para obras, teatro y presentaciones.
+
+### La lista de cues
+
+- Cada cue tiene **sub-cues**: audio, control de otras cues (stop, fade-out y stop, soltar bucle, hibernar, reanudar, **PÁNICO**), cambio de nivel, crossfade, ir a, invocar, envío a la consola (OSC o MIDI), acción de Sonora (por ejemplo, Live) y nota o memo.
+- **Activación:** manual (GO), auto-start (después del inicio, después del final o X s antes del final de otra cue, con retardo), tecla rápida (disparo, alternar o mientras se mantiene), invocable (hasta 4 parámetros, `$nombre`) o marcador de otra cue.
+- **Audio:** inicio y fin, fades con curva lineal o logarítmica, **bucle sin costura** con número de vueltas o infinito y **soltar bucle**, nivel y pan **por zona**, nivel bajo diálogo, envolvente de nivel e inicio relativo o «al terminar el audio anterior» (stinger + cama con un solo GO). Los archivos nunca se modifican.
+- **Zonas:** frente, sub, laterales, atrás y arriba. En estéreo se mezclan en 1‑2; con una interfaz (o la X32 por USB) de más canales, cada zona sale por sus canales (mapa editable). Máster con mute y dim, y medidores peak y RMS por zona.
+- **Estados** con color e icono: en espera, agendada, sonando, fundiendo, en pausa, hibernando, terminada, omitida, deshabilitada y error.
+
+### Operar
+
+| Tecla | Acción |
+|---|---|
+| Espacio | GO: dispara la cue en espera y pasa a la siguiente manual |
+| Enter | Go selected (la cue resaltada, sin mover la espera) |
+| S | Omitir |
+| Esc | **STOP ALL** (con rampa de 8 ms, sin chasquido) |
+| Shift + Esc | Fade All (1 s, configurable) |
+| Ctrl + U | Pausa y reanudar todo |
+| Ctrl + Espacio | GO aunque suene una cue exclusiva |
+| ↑ ↓ Inicio Fin · Ctrl + F | Mover la espera · buscar |
+| Num + / − / * · Shift + Num − | Máster ±2 dB / 0 dB · mute |
+| Alt + 1…8 | Banco de teclas rápidas |
+
+- **Modo función** bloquea la edición; **modo ensayo** la permite. Cues **exclusivas** (bloquean GO) y con **confirmación** (dos GO).
+- Las cues **en vivo** se ven como alerta, con botón de **respaldo**.
+- Panel **Teclas** (Quick Hits) con volumen, repetir y parar; avisa de teclas repetidas o que chocan con los atajos.
+- **Avisos:** archivo faltante, pico por encima de −1 dBFS, dispositivo desconectado, audio detenido y pérdida del foco del teclado (barra roja).
+- **Registro** de todo lo que pasó (exportable a CSV), tiempos de la función, de la escena y lo que le queda a la cue.
+- **Consola:** en modo **simulado** no se envía nada, solo se registra. GO, STOP ALL, Fade All y demás también se asignan al AKAI o al celular.
+
+### Preparar
+
+- **Importar** el guion técnico en JSON (campos de la especificación: `id`, `descripcion`, `escena`, `pagina`, `disparo`, `activacion`, `subcues`…) o una tabla CSV. Los archivos se enlazan por nombre con los sonidos del plan o de la biblioteca.
+- Edición en grupo (nivel, fades, zona, escena), **renumerar** (actualiza las referencias), copiar y pegar, arrastrar para reordenar, deshacer, columnas a elegir e imprimir la lista.
+- **Guardar versión de ensayo** con nombre, entre las copias de seguridad.
+- El **lanzador por capas** sigue en la pestaña «Lanzador».
+
+### Probado
+
+Las pruebas de aceptación de la especificación pasan en el navegador:
+- 12 sonidos a la vez con fades: sin clics, sin cortes y sin bloquear la interfaz.
+- Con la interfaz congelada 5 s, un auto-start de +4 s sonó a tiempo (a menos de 1 ms); 100 auto-starts agendados con error < 1 ms.
+- Bucle: cada vuelta exacta a la muestra, sin hueco, y soltar bucle sigue hasta el final.
+- Escena I: fade-in de 8 s, BOOM que corta la crecida sin cola, eco que se apaga en 1 s, crossfade de 6 s sin detener lo demás, stinger + cama con un GO.
+- Nacimiento: tras el PÁNICO hay silencio digital real (< −90 dBFS) y el llanto entra limpio y a tiempo.
+- Omitir dos cues no rompe el siguiente auto-start; archivo faltante, dispositivo desconectado y pérdida de foco avisan sin caerse.
+
 ## Lo nuevo (v0.9): Live v2, como un reproductor de secuencias profesional
 
 Basado en la especificación «Sonora · módulo LIVE v2».
@@ -452,6 +503,7 @@ sonora-studio/
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
 ├── js/launcher.js       Función: lanzador por capas
 ├── js/keypads.js        Live: pads de tonalidad
+├── js/cueengine.js      Función: motor de cues para teatro
 ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
 ├── js/soundai.js        Diseño: sonido con IA
 ├── js/assistant.js      panel ✦ Asistente (consultas con Claude)

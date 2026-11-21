@@ -571,6 +571,11 @@
     hasRemoteProject: () => C.online && C.remote && (Object.keys(C.remote.doc.tracks || {}).length > 0 || !!C.remote.doc.production),
     loadRemoteProject, publishInitial,
     newProject, pushLocalBackup, openBackups, flushNow,
+    /** Guarda una versión con nombre (por ejemplo, un ensayo) entre las copias de seguridad. */
+    saveVersion: async (label) => {
+      if (C.online) { await flushNow?.(); return api('/api/backups', { method: 'POST', body: JSON.stringify({ why: 'Versión: ' + label }) }); }
+      return pushLocalBackup({ doc: docNow(), savedAt: Date.now(), title: S.production?.title || 'Proyecto' }, 'Versión: ' + label);
+    },
     broadcastCue: (code) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify({ t: 'cue', code })); },
   };
   boot();

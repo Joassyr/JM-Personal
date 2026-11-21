@@ -539,152 +539,30 @@
     requestAnimationFrame(() => drawPreview(cv, des.result));
   }
 
-  /* =================== VISTA FUNCIÓN (reproductor de cues) =================== */
-  const show = { standby: 0, active: [], log: [], sel: null, armed: false };
-  function showCues() { return P()?.cues || []; }
-  function fire(c) {
-    ctx.resume();
-    if (c.also && window.SonoraActions) SonoraActions.run(c.also, c.alsoArg);
-    if (c.osc?.trim()) sendConsole(c.osc, c.code);
-    const at = new Date().toLocaleTimeString();
-    if (c.action === 'silence') { silenceAll(); show.log.unshift({ code: c.code, text: 'SILENCIO absoluto', at }); return; }
-    const b = cueBuffer(c);
-    if (!b) { show.log.unshift({ code: c.code, text: isLive(c) ? 'En vivo: ' + c.effect : 'Sin audio vinculado', at, warn: !isLive(c) }); return; }
-    if (c.stopAmb) show.active.filter((a) => a.role === 'amb').forEach((a) => fadeOut(a, 2));
-    const src = ctx.createBufferSource(); src.buffer = b.buffer; src.loop = !!c.loop;
-    const g = ctx.createGain(), role = cueRole(c), now = ctx.currentTime + 0.01, lvl = SN.dbToGain(c.levelDb || 0);
-    src.connect(g); g.connect(SN.buses[role].input);
-    if (c.fadeIn > 0) { g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(lvl, now + c.fadeIn); } else g.gain.setValueAtTime(lvl, now);
-    src.start(now);
-    const entry = { cue: c, src, g, role, start: now, dur: b.buffer.duration, loop: !!c.loop, name: b.name };
-    if (!c.loop && c.fadeOut > 0) { g.gain.setValueAtTime(lvl, now + Math.max(0, b.buffer.duration - c.fadeOut)); g.gain.linearRampToValueAtTime(0, now + b.buffer.duration); }
-    src.onended = () => { show.active = show.active.filter((x) => x !== entry); };
-    show.active.push(entry);
-    show.log.unshift({ code: c.code, text: c.effect, at });
-    window.SonoraCollab?.broadcastCue?.(c.code);
-  }
-  function fadeOut(a, secs = 2) {
-    const now = ctx.currentTime; a.g.gain.cancelScheduledValues(now); a.g.gain.setValueAtTime(a.g.gain.value, now); a.g.gain.linearRampToValueAtTime(0, now + secs);
-    try { a.src.stop(now + secs + 0.05); } catch (e) { /* */ }
-    a.fading = true;
-  }
-  function stopNow(a) { try { a.src.stop(); } catch (e) { /* */ } a.g.disconnect(); }
+  /* =================== FUNCIÓN =================== */
+  // El motor de cues vive en js/cueengine.js (SonoraCues). Aquí quedan la
+  // consola OSC y el PÁNICO común (Función, lanzador, pads, Live y estudio).
+  const show = {
+    get active() { return window.SonoraCues?.active() || []; },
+    get standby() { return window.SonoraCues?.R.cursor ?? 0; },
+    set standby(v) { if (window.SonoraCues) SonoraCues.R.cursor = v; },
+  };
+  function fire(c) { return window.SonoraCues?.fire(c, 'remoto'); }
+  function go() { return window.SonoraCues?.go(); }
+  /** STOP ALL: corta todo al instante (rampa anti-clic) en Función, lanzador, pads, Live y el estudio. */
   function silenceAll() {
-    show.active.forEach(stopNow); show.active = [];
+    window.SonoraCues?.stopAll('Stop All');
     window.SonoraLauncher?.panic();
+    window.SonoraPads?.stopAllPads?.(0.01);
     window.SonoraLive?.panicNow?.(); // un solo PÁNICO para Función y Live
     if (S.playing) SN.pause();
     if (playing) { try { playing.src.stop(); } catch (e) { /* */ } playing = null; }
   }
-  let lastGo = 0;
-  function go() {
-    const list = showCues(); if (!list.length) return;
-    const now = performance.now(); if (now - lastGo < 250) return; lastGo = now; // protección contra doble GO
-    document.activeElement?.blur?.();
-    if (!can('show') && !can('production')) return toast('No tienes permiso para operar la función');
-    const c = list[show.standby]; if (!c) return;
-    fire(c);
-    show.standby = Math.min(list.length, show.standby + 1);
-    if (c.auto && list[show.standby]) setTimeout(go, 30);
-    renderShow();
-  }
-  function renderShow() {
-    const box = $('#view-show'); box.innerHTML = '';
-    const list = showCues();
-    // Función = lanzador por capas (arriba) + lista de cues con GO (abajo)
-    const launcher = window.SonoraLauncher ? SonoraLauncher.panel() : null;
-    if (!list.length) { box.append(...[launcher, el('div', { class: 'empty-state' }, el('h2', {}, 'No hay cues'), el('p', {}, 'Usa el lanzador de arriba, o carga un guion técnico en Producción para tener la lista de cues con GO.'))].filter(Boolean)); return; }
-    const sb = list[show.standby], p = P();
-    const next = el('div', { class: 'standby' + (sb && p.keyChain.includes(sb.code) ? ' key' : '') + (sb?.action === 'silence' ? ' silence' : '') });
-    if (sb) {
-      const b = cueBuffer(sb);
-      next.append(...[
-        el('div', { class: 'sb-top' }, el('span', { class: 'eyebrow' }, 'En espera · siguiente GO'), p.keyChain.includes(sb.code) ? el('span', { class: 'keybadge' }, 'Cadena clave: del choque al nacimiento') : null),
-        el('div', { class: 'sb-code' }, sb.code, el('span', {}, `Escena ${sb.scene}`)),
-        el('div', { class: 'sb-trigger' }, el('small', {}, 'Disparo'), sb.trigger),
-        el('div', { class: 'sb-effect' }, sb.effect),
-        el('div', { class: 'sb-meta' },
-          el('span', { class: 'exec ' + (sb.action === 'silence' ? 'silence' : isLive(sb) ? 'live' : /Mixto/.test(sb.exec) ? 'mix' : 'track') }, sb.action === 'silence' ? 'SILENCIO · corta todo' : sb.exec),
-          el('span', {}, sb.loc),
-          b ? el('span', { class: 'mono' }, `${b.name} · ${fmtDur(b.buffer.duration)}`) : !isLive(sb) && sb.action !== 'silence' ? el('span', { class: 'warn' }, '⚠ Sin audio vinculado') : null),
-        sb.notes ? el('div', { class: 'sb-rule' }, sb.notes) : null,
-        list[show.standby + 1] ? el('div', { class: 'sb-after' }, el('small', {}, 'Después'), el('b', { class: 'mono' }, list[show.standby + 1].code), ' · ', list[show.standby + 1].trigger) : null].filter(Boolean));
-    } else next.append(el('div', { class: 'sb-code' }, 'Fin de la lista'), el('p', {}, 'Todas las cues se han disparado.'));
-    const goBtn = el('button', { class: 'go-btn', onclick: go, disabled: !sb }, el('b', {}, 'GO'), el('span', {}, 'Espacio'));
-    const ctrls = el('div', { class: 'show-ctrls' },
-      el('button', { class: 'btn', onclick: () => { show.standby = Math.max(0, show.standby - 1); renderShow(); } }, '↑ Anterior'),
-      el('button', { class: 'btn', onclick: () => { show.standby = Math.min(list.length - 1, show.standby + 1); renderShow(); } }, '↓ Saltar'),
-      el('button', { class: 'btn', title: 'Fundir todo en 3 s (Esc)', onclick: () => { show.active.forEach((a) => fadeOut(a, 3)); window.SonoraLauncher?.stopAll(3); } }, 'Fundir todo'),
-      el('button', { class: 'btn danger' + (Date.now() - (show.panicArm || 0) < 1500 ? ' armed' : ''), title: 'Cortar todo al instante: dos pulsaciones (o Shift+Esc). Corta también Live y los pads.', onclick: () => { const t = Date.now(); if (t - (show.panicArm || 0) < 1500) { show.panicArm = 0; silenceAll(); toast('PÁNICO: todo en silencio'); } else { show.panicArm = t; toast('PÁNICO: pulsa otra vez para cortar todo'); } renderShow(); } }, 'PÁNICO'));
-    const activeBox = el('div', { class: 'active-list' }, el('h4', { class: 'mini' }, 'Sonando'));
-    const act = el('div', { class: 'active-items' }); activeBox.append(act);
-    const logBox = el('div', { class: 'show-log' }, el('h4', { class: 'mini' }, 'Registro'), show.log.slice(0, 12).map((l) => el('div', { class: 'log-row' + (l.warn ? ' warn' : '') }, el('span', { class: 'mono' }, l.at), el('b', {}, l.code), el('span', {}, l.text))));
-    const left = el('div', { class: 'show-left' }, next, el('div', { class: 'go-row' }, goBtn, ctrls), activeBox, logBox);
-    // lista
-    const table = el('div', { class: 'cue-list' });
-    let scene = null;
-    list.forEach((c, i) => {
-      if (c.scene !== scene) { scene = c.scene; const s = p.scenes.find((x) => x.code === scene); table.append(el('div', { class: 'cue-scene' }, el('b', {}, `Esc. ${scene}`), s ? s.name : '')); }
-      const b = cueBuffer(c);
-      const row = el('div', { class: 'cue-row' + (i === show.standby ? ' standby' : '') + (i < show.standby ? ' done' : '') + (show.sel === c.code ? ' sel' : '') + (p.keyChain.includes(c.code) ? ' key' : '') + (c.action === 'silence' ? ' silence' : ''), 'data-i': i },
-        el('span', { class: 'cnum mono' }, c.code),
-        el('span', { class: 'ctrig' }, c.trigger, el('small', {}, c.effect)),
-        el('span', { class: 'cexec ' + (c.action === 'silence' ? 'silence' : isLive(c) ? 'live' : /Mixto/.test(c.exec) ? 'mix' : 'track') }, c.action === 'silence' ? 'SIL' : isLive(c) ? 'VIVO' : /Mixto/.test(c.exec) ? 'MIX' : 'PISTA'),
-        el('span', { class: 'caudio' + (b ? ' ok' : '') }, c.action === 'silence' ? '—' : b ? '●' : isLive(c) ? '' : '○'),
-        el('span', { class: 'cflags' }, c.loop ? '⟲' : '', c.auto ? '↧' : ''));
-      row.onclick = () => { show.sel = c.code; renderShow(); };
-      row.ondblclick = () => { show.standby = i; renderShow(); };
-      table.append(row);
-    });
-    const insp = renderInspector();
-    const need = list.filter((c) => !isLive(c) && c.action !== 'silence'), ready = need.filter((c) => cueBuffer(c));
-    const readiness = el('span', { class: 'readiness' + (ready.length === need.length ? ' ok' : ''), title: 'Cues de pista con audio vinculado' }, `${ready.length}/${need.length} con audio`);
-    const pads = window.SonoraPads ? el('details', { class: 'show-pads', open: !!show.padsOpen, ontoggle: (e) => { show.padsOpen = e.target.open; } }, el('summary', {}, 'Pads de efectos (opcional)'), SonoraPads.panel()) : null;
-    box.append(...[launcher, el('div', { class: 'show-cols' }, left, el('div', { class: 'show-mid' }, el('div', { class: 'cue-list-head' }, el('h3', {}, 'Lista de cues'), readiness, el('span', { class: 'hint' }, 'Clic: editar · Doble clic: poner en espera'), el('span', { class: 'grow' }),
-      el('button', { class: 'btn small', onclick: addCue, disabled: !can('production') }, '+ Cue')), table), el('div', { class: 'show-right' }, insp, pads))].filter(Boolean));
-    const sbRow = table.querySelector('.cue-row.standby'); if (sbRow) sbRow.scrollIntoView({ block: 'center' });
-    show.actEl = act;
-    updateActive();
-  }
-  function renderInspector() {
-    const c = show.sel && cue(show.sel);
-    const box = el('aside', { class: 'inspector' });
-    if (!c) { box.append(el('h4', { class: 'mini' }, 'Inspector'), el('p', { class: 'hint' }, 'Selecciona una cue para ajustar volumen, fundidos, bucle o encadenado.')); return box; }
-    const ed = can('production');
-    const num = (label, k, min, max, step, unit) => {
-      const i = el('input', { type: 'number', min, max, step, value: c[k] || 0, disabled: !ed });
-      i.onchange = () => { SN.commit(); c[k] = +i.value; };
-      return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'with-unit' }, i, el('em', {}, unit)));
-    };
-    const chk = (label, k, hint) => { const i = el('input', { type: 'checkbox', checked: !!c[k], disabled: !ed }); i.onchange = () => { SN.commit(); c[k] = i.checked; renderShow(); }; return el('label', { class: 'check', title: hint }, i, label); };
-    const src = el('select', { disabled: !ed }, el('option', { value: '' }, c.bufferId ? 'Audio propio de la cue' : '— Ninguno —'), P().assets.map((a) => el('option', { value: a.code, selected: c.asset === a.code }, `${a.code} · ${a.name}`)));
-    src.onchange = () => { SN.commit(); c.asset = src.value || null; renderShow(); };
-    const a = c.asset && asset(c.asset);
-    box.append(...[el('h4', { class: 'mini' }, 'Inspector'), el('div', { class: 'insp-code' }, c.code), el('p', {}, c.effect),
-      el('label', { class: 'field' }, el('span', {}, 'Origen del audio'), src),
-      a?.variants?.length ? (() => { const v = el('select', { disabled: !ed }, a.variants.map((x, i) => el('option', { value: i, selected: (c.variant || 0) === i }, x.label))); v.onchange = () => { SN.commit(); c.variant = +v.value; }; return el('label', { class: 'field' }, el('span', {}, 'Variante'), v); })() : null,
-      audioRow(c, 'cue'),
-      el('div', { class: 'grid2' }, num('Volumen', 'levelDb', -40, 12, 0.5, 'dB'), num('Fade in', 'fadeIn', 0, 20, 0.1, 's'), num('Fade out', 'fadeOut', 0, 20, 0.1, 's')),
-      chk('Bucle (ambientes)', 'loop', 'Repite hasta que otra cue lo funda o lo pares'),
-      chk('Fundir ambientes anteriores', 'stopAmb', 'Al disparar, los ambientes que suenan se funden en 2 s'),
-      chk('Continuar con la siguiente', 'auto', 'Dispara la siguiente cue inmediatamente'),
-      alsoField(c, ed),
-      oscField(c, ed),
-      el('div', { class: 'insp-actions' }, el('button', { class: 'btn small', onclick: () => fire(c) }, '▶ Probar'), ed ? el('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`¿Eliminar ${c.code} de la lista?`)) return; SN.commit(); P().cues = P().cues.filter((x) => x !== c); show.sel = null; renderShow(); } }, 'Eliminar') : null)].filter(Boolean));
-    return box;
-  }
-  /* --- Control Send: mensajes OSC a la consola al disparar la cue (vía el servidor) --- */
+  /* --- Control Send: mensajes OSC a la consola (vía el servidor) --- */
   async function sendConsole(text, code) {
     const C = window.SonoraCollab; if (!C?.online?.()) { toast('OSC a la consola: abre Sonora con el servidor'); return; }
-    try { const r = await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: text }) }); show.log.unshift({ code: code || 'OSC', text: `Consola: ${r.sent} mensaje(s)`, at: new Date().toLocaleTimeString() }); }
-    catch (e) { show.log.unshift({ code: code || 'OSC', text: 'Consola: ' + e.message, at: new Date().toLocaleTimeString(), warn: true }); }
-  }
-  function oscField(c, ed) {
-    const ta = el('textarea', { rows: 2, disabled: !ed, placeholder: '/ch/01/mix/on 0\n/main/st/mix/fader 0.75', class: 'osc-lines' }); ta.value = c.osc || '';
-    ta.addEventListener('keydown', (e) => e.stopPropagation());
-    ta.onchange = () => { SN.commit(); c.osc = ta.value; };
-    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, enviar a la consola (OSC, una línea por mensaje)'), ta,
-      el('div', { class: 'gen-actions' }, el('button', { class: 'btn small', onclick: (e) => { e.preventDefault(); if (ta.value.trim()) sendConsole(ta.value, c.code); } }, 'Probar envío'), el('button', { class: 'btn small ghost', onclick: (e) => { e.preventDefault(); openConsole(); } }, '🎚 Consola…')));
+    try { await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: text }) }); }
+    catch (e) { toast('Consola: ' + e.message); }
   }
   async function openConsole() {
     const C = window.SonoraCollab; if (!C?.online?.()) return toast('La consola se configura con Sonora abierto desde su servidor');
@@ -700,51 +578,10 @@
           el('button', { class: 'btn', onclick: async () => { try { await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: '/xinfo' }) }); msg.textContent = 'Enviado /xinfo (consulta inofensiva). Si la consola está en la red, lo recibe.'; } catch (e) { msg.textContent = e.message; } } }, 'Enviar prueba')))));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); }); m.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(m);
   }
-  /** Acción adicional al disparar la cue: salta de sección en Live, toca un pad, etc. */
-  function alsoField(c, ed) {
-    const A = window.SonoraActions; if (!A) return null;
-    const list = A.list().filter((a) => a.run && !a.id.startsWith('cue-') && a.id !== 'none');
-    const s = el('select', { disabled: !ed }, el('option', { value: '' }, '— Nada —'), list.map((a) => el('option', { value: a.id, selected: c.also === a.id }, a.name)));
-    s.onchange = () => { SN.commit(); c.also = s.value || null; c.alsoArg = null; renderShow(); };
-    const a = c.also && A.actions.get(c.also);
-    let arg = null;
-    if (a?.arg) { arg = el('select', { disabled: !ed }, el('option', { value: '' }, '— elegir —'), a.arg.options().map(([v, n]) => el('option', { value: v, selected: String(c.alsoArg) === String(v) }, n))); arg.onchange = () => { SN.commit(); c.alsoArg = arg.value; }; }
-    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, además (Live / pads)'), s, arg);
-  }
-  function addCue() {
-    const list = showCues(), at = Math.min(show.standby, list.length);
-    const prev = list[at - 1] || list[0];
-    const code = prompt('Código de la nueva cue (por ejemplo AMB-01A o FX-02b):', 'Q-' + (list.length + 1)); if (!code) return;
-    SN.commit();
-    const c = { id: code, code, scene: prev?.scene || 'I', trigger: 'Definir disparo', effect: 'Nueva cue', bank: '', exec: 'Pista', loc: 'Frente', recipe: null, action: 'play', asset: null, bufferId: null, levelDb: 0, fadeIn: 0, fadeOut: 0, loop: false, auto: false, notes: 'Añadida por el equipo', status: 'pendiente', owner: '' };
-    list.splice(at, 0, c); show.sel = code; renderShow();
-  }
-  function updateActive() {
-    const act = show.actEl; if (!act || S.view !== 'show') return;
-    act.innerHTML = '';
-    if (!show.active.length) act.append(el('div', { class: 'empty-small' }, 'Nada suena'));
-    const now = ctx.currentTime;
-    show.active.forEach((a) => {
-      const t = Math.max(0, now - a.start), pct = a.loop ? ((t % a.dur) / a.dur) * 100 : Math.min(100, (t / a.dur) * 100), r = roleOf(a.role);
-      act.append(el('div', { class: 'act-row' + (a.fading ? ' fading' : ''), style: `--rc:${r.color}` },
-        el('span', { class: 'code' }, a.cue.code), el('span', { class: 'an' }, a.name), el('span', { class: 'mono' }, a.loop ? '⟲ ' + fmtDur(t) : fmtDur(Math.max(0, a.dur - t))),
-        el('button', { class: 'icon-btn', title: 'Fundir 2 s', onclick: () => fadeOut(a, 2) }, '↘'),
-        el('i', { class: 'prog', style: `width:${pct}%` })));
-    });
-  }
-  setInterval(() => { if (S.view === 'show') updateActive(); }, 200);
-  function showKey(e) {
-    if (e.key === ' ') { e.preventDefault(); go(); return true; }
-    if (e.key === 'Escape') { e.preventDefault(); if (e.shiftKey) silenceAll(); else { show.active.forEach((a) => fadeOut(a, 3)); window.SonoraLauncher?.stopAll(3); } renderShow(); return true; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); show.standby = Math.min(showCues().length - 1, show.standby + 1); renderShow(); return true; }
-    if (e.key === 'ArrowUp') { e.preventDefault(); show.standby = Math.max(0, show.standby - 1); renderShow(); return true; }
-    return false;
-  }
 
   /* =================== registro de vistas y arranque =================== */
   SN.Views.production = { render: renderProduction };
   SN.Views.design = { render: renderDesign };
-  SN.Views.show = { render: renderShow, onKey: showKey };
 
   function buildObra() {
     const order = ['score', 'soundtrack', 'amb', 'foley', 'walla', 'voz', 'sfx'];

@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.10.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -416,6 +416,11 @@ async function api(req, res, url) {
     if (p === '/api/backups' && m === 'GET') {
       if (me.role !== 'admin' && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso' });
       return send(res, 200, { backups: listBackups() });
+    }
+    if (p === '/api/backups' && m === 'POST') {
+      if (me.role !== 'admin' && !can(me, 'production') && !can(me, 'show')) return send(res, 403, { error: 'Sin permiso' });
+      const { why } = await readJson(req);
+      return send(res, 200, { ok: true, name: backupNow(String(why || 'Versión guardada').slice(0, 120)) });
     }
     if (p === '/api/backups/restore' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador restaura copias' });
