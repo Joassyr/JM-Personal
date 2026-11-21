@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -285,10 +285,65 @@ const soundai = require('./soundai').create({
   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
 });
 
+/* ---------------- Fase 0 de Live: inventario del equipo (T7) ----------------
+ *  Versiones de Node y Python y qué motor de tono/tempo de calidad (Rubber Band)
+ *  está disponible. Corre en segundo plano y se guarda en memoria. */
+let labInventory = null, labRunning = null;
+function runOut(cmd, args, ms = 20000) {
+  return new Promise((resolve) => {
+    let out = '', done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok ? out.trim() : null); } };
+    try {
+      const ch = spawnCmd([cmd, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+      ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { out += d; });
+      const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, ms);
+      ch.on('error', () => { clearTimeout(t); fin(false); }); ch.on('exit', (c) => { clearTimeout(t); fin(c === 0); });
+    } catch (e) { fin(false); }
+  });
+}
+async function inventory() {
+  const inv = { node: process.version, os: `${os.type()} ${os.release()} (${process.platform} ${process.arch})`, cpus: os.cpus().length, ramGB: +(os.totalmem() / 1073741824).toFixed(1), python: null, pythonCmd: null, pedalboard: null, pyrubberband: null, rubberbandCli: null, ffmpeg: null, ffmpegRubberband: false, recommendation: null };
+  for (const c of (WIN ? ['python', 'py', 'python3'] : ['python3', 'python'])) { const v = await runOut(c, ['--version']); if (v) { inv.python = v.replace(/^Python\s*/i, ''); inv.pythonCmd = c; break; } }
+  if (inv.pythonCmd) {
+    inv.pedalboard = await runOut(inv.pythonCmd, ['-c', 'import pedalboard;print(pedalboard.__version__)']);
+    inv.pyrubberband = await runOut(inv.pythonCmd, ['-c', 'import pyrubberband;print("ok")']);
+  }
+  inv.rubberbandCli = (await runOut('rubberband', ['--version']))?.split('\n')[0] || null;
+  const ff = await runOut('ffmpeg', ['-hide_banner', '-version']); inv.ffmpeg = ff ? ff.split('\n')[0] : null;
+  if (ff) inv.ffmpegRubberband = /rubberband/.test((await runOut('ffmpeg', ['-hide_banner', '-filters'])) || '');
+  inv.recommendation = inv.pedalboard ? 'pedalboard (Rubber Band incluido)' : inv.pyrubberband && inv.rubberbandCli ? 'pyrubberband + binario rubberband' : inv.ffmpegRubberband ? 'ffmpeg con filtro rubberband' : 'Ninguno instalado: Sonora usa su motor propio en el navegador. Para Rubber Band: pip install pedalboard';
+  return inv;
+}
+
+/* ---------------- Live: pre-render de tono/tempo con Rubber Band (si está) ---------------- */
+const PB_SCRIPT = 'import sys\nfrom pedalboard import time_stretch\nfrom pedalboard.io import AudioFile\ni,o,st,tp=sys.argv[1:5]\nwith AudioFile(i) as f:\n  a=f.read(f.frames); sr=f.samplerate\ny=time_stretch(a, sr, stretch_factor=float(tp), pitch_shift_in_semitones=float(st), high_quality=True)\nwith AudioFile(o, "w", sr, y.shape[0], bit_depth=24) as f:\n  f.write(y)\n';
+async function renderEngine() {
+  if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
+  if (labInventory.pedalboard) return { engine: 'pedalboard', label: 'Rubber Band (pedalboard)' };
+  if (labInventory.ffmpegRubberband) return { engine: 'ffmpeg', label: 'Rubber Band (ffmpeg)' };
+  return { engine: null, label: 'motor del navegador' };
+}
+async function liveRender(buf, semis, tempo) {
+  const eng = await renderEngine(); if (!eng.engine) throw new Error('No hay Rubber Band en esta PC');
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-render-')), inp = path.join(work, 'in.wav'), out = path.join(work, 'out.wav');
+  try {
+    fs.writeFileSync(inp, buf);
+    let ok;
+    if (eng.engine === 'pedalboard') { const sc = path.join(work, 'r.py'); fs.writeFileSync(sc, PB_SCRIPT); ok = await runOut(labInventory.pythonCmd, [sc, inp, out, String(semis), String(tempo)], 600000); }
+    else ok = await runOut('ffmpeg', ['-hide_banner', '-y', '-i', inp, '-af', `rubberband=pitch=${Math.pow(2, semis / 12).toFixed(6)}:tempo=${(+tempo).toFixed(6)}:pitchq=quality:transients=crisp`, '-c:a', 'pcm_s24le', out], 600000);
+    if (ok === null || !fs.existsSync(out)) throw new Error('El render falló');
+    return fs.readFileSync(out);
+  } finally { fs.rmSync(work, { recursive: true, force: true }); }
+}
+
 /* ---------------- API ---------------- */
 async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
+    if (p === '/api/lab/inventory') {
+      if (url.searchParams.get('refresh')) labInventory = null;
+      if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
+      return send(res, 200, labInventory);
+    }
     if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
@@ -340,6 +395,24 @@ async function api(req, res, url) {
     }
     if (await assistant.handle(p, m, req, res, me)) return;
     if (await soundai.handle(p, m, req, res, me)) return;
+    if (p === '/api/console' && m === 'GET') return send(res, 200, settings.console || { host: '', port: 10023, model: 'x32' });
+    if (p === '/api/console' && m === 'POST') {
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador configura la consola' });
+      const b = await readJson(req);
+      settings.console = { host: String(b.host || '').trim().slice(0, 64), port: Math.min(65535, Math.max(1, +b.port || 10023)), model: String(b.model || 'x32').slice(0, 20) };
+      save('settings.json', settings); return send(res, 200, settings.console);
+    }
+    if (p === '/api/console/send' && m === 'POST') {
+      if (me.role !== 'admin' && !can(me, 'show') && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso para operar la función' });
+      const b = await readJson(req);
+      try { return send(res, 200, { sent: consoleSend((Array.isArray(b.lines) ? b.lines : String(b.lines || '').split('\n')).slice(0, 64)) }); } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/api/live/render-info' && m === 'GET') return send(res, 200, await renderEngine());
+    if (p === '/api/live/render' && m === 'POST') {
+      const semis = Math.max(-12, Math.min(12, +url.searchParams.get('semis') || 0)), tempo = Math.max(0.5, Math.min(2, +url.searchParams.get('tempo') || 1));
+      try { const outBuf = await liveRender(await readBody(req, 700 * 1024 * 1024), semis, tempo); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }); return res.end(outBuf); }
+      catch (e) { return send(res, 400, { error: e.message }); }
+    }
     if (p === '/api/backups' && m === 'GET') {
       if (me.role !== 'admin' && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso' });
       return send(res, 200, { backups: listBackups() });
@@ -574,7 +647,37 @@ function startOsc() {
   oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
 }
 startOsc();
-module.exports = { parseOsc, oscToControl };
+
+/* ---------------- Envío OSC a la consola (Control Send compartido por Función y Live) ----------------
+ *  Una línea por mensaje: «/ch/01/mix/on 0» o con tipos explícitos «/ch/01/mix/fader ,f 0.75».
+ *  Los números enteros van como i, los decimales como f y el resto como texto. */
+const oscPad = (b) => Buffer.concat([b, Buffer.alloc(4 - (b.length % 4))]);
+function encodeOsc(addr, args, tags) {
+  const parts = [oscPad(Buffer.from(addr))];
+  const ts = tags || args.map((a) => (typeof a === 'number' ? (Number.isInteger(a) ? 'i' : 'f') : 's')).join('');
+  parts.push(oscPad(Buffer.from(',' + ts)));
+  args.forEach((a, i) => { const t = ts[i]; if (t === 'i') { const b = Buffer.alloc(4); b.writeInt32BE(Math.round(+a)); parts.push(b); } else if (t === 'f') { const b = Buffer.alloc(4); b.writeFloatBE(+a); parts.push(b); } else parts.push(oscPad(Buffer.from(String(a)))); });
+  return Buffer.concat(parts);
+}
+function parseOscLine(line) {
+  const tok = line.trim().match(/"[^"]*"|\S+/g) || [];
+  const addr = tok.shift(); if (!addr || addr[0] !== '/') return null;
+  let tags = null; if (tok[0] && tok[0][0] === ',') tags = tok.shift().slice(1);
+  const args = tok.map((t, i) => { if (t[0] === '"') return t.slice(1, -1); const ty = tags?.[i]; if (ty === 's') return t; if (ty === 'i' || ty === 'f' || /^-?\d+(\.\d+)?$/.test(t)) return ty === 'i' ? parseInt(t, 10) : ty === 'f' ? parseFloat(t) : (t.includes('.') ? parseFloat(t) : parseInt(t, 10)); return t; });
+  if (tags && tags.length !== args.length) tags = null;
+  // con tipos implícitos, un decimal entero («0.0») debe seguir siendo float
+  if (!tags) tags = tok.map((t, i) => (typeof args[i] === 'number' ? (t.includes('.') ? 'f' : 'i') : 's')).join('');
+  return { addr, args, tags };
+}
+let sendSock = null;
+function consoleSend(lines) {
+  const c = settings.console || {}; if (!c.host) throw new Error('Falta la IP de la consola');
+  if (!sendSock) { sendSock = dgram.createSocket('udp4'); sendSock.on('error', () => {}); }
+  const msgs = lines.map(parseOscLine).filter(Boolean);
+  msgs.forEach((m) => sendSock.send(encodeOsc(m.addr, m.args, m.tags), +c.port || 10023, c.host));
+  return msgs.length;
+}
+module.exports = { parseOsc, oscToControl, encodeOsc, parseOscLine };
 
 /* --open: abre el navegador (lo usan los lanzadores de doble clic) */
 const OPEN = process.argv.includes('--open');

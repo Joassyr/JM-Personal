@@ -58,6 +58,74 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Sonora abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.9): Live v2, como un reproductor de secuencias profesional
+
+Basado en la especificación «Sonora · módulo LIVE v2».
+
+### Fase 0: banco de pruebas de tu equipo
+
+Antes de mandar audio por varias salidas físicas hay que medir qué permite tu navegador con tu interfaz. Abre **http://localhost:8080/lab/live-bench.html** con Chrome o Edge y la interfaz conectada, y corre las pruebas:
+
+| Prueba | Qué mide |
+|---|---|
+| T1 Canales | Cuántos canales expone la interfaz; suena un tono por canal y tú marcas dónde salió |
+| T2 Loop | Un loop de 8 compases a 66 BPM durante 1 o 10 min: el desvío debe ser 0 muestras |
+| T3 Memoria | 24 (o 48) stems estéreo de 5 min en RAM |
+| T4 Segundo plano | Si se pierden saltos con la pestaña oculta o minimizada |
+| T5 MIDI | Precisión de los cues MIDI (con loopMIDI en Windows) |
+| T6 Dos salidas | Cuánto se separan los relojes de dos interfaces |
+| T7 Inventario | Navegador, Node, Python y si hay Rubber Band (pedalboard o ffmpeg) |
+
+**Copiar informe** da un JSON con la ruta recomendada (**A** canales discretos, **B1** Auto-Pan, **B2** dos interfaces). Pégalo en el chat y eliges la ruta. Mientras tanto, Live usa la ruta B1: monitor a un lado y sala al otro, como la «salida dividida».
+
+### El motor
+
+- Un solo reloj (el del audio). Un Worker despierta al planificador cada 20 ms: no lo frenan las pestañas de fondo.
+- Cada salto, loop o cambio de sección **se agenda una sección antes**, así que **si la interfaz se congela, el audio salta igual y a tiempo**. Está probado congelando la página 1,5 s justo durante un salto.
+- Los cambios cruzan en 8 ms: sin clic.
+
+### Operar
+
+| Tecla | Acción |
+|---|---|
+| Espacio | Reproducir / pausar |
+| Return / Esc | Confirmar / cancelar el salto en cola |
+| ← → | Mover el salto entre secciones |
+| Shift + ← → | Canción anterior / siguiente (solo selecciona) |
+| L | Loop: repetir la sección una vez más (con contador) |
+| I | Loop infinito (también se puede dejar fijo por sección) |
+| F | Fade: baja la música; click y guía siguen |
+| P | Pad de tonalidad on/off |
+| 1–9 | Seleccionar canción: no interrumpe la que suena |
+| Shift + número | Crossfade en vivo a esa canción (2 s para cancelar con Esc) |
+
+- **Clic en una sección = EN COLA** (parpadea); **Return** confirma y **Esc** cancela. El salto cae **al final de la sección**, en el **próximo compás** o en el **próximo tiempo**, según elijas.
+- **Pausa** guarda la posición; **Stop** vuelve al inicio y cancela la cola.
+- **Modo Escenario:** pantalla grande y oscura con metrónomo visual, secciones grandes, tiempo de la canción y del setlist, siguiente canción, notas del operador y acciones rápidas (silenciar click, bajar música, fade, detener todo). Mantiene la pantalla encendida.
+- **Stage Lock:** mientras suena, no se puede editar ni reordenar. Se desbloquea con confirmación; el **PÁNICO** nunca se bloquea.
+- **PÁNICO** con dos pulsaciones: corta Live, Función y los pads a la vez.
+
+### Preparar canciones
+
+- **Mapa** por compás, con notas y loop infinito por sección. **Arreglo**: el orden en que se tocan, con secciones repetidas o quitadas (‹ › −). **Arreglos con nombre** para reutilizar.
+- **Tono** −6 a +6 y **tempo** ±20 BPM (admite decimales). Se **pre-renderizan** con **⚙ Preparar**, sin tocar los originales: con **Rubber Band** si tu PC lo tiene (Python `pedalboard` o FFmpeg con `rubberband`), si no, con el motor de Sonora. Mientras haya pistas sin preparar, la canción no arranca. La batería y la percusión no se transponen (casilla ♯ por pista).
+- **Buses:** Click, Guía, Pad, Música, Voces, FX, Ambiente y Aux. Cada uno tiene fader (80 % por defecto), M, S, medidor y zona (sala o monitor). Al agregar pistas, Sonora las asigna por nombre («Click», «Drums», «Vox BGV»…).
+- **Master por canción**, pan por pista.
+- **Click del motor:** madera, digital, cencerro o aro; subdivisiones; acento; cuenta al iniciar. Si la canción trae click grabado, suena uno de los dos.
+- **Guía dinámica:** cada sección anuncia la siguiente con su clip (voz grabada o el clip que elijas) un compás antes; si no cabe, no suena y la música no espera.
+- **Transiciones al terminar:** parar, activar la siguiente, mantenerse, **AutoLink**, **Sobreponer** o **Crossfade** (potencia constante).
+- **Pads por canción:** manual, con la canción, solo intro, solo final o mantener entre canciones; siguen la tonalidad de la canción que suena.
+- **Automatizaciones** por compás, instantáneas o graduales (N compases), sobre el volumen o el silencio de cada bus. Al saltar, la mezcla queda en el estado correcto.
+- **Cues MIDI de salida:** nota, CC o cambio de programa, en 8 buses con nombre (Letras, Luces 1 y 2…), cada uno con su puerto, canal y compensación. Se disparan en cada repetición, una vez, al entrar o al salir.
+- **✓ Check Show:** archivos faltantes, stems de distinta duración, tono/tempo sin preparar, memoria, salida y MIDI.
+- **⤓ Registro:** archivo con todo lo que pasó en la función.
+
+### Función ↔ Live y la consola
+
+- Una cue de Función puede **tocar una canción de Live** («Live: tocar canción…»), saltar de sección, hacer loop, fade o stop.
+- **Enviar a la consola (OSC):** cada cue puede mandar mensajes a la consola al dispararse, una línea por mensaje (`/ch/01/mix/on 0`, `/main/st/mix/fader ,f 0.75`).
+- La consola se configura en **🎚 Consola…**: IP y puerto, 10023 en Behringer X32 / Midas M32. Las PreSonus StudioLive no usan este protocolo: con ellas, usa los cues MIDI de Live.
+
 ## Lo nuevo (v0.8)
 
 ### Tu trabajo ya no se pierde
@@ -384,6 +452,7 @@ sonora-studio/
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
 ├── js/launcher.js       Función: lanzador por capas
 ├── js/keypads.js        Live: pads de tonalidad
+├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
 ├── js/soundai.js        Diseño: sonido con IA
 ├── js/assistant.js      panel ✦ Asistente (consultas con Claude)
 ├── plugins/             ejemplo de plugin

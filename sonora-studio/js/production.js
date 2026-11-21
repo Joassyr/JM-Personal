@@ -545,6 +545,7 @@
   function fire(c) {
     ctx.resume();
     if (c.also && window.SonoraActions) SonoraActions.run(c.also, c.alsoArg);
+    if (c.osc?.trim()) sendConsole(c.osc, c.code);
     const at = new Date().toLocaleTimeString();
     if (c.action === 'silence') { silenceAll(); show.log.unshift({ code: c.code, text: 'SILENCIO absoluto', at }); return; }
     const b = cueBuffer(c);
@@ -571,6 +572,7 @@
   function silenceAll() {
     show.active.forEach(stopNow); show.active = [];
     window.SonoraLauncher?.panic();
+    window.SonoraLive?.panicNow?.(); // un solo PÁNICO para Función y Live
     if (S.playing) SN.pause();
     if (playing) { try { playing.src.stop(); } catch (e) { /* */ } playing = null; }
   }
@@ -613,7 +615,7 @@
       el('button', { class: 'btn', onclick: () => { show.standby = Math.max(0, show.standby - 1); renderShow(); } }, '↑ Anterior'),
       el('button', { class: 'btn', onclick: () => { show.standby = Math.min(list.length - 1, show.standby + 1); renderShow(); } }, '↓ Saltar'),
       el('button', { class: 'btn', title: 'Fundir todo en 3 s (Esc)', onclick: () => { show.active.forEach((a) => fadeOut(a, 3)); window.SonoraLauncher?.stopAll(3); } }, 'Fundir todo'),
-      el('button', { class: 'btn danger', title: 'Cortar todo al instante (Shift+Esc)', onclick: () => { silenceAll(); renderShow(); } }, 'PÁNICO'));
+      el('button', { class: 'btn danger' + (Date.now() - (show.panicArm || 0) < 1500 ? ' armed' : ''), title: 'Cortar todo al instante: dos pulsaciones (o Shift+Esc). Corta también Live y los pads.', onclick: () => { const t = Date.now(); if (t - (show.panicArm || 0) < 1500) { show.panicArm = 0; silenceAll(); toast('PÁNICO: todo en silencio'); } else { show.panicArm = t; toast('PÁNICO: pulsa otra vez para cortar todo'); } renderShow(); } }, 'PÁNICO'));
     const activeBox = el('div', { class: 'active-list' }, el('h4', { class: 'mini' }, 'Sonando'));
     const act = el('div', { class: 'active-items' }); activeBox.append(act);
     const logBox = el('div', { class: 'show-log' }, el('h4', { class: 'mini' }, 'Registro'), show.log.slice(0, 12).map((l) => el('div', { class: 'log-row' + (l.warn ? ' warn' : '') }, el('span', { class: 'mono' }, l.at), el('b', {}, l.code), el('span', {}, l.text))));
@@ -667,8 +669,36 @@
       chk('Fundir ambientes anteriores', 'stopAmb', 'Al disparar, los ambientes que suenan se funden en 2 s'),
       chk('Continuar con la siguiente', 'auto', 'Dispara la siguiente cue inmediatamente'),
       alsoField(c, ed),
+      oscField(c, ed),
       el('div', { class: 'insp-actions' }, el('button', { class: 'btn small', onclick: () => fire(c) }, '▶ Probar'), ed ? el('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`¿Eliminar ${c.code} de la lista?`)) return; SN.commit(); P().cues = P().cues.filter((x) => x !== c); show.sel = null; renderShow(); } }, 'Eliminar') : null)].filter(Boolean));
     return box;
+  }
+  /* --- Control Send: mensajes OSC a la consola al disparar la cue (vía el servidor) --- */
+  async function sendConsole(text, code) {
+    const C = window.SonoraCollab; if (!C?.online?.()) { toast('OSC a la consola: abre Sonora con el servidor'); return; }
+    try { const r = await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: text }) }); show.log.unshift({ code: code || 'OSC', text: `Consola: ${r.sent} mensaje(s)`, at: new Date().toLocaleTimeString() }); }
+    catch (e) { show.log.unshift({ code: code || 'OSC', text: 'Consola: ' + e.message, at: new Date().toLocaleTimeString(), warn: true }); }
+  }
+  function oscField(c, ed) {
+    const ta = el('textarea', { rows: 2, disabled: !ed, placeholder: '/ch/01/mix/on 0\n/main/st/mix/fader 0.75', class: 'osc-lines' }); ta.value = c.osc || '';
+    ta.addEventListener('keydown', (e) => e.stopPropagation());
+    ta.onchange = () => { SN.commit(); c.osc = ta.value; };
+    return el('label', { class: 'field' }, el('span', {}, 'Al disparar, enviar a la consola (OSC, una línea por mensaje)'), ta,
+      el('div', { class: 'gen-actions' }, el('button', { class: 'btn small', onclick: (e) => { e.preventDefault(); if (ta.value.trim()) sendConsole(ta.value, c.code); } }, 'Probar envío'), el('button', { class: 'btn small ghost', onclick: (e) => { e.preventDefault(); openConsole(); } }, '🎚 Consola…')));
+  }
+  async function openConsole() {
+    const C = window.SonoraCollab; if (!C?.online?.()) return toast('La consola se configura con Sonora abierto desde su servidor');
+    let cfg = { host: '', port: 10023, model: 'x32' }; try { cfg = await C.api('/api/console'); } catch (e) { /* */ }
+    const host = el('input', { value: cfg.host, placeholder: '192.168.1.50' }), port = el('input', { type: 'number', value: cfg.port, style: 'width:90px' });
+    const model = el('select', {}, [['x32', 'Behringer X32 / Midas M32 (OSC, puerto 10023)'], ['xr', 'Behringer XR18 / XR12 (OSC, puerto 10024)'], ['otra', 'Otra consola con OSC']].map(([v, n]) => el('option', { value: v, selected: cfg.model === v }, n)));
+    model.onchange = () => { port.value = model.value === 'xr' ? 10024 : model.value === 'x32' ? 10023 : port.value; };
+    [host, port].forEach((i) => i.addEventListener('keydown', (e) => e.stopPropagation()));
+    const msg = el('p', { class: 'hint' }, 'La PC y la consola deben estar en la misma red (cable o Wi‑Fi del router). Las PreSonus StudioLive no usan este protocolo: con ellas, usa los cues MIDI de Live.');
+    const m = el('div', { class: 'modal' }, el('div', { class: 'modal-card' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Consola de audio (OSC)'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
+      el('div', { class: 'np-box' }, el('label', {}, el('span', {}, 'Modelo'), model), el('label', {}, el('span', {}, 'IP de la consola'), host), el('label', {}, el('span', {}, 'Puerto'), port), msg,
+        el('div', { class: 'row-form' }, el('button', { class: 'btn primary', onclick: async () => { try { await C.api('/api/console', { method: 'POST', body: JSON.stringify({ host: host.value, port: +port.value, model: model.value }) }); toast('Consola guardada'); m.remove(); } catch (e) { msg.textContent = e.message; } } }, 'Guardar'),
+          el('button', { class: 'btn', onclick: async () => { try { await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: '/xinfo' }) }); msg.textContent = 'Enviado /xinfo (consulta inofensiva). Si la consola está en la red, lo recibe.'; } catch (e) { msg.textContent = e.message; } } }, 'Enviar prueba')))));
+    m.addEventListener('click', (e) => { if (e.target === m) m.remove(); }); m.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(m);
   }
   /** Acción adicional al disparar la cue: salta de sección en Live, toca un pad, etc. */
   function alsoField(c, ed) {
@@ -730,5 +760,5 @@
     if (window.SonoraCollab?.publishInitial) await window.SonoraCollab.publishInitial();
   };
   document.getElementById('btn-demo')?.addEventListener('click', () => { startMode = 'demo'; document.getElementById('btn-start').click(); });
-  window.SonoraProduction = { openDesign, cueBuffer, cueRole, fire, go, silenceAll, quickGenerate, buildObra, show };
+  window.SonoraProduction = { sendConsole, openConsole, openDesign, cueBuffer, cueRole, fire, go, silenceAll, quickGenerate, buildObra, show };
 })();

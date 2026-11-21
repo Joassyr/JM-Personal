@@ -44,7 +44,7 @@
   out.connect(dry); out.connect(verb); verb.connect(wet);
   const sum = ctx.createGain(); dry.connect(sum); wet.connect(sum);
   let routed = false;
-  function route() { if (routed) return; routed = true; sum.connect(window.SonoraLive?.buses?.seq || ctx.destination); }
+  function route() { if (routed) return; routed = true; sum.connect(window.SonoraLive?.buses?.pad || window.SonoraLive?.buses?.seq || ctx.destination); }
   const K = { key: null, voice: null, fading: [] };
   let noiseBuf = null;
   const noise = () => { if (noiseBuf) return noiseBuf; noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noiseBuf; };
@@ -102,7 +102,7 @@
     if (toggle && K.key === key && K.voice) return stop();
     const c = cfg(), fade = Math.max(0.05, c.fade);
     release(K.voice, fade);
-    const v = buildVoice(key); K.voice = v; K.key = key;
+    const v = buildVoice(key); K.voice = v; K.key = key; K.lastKey = key;
     applyLevels(v);
     const now = ctx.currentTime; v.amp.gain.setValueAtTime(0, now); v.amp.gain.linearRampToValueAtTime(1, now + fade);
     render();
@@ -114,7 +114,7 @@
   // seguir la tonalidad de la canción elegida en Live
   let lastSong = null;
   setInterval(() => {
-    const s = window.SonoraLive?.song?.(); const id = s?.id || null;
+    const s = window.SonoraLive?.playingSong?.() || window.SonoraLive?.song?.(); const id = s?.id || null;
     if (id === lastSong) return; lastSong = id;
     if (!cfg().follow || !K.voice || !s) return;
     const k = keyOf(s.key); if (k !== null && k !== K.key) { play(k, { toggle: false }); toast(`Pad: ${KEYS[k]} (tonalidad de «${s.name}»)`); }
