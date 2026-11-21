@@ -263,6 +263,7 @@
         el('div', { class: 'eyebrow' }, 'Separar'), el('h1', {}, 'Separa una canción en pistas'),
         el('p', { class: 'concept' }, 'Aísla voz, coros, batería, bajo, guitarras, piano y vientos para ensayar, hacer pistas de acompañamiento o rearmar un arreglo. Cambia el tono y la velocidad sin deformar.'),
         dropZone(false),
+        el('div', { class: 'mo-tools' }, el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV, en tu computador', onclick: () => window.SonoraConvert?.open() }, 'Convertir MP3 a WAV…')),
         el('div', { class: 'mo-method-row' }, el('span', { class: 'dim' }, 'Tipo de separación'), methodSel), el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
         !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada…' : 'La separación con IA se activa ejecutando una vez «instalar-separacion-ia» en la PC del servidor.') : null,
         explainer()));
@@ -278,7 +279,7 @@
           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
-      el('div', { class: 'mo-actions' }, methodSel, el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.stems ? 'Separar de nuevo' : 'Separar'), exportMenu(), dropZone(true))));
+      el('div', { class: 'mo-actions' }, methodSel, el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.stems ? 'Separar de nuevo' : 'Separar'), exportMenu(), el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV', onclick: () => window.SonoraConvert?.open() }, 'MP3 → WAV'), dropZone(true))));
     if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
     if (st.note) box.append(el('p', { class: 'hint' }, st.note));
     // pistas: nombre · M/S · onda con lo reproducido iluminado · volumen

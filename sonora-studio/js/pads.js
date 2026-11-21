@@ -178,6 +178,7 @@ const SonoraActions = (() => {
         el('span', { class: 'grow' }),
         el('button', { class: 'btn small' + (editing ? ' on' : ''), onclick: () => { editing = !editing; editIdx = null; draw(); } }, editing ? 'Listo' : '✎ Asignar'),
         el('button', { class: 'btn small ghost', onclick: () => window.SonoraMIDI?.openSettings() }, '🎹 MIDI')));
+      if (window.SonoraKits) box.append(SonoraKits.bar(draw));
       const banks = el('div', { class: 'pad-banks' });
       [0, 1].forEach((bank) => {
         const g = el('div', { class: 'pad-bank' }, el('div', { class: 'mini' }, bank ? 'Banco B' : 'Banco A'));

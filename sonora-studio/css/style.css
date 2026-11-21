@@ -76,11 +76,6 @@ input[type=range] { accent-color: var(--accent); }
 
 /* ---------- topbar: ver css/header.css ---------- */
 @keyframes pulse { 50% { opacity: .55; } }
-.views { display: flex; gap: 2px; background: var(--bg2); padding: 3px; border-radius: 9px; border: 1px solid var(--line); margin-left: auto; }
-.views button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-weight: 500; display: flex; gap: 6px; align-items: center; }
-.views button span { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line2); border-radius: 3px; padding: 0 4px; }
-.views button:hover { color: var(--text); }
-.views button.active { background: var(--panel2); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
 
 /* ---------- layout ---------- */
 .main { flex: 1; display: flex; min-height: 0; }
@@ -282,17 +277,11 @@ input[type=range] { accent-color: var(--accent); }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-bottom: 18px; color: var(--muted); }
 kbd { font: 11px var(--mono); background: var(--bg2); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; color: var(--text); margin-right: 6px; }
 
-@media (max-width: 1650px) {
-  .views button span { display: none; }
-  .views button { padding: 6px 10px; }
-}
 @media (max-width: 1380px) {
   .hint { display: none; }
 }
 @media (max-width: 900px) {
   .browser { width: 190px; }
-  .views button { padding: 6px 8px; }
-  .views button span { display: none; }
 }
 
 /* =====================================================================
@@ -322,20 +311,7 @@ body { font-variant-numeric: tabular-nums; }
 .empty-state p { color: var(--muted); margin: 0 0 var(--s5); }
 
 /* ---------- barra de vistas ---------- */
-.viewbar { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3); height: 40px; background: #0f121a; border-bottom: 1px solid var(--line); flex: none; }
-.viewbar .views { margin: 0; background: transparent; border: 0; padding: 0; gap: var(--s4); height: 100%; }
-.vgroup { display: flex; align-items: center; gap: 2px; height: 100%; }
-.vgroup em { font-style: normal; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin-right: var(--s2); }
-.vgroup.obra { padding-left: var(--s4); border-left: 1px solid var(--line); }
-.viewbar .views button { height: 30px; padding: 0 var(--s3); font-size: 12.5px; }
-.viewbar .views button.active { background: var(--panel2); box-shadow: inset 0 -2px 0 var(--accent); }
-.vgroup.obra button.active { box-shadow: inset 0 -2px 0 #fbbf24; }
-.people { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-.people .btn { padding: 4px 9px; font-size: 12px; position: relative; }
-.people .btn.me { padding: 2px; border-radius: 50%; }
-.avatars { display: flex; }
-.avatars i, .people .btn.me i, .presence i, .msg > i, .ucard header > i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--uc) 30%, #12151e); border: 2px solid var(--uc); color: #fff; display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 700; letter-spacing: .02em; }
-.avatars i + i { margin-left: -6px; }
+.presence i, .msg > i, .ucard header > i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--uc) 30%, #12151e); border: 2px solid var(--uc); color: #fff; display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 700; letter-spacing: .02em; }
 .badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--hot); color: #fff; font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; transition: background .2s, box-shadow .2s; }
 .sync-dot.ok { background: var(--live); box-shadow: 0 0 6px var(--live); }
@@ -625,7 +601,6 @@ body { font-variant-numeric: tabular-nums; }
   .inspector { grid-column: 1 / -1; border-top: 1px solid var(--line); max-height: 280px; }
   .prod-head { grid-template-columns: 1fr; }
 }
-@media (max-width: 1100px) { .vgroup em { display: none; } .viewbar .views button span { display: none; } }
 /* Vistas de la obra: sin panel de inserts; la Función también oculta la biblioteca para el operador */
 body[data-view=production] .devices, body[data-view=design] .devices, body[data-view=show] .devices { display: none; }
 body[data-view=show] .browser { display: none; }
@@ -664,10 +639,6 @@ body[data-view=production] .splitter.h, body[data-view=design] .splitter.h, body
 body[data-view=live] .splitter.h, body[data-view=visual] .splitter.h, body[data-view=stems] .splitter.h, body[data-view=instrument] .splitter.h,
 body[data-view=live] .devices, body[data-view=visual] .devices, body[data-view=stems] .devices, body[data-view=instrument] .devices { display: none; }
 body[data-view=live] .browser, body[data-view=live] .splitter.v { display: none; }
-.vgroup.stage { padding-left: var(--s4); border-left: 1px solid var(--line); }
-.vgroup.stage button.active { box-shadow: inset 0 -2px 0 var(--live); }
-.viewbar { overflow-x: auto; }
-.viewbar .views button[hidden] { display: none; }
 #midi-dot.flash { background: var(--live); color: #062; }
 .view.padded { padding: var(--s6); gap: var(--s5); }
 .view.stage { padding: var(--s4); }
@@ -962,8 +933,6 @@ body[data-view=master] .devices, body[data-view=editor] .devices, body[data-view
 .cname .cbadge.fx { background: rgba(52,211,153,.35); }
 
 /* =================== v0.7: asistente (Claude) =================== */
-.ai-btn { margin-left: auto; margin-right: 8px; border-color: rgba(167,139,250,.55); color: #ddd6fe; white-space: nowrap; }
-.ai-btn.on { background: var(--accent); color: #fff; border-color: transparent; }
 .drawer.ai-drawer { width: min(480px, 100vw); top: 56px; bottom: 0; z-index: 45; }
 .ai-sub { color: var(--muted); font-weight: 400; font-size: 12px; }
 .ai-head-tools { display: flex; gap: 2px; }
@@ -999,7 +968,6 @@ body[data-view=master] .devices, body[data-view=editor] .devices, body[data-view
 .ai-key .ai-steps { padding-left: 18px; margin: 4px 0 10px; color: var(--muted); }
 .ai-key .row-form { display: flex; gap: 6px; margin-bottom: 6px; }
 .ai-key .row-form input { flex: 1; background: var(--bg2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 9px; color: var(--text); }
-.ai-btn + .people { margin-left: 0; }
 .ai-check input { width: auto; margin: 0; }
 .ai-row .ai-check { white-space: nowrap; }
 
@@ -1106,7 +1074,6 @@ body:not([data-view="stems"]) .mo-bar { display: none; }
 .mo-stepper b { min-width: 74px; text-align: center; font-size: 13px; }
 .mo-stepper b span { color: var(--muted); font-weight: 400; font-size: 11px; }
 @media (max-width: 900px) { .mo-row { grid-template-columns: 1fr 62px; } .mo-wave, .mo-vol { grid-column: 1 / -1; } }
-.proj-more { width: 34px; padding: 0 6px; appearance: none; -webkit-appearance: none; text-align: center; cursor: pointer; }
 
 /* =================== v0.8: Máster como canal de mezcla (inserts, fader, medidores) =================== */
 .pt-wrap { display: grid; grid-template-columns: 196px 1fr; gap: 14px; padding: 14px 16px; min-height: 100%; align-items: start; }
@@ -1192,7 +1159,6 @@ body:not([data-view="stems"]) .mo-bar { display: none; }
 .sai-meta small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sai-wave { width: 100%; height: 38px; }
 
-@media (max-width: 1640px) { #btn-assistant .lbl, #people .lbl { display: none; } }
 .sai-status { align-self: center; }
 
 /* =================== v0.9: Live v2 =================== */
@@ -1365,3 +1331,29 @@ body:not([data-view="stems"]) .mo-bar { display: none; }
 .cx-side input:not([type=checkbox]):not([type=range]), .cx-search, .cx-zone input { background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; padding: 4px 7px; color: var(--text); min-width: 0; }
 .cx-side input:disabled, .cx-side select:disabled, .cx-side textarea:disabled { opacity: .6; }
 .cx-side select { min-width: 0; }
+
+/* =================== v0.12: metales (registro real, nota escrita, tomas MIDI) =================== */
+.pkey.white.out { background: linear-gradient(180deg, #8d93a3, #6f7586); }
+.pkey.black.out { background: #3a3f4c; }
+.brass-card .brass-note { font: 600 15px/1.3 var(--mono); padding: 8px 10px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--line); }
+.brass-card .brass-note[data-s=hard] { border-color: #d8a64d; color: #f0d29a; }
+.brass-card .brass-note[data-s=out] { border-color: var(--hot); color: #ffb4b4; }
+.take-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.take-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.take-row .grow { flex: 1; }
+.kit-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; font-size: 12px; }
+.kit-bar select { height: 26px; }
+/* =================== v0.12: convertir MP3 → WAV =================== */
+.mo-tools { display: flex; justify-content: center; margin: 10px 0; }
+.conv .conv-drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; cursor: default; }
+.conv .conv-pick { display: flex; gap: 8px; }
+.conv .conv-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 6px; }
+.conv .conv-list { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0 10px; font-size: 12px; }
+.conv .conv-list:empty { display: none; }
+.conv .conv-row { display: flex; gap: 10px; padding: 4px 10px; border-bottom: 1px solid var(--line); }
+.conv .conv-row .p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv .conv-row .s { color: var(--muted); white-space: nowrap; font-family: var(--mono); }
+.conv .conv-row .s.on { color: #d8a64d; } .conv .conv-row .s.ok { color: var(--live); } .conv .conv-row .s.bad { color: var(--hot); }
+.ins-pads { margin-top: var(--s3); }
+.ins-pads .pads-panel { max-width: 1100px; }
+.ins-pads .pad b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

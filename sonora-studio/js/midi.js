@@ -6,7 +6,7 @@
  *  cambiar de sonido, pausar, grabar, GO, saltar de sección…).
  *   1. Mapa MIDI  (pads.map): nota o CC → acción o control.  Manda sobre lo demás.
  *   2. Pads       (pads.notes): notas del canal de pads → los 16 pads.
- *   3. Resto de notas → Instrumento. CC64 = sustain, pitch bend = afinación.
+ *   3. Resto de notas → Instrumento. CC64 = sustain, CC1 (rueda/joystick) = vibrato, pitch bend = afinación.
  *  Preajuste AKAI MPK mini: pads 36–51 en canal 10, perillas K1–K8 = CC 70–77.
  * ========================================================================= */
 (() => {
@@ -95,7 +95,7 @@
     if (type === 0xb0) {
       const m = findMap('cc', chan, d1);
       const prev = M.last[d1] ?? 0; M.last[d1] = d2;
-      if (!m) { if (d1 === 64) window.SonoraInstrument?.setSustain(d2 >= 64); return; }
+      if (!m) { if (d1 === 64) window.SonoraInstrument?.setSustain(d2 >= 64); else if (d1 === 1) window.SonoraInstrument?.setMod?.(d2 / 127); return; }
       if (A().controls.has(m.target)) {
         if (m.mode === 'rel') {
           // codificadores sin fin: 1–63 suben, 65–127 bajan

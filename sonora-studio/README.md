@@ -20,7 +20,7 @@ Estudio de sonido en el navegador para **teatro y cine**: score, soundtrack, amb
 
 Se abre el navegador con Soli. Deja abierta la ventana negra (la consola): mientras esté abierta, Soli funciona. Para cerrar el programa, ciérrala.
 
-- **La primera vez** Soli te pide crear tu cuenta. Esa cuenta es la del **administrador**. Desde **👥 Equipo** creas después las cuentas de los demás músicos.
+- **La primera vez** Soli te pide crear tu cuenta. Esa cuenta es la del **administrador**. Desde el botón de personas («Usuarios y permisos», a la derecha de la segunda barra) creas después las cuentas de los demás músicos.
 - **Si no instalaste Node.js**, el mismo archivo abre Soli en modo «solo en esta PC». Sirve para producir, pero sin trabajo en equipo, control desde el celular ni separación con IA.
 
 **Los otros dos músicos** abren desde su PC, en la misma red, la dirección que muestra la consola, por ejemplo `http://192.168.1.20:8080`. No instalan nada.
@@ -60,6 +60,38 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.12): metales y percusión con el AKAI, MP3 → WAV, barra superior terminada
+
+### Arreglos de metales desde el piano
+En **Instrumento → Sonido → Metales**: Trompeta, Trompeta con sordina, Fliscorno, Trombón, Corno francés, Tuba y Sección de metales. Se tocan con el teclado del MPK mini (o el de la pantalla o el del computador).
+- **Suenan como metales:** el brillo depende de la fuerza con que tocas, el ataque tiene el «labio» y el soplo del instrumento, y el vibrato entra tarde. La **rueda/joystick de modulación** del MPK (CC1) añade vibrato.
+- **Registro real:** las teclas que el instrumento no alcanza se ven apagadas, y Soli avisa si tocas fuera del registro. La tarjeta «Arreglo para…» muestra el registro cómodo.
+- **Nota escrita:** al tocar ves la nota que suena y la que se escribe, por ejemplo «Suena Si♭4 · se escribe Do5 (trompeta en Si♭)», y lo mismo para el corno en Fa.
+- **Partitura:** con «● Grabar en la pista» se graba el audio **y las notas**. Cada toma se exporta a **MIDI** tal como suena (para MuseScore, Sibelius o un DAW) o **ya transportada** para que el trompetista la lea directamente.
+
+### Percusión y efectos en los pads
+- Los **16 pads** están ahora también en **Instrumento** (además de Función → Lanzador). Cada golpe responde a la fuerza con que tocas el pad.
+- **Cargar kit…** pone en el banco A, el B o los 16 pads uno de estos kits, sintetizados dentro de Soli (sin archivos ni internet):
+  - **Batería:** bombo, caja, hi-hats, toms, platos, aro, palmas, pandereta, shaker, cencerro…
+  - **Percusión orquestal:** timbales, bombo de concierto, redoble, platillos, plato en crescendo, gong, triángulo, campana tubular, glockenspiel, woodblock, castañuelas, cajón…
+  - **Efectos de obra:** trueno, campanas de iglesia, puerta, pasos, destello, aparición, latidos, rugido, espadas, multitud, viento, lluvia…
+- Con **«y en las teclas»** el mismo kit queda también en el teclado (C1 = primer pad).
+- En **Diseño**, cualquier sonido que generes va a un pad con **«→ Pad…»**.
+- Cargar un kit se deshace con Ctrl+Z.
+
+### Convertir MP3 a WAV
+En **Separar → «Convertir MP3 a WAV…»** (o «MP3 → WAV» con una canción abierta):
+- **Un archivo, varios o carpetas enteras** (con subcarpetas). Elige o arrastra.
+- Cada WAV **conserva la frecuencia original** del MP3 (o la que elijas: 44,1 o 48 kHz) y se guarda en **16 bits** (con dither), **24 bits** o **32 bits flotante**.
+- **Dónde se guarda:** en Chrome o Edge, en una carpeta «WAV» dentro de la carpeta original (repitiendo sus subcarpetas) o en la carpeta que elijas. Si no, en un ZIP o como descarga directa.
+- Todo se convierte en tu computador; no se sube nada. Si un archivo está dañado se marca y sigue con los demás. Opcional: también M4A, AAC, OGG, OPUS, FLAC y AIFF.
+
+### Barra superior terminada (fases 3 y 4)
+- **Segunda fila:** navegación por grupos con una sola marca para la vista activa (línea verde azulada); el número de cada vista va en su tooltip. A la derecha, con iconos: ✦ Asistente · Nuevo · Abrir · ··· · estado · Escucha conjunta · Chat · Usuarios · conectados · tu cuenta. **La lista de conectados ya no te incluye**: tú tienes tu propio botón.
+- **Pantallas estrechas:** primero se ocultan las etiquetas de grupo, luego el nombre del proyecto. MIDI, Plugins, Remoto y Ayuda pasan a un menú **···**. Exportar queda solo con su icono y se oculta el TIEMPO. Al final la navegación se desplaza (con un borde desvanecido) y la vista activa se mueve sola a la vista. Transporte, posición, BPM y compás no se ocultan nunca.
+- **Teclado:** Tab recorre las dos filas en orden, con foco visible. Enter activa el botón enfocado. Espacio sigue siendo Play / GO.
+- Informe y capturas: `docs/diseno_header/informe_final.md`.
+
 ## Lo nuevo (v0.11): se llama Soli y la barra superior es nueva
 
 - **Nuevo nombre:** Soli. Cambian el título, el logo, los lanzadores (`ABRIR SOLI.bat`, `Abrir Soli.command`, `abrir-soli.sh`), los mensajes y la extensión de los proyectos (`.soli`).
@@ -70,7 +102,6 @@ Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separaci
   - **Nombre del proyecto y estado de guardado** junto al logo (solo con datos reales: «Sincronizado», «Guardando…», «Guardado 21:55»).
   - **Iconos SVG** (conjunto Lucide, local) y **tooltips propios** con el atajo; todos los botones solo-icono tienen etiqueta para lectores de pantalla.
 - **Funciona sin internet:** las fuentes Inter y JetBrains Mono ya van dentro del programa (`fonts/`), no se piden a Google.
-- Quedan para las fases 3 y 4: la fila 2 (navegación, ✦, Nuevo/Abrir, equipo), el menú de desbordamiento y el resto del responsive.
 - Documentación de las fases en `docs/diseno_header/`.
 
 ## Lo nuevo (v0.10): Función, motor de cues para teatro
@@ -510,7 +541,7 @@ sonora-studio/
 ├── js/clipfx.js         capas de efectos por clip (eco, salas, filtro, EQ…)
 ├── js/production.js     Producción, Diseño y Función
 ├── js/script-import.js  importar guion técnico (.docx / .txt)
-├── js/stems.js · instrument.js · sampler.js · pads.js · live.js · midi.js
+├── js/stems.js · instrument.js · sampler.js · pads.js · kits.js (kits de percusión y efectos) · convert.js (MP3 → WAV) · live.js · midi.js
 ├── js/remote.js         receptor del control remoto
 ├── js/layout.js         personalización, «Acerca de», edición
 ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas

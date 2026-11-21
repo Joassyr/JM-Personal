@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Soli', version: '0.11.0', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.12.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -135,13 +135,68 @@ const SonoraLayout = (() => {
     const bar = $('.top-actions'), help = $('#btn-help');
     const add = (attrs, icon) => { const b = el('button', { class: 'btn', ...attrs }, SoliIcons.svg(icon)); bar.insertBefore(b, help); return b; };
     const sep = (before) => bar.insertBefore(el('span', { class: 'tb-sep', 'aria-hidden': 'true' }), before);
-    const midi = add({ id: 'midi-dot', title: 'MIDI y controladores', onclick: () => SonoraMIDI.openSettings() }, 'piano');
-    add({ title: 'Plugins', onclick: () => SonoraPluginUI.openManager() }, 'plug');
-    add({ title: 'Control remoto: celular y OSC', onclick: () => SonoraRemote.openModal() }, 'smartphone');
+    const midi = add({ id: 'midi-dot', class: 'btn ovf', title: 'MIDI y controladores', onclick: () => SonoraMIDI.openSettings() }, 'piano');
+    add({ class: 'btn ovf', title: 'Plugins', onclick: () => SonoraPluginUI.openManager() }, 'plug');
+    add({ class: 'btn ovf', title: 'Control remoto: celular y OSC', onclick: () => SonoraRemote.openModal() }, 'smartphone');
+    // menú de desbordamiento: en barras estrechas MIDI, plugins, remoto y ayuda pasan aquí, en el mismo orden
+    add({ id: 'tb-more', class: 'btn', title: 'Más herramientas', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => overflowMenu(e.currentTarget) }, 'ellipsis');
     const cfg = add({ title: 'Personalizar la interfaz', onclick: openCustomize }, 'settings');
+    help.classList.add('ovf');
     sep(midi); sep(cfg); // [deshacer · rehacer] | [MIDI · plugins · remoto] | [ajustes · ayuda] | exportar
     $('.topbar .logo').addEventListener('click', () => openAbout(false));
     window.SoliTips?.scan($('.topbar'));
+  }
+  /** Menú [···] de la fila 1: lista los botones marcados .ovf con su icono, nombre y atajo; cada entrada pulsa el botón original. */
+  function overflowMenu(anchor) {
+    const old = $('#tb-menu'); if (old) { old.remove(); anchor.setAttribute('aria-expanded', 'false'); return; }
+    const items = $$('.topbar .top-actions .ovf');
+    const menu = el('div', { id: 'tb-menu', class: 'soli-menu', role: 'menu', 'aria-label': 'Más herramientas' });
+    const outside = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(false); };
+    const close = (focus) => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); if (focus) anchor.focus(); };
+    items.forEach((b) => {
+      const t = b.dataset.tip || b.title || b.getAttribute('aria-label') || '', m = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(t);
+      const icon = b.querySelector('svg')?.cloneNode(true);
+      menu.append(el('button', { role: 'menuitem', tabindex: '-1', onclick: () => { close(false); b.click(); } }, icon, el('span', {}, m ? m[1] : t), m ? el('kbd', {}, m[2]) : null));
+    });
+    menu.addEventListener('keydown', (e) => {
+      const bs = [...menu.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); bs[0].focus(); } else if (e.key === 'End') { e.preventDefault(); bs[bs.length - 1].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(true); }
+      e.stopPropagation();
+    });
+    document.body.append(menu);
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = r.bottom + 4 + 'px'; menu.style.left = Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, r.right - menu.offsetWidth)) + 'px';
+    anchor.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', outside, true);
+    menu.querySelector('button')?.focus();
+  }
+  /* ---------------- fila 2: navegación ---------------- */
+  function navSetup() {
+    const nav = $('#views'); if (!nav) return;
+    nav.querySelectorAll('button').forEach((b) => {
+      const n = b.querySelector('span')?.textContent.trim(), label = [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim();
+      const extra = b.getAttribute('title');
+      b.setAttribute('title', `${label}${extra ? ': ' + extra.charAt(0).toLowerCase() + extra.slice(1) : ''}${n ? ` (${n})` : ''}`);
+    });
+    // etiquetas de grupo: se ocultan solo cuando con ellas la navegación ya no cabe (umbral medido, no supuesto)
+    let wideNeed = 0;
+    const fit = () => {
+      if (!nav.classList.contains('compact')) { if (nav.scrollWidth > nav.clientWidth + 1) { wideNeed = nav.scrollWidth; nav.classList.add('compact'); } }
+      else if (nav.clientWidth >= wideNeed) nav.classList.remove('compact');
+    };
+    const edges = () => { const m = nav.scrollWidth - nav.clientWidth; nav.classList.toggle('more-l', m > 1 && nav.scrollLeft > 1); nav.classList.toggle('more-r', m > 1 && nav.scrollLeft < m - 1); };
+    const sync = () => {
+      nav.querySelectorAll('button').forEach((b) => { if (b.classList.contains('active')) { if (b.getAttribute('aria-current') !== 'page') b.setAttribute('aria-current', 'page'); } else if (b.hasAttribute('aria-current')) b.removeAttribute('aria-current'); });
+      fit();
+      const a = nav.querySelector('button.active'); if (a && nav.scrollWidth > nav.clientWidth) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      edges();
+    };
+    new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    nav.addEventListener('scroll', edges, { passive: true });
+    new ResizeObserver(sync).observe(nav);
+    sync(); window.SoliTips?.scan($('.viewbar'));
   }
   /* ---------------- bloque de identidad: nombre del proyecto y estado de guardado ---------------- */
   const Ident = { name: '', state: '', text: '' };
@@ -155,7 +210,7 @@ const SonoraLayout = (() => {
   /** Lo llaman collab.js al guardar o sincronizar: «ok», «saving», «off» (con servidor) o «local» (solo en este navegador). */
   function setSaveState(state, text) { Ident.state = state; Ident.text = text; paintIdent(); }
   function init() {
-    ui = load(); topButtons(); splitters(); applyUI(); paintIdent(); setInterval(paintIdent, 1500);
+    ui = load(); topButtons(); navSetup(); splitters(); applyUI(); paintIdent(); setInterval(paintIdent, 1500);
     // versión visible en la pantalla de inicio (para saber qué copia se abrió)
     document.querySelector('.splash-card')?.append(Object.assign(document.createElement('div'), { className: 'splash-version', textContent: 'Versión ' + SonoraEdition.version }));
     const n = SonoraEdition.launches(), s = SonoraEdition.support;

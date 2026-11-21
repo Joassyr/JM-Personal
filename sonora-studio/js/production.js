@@ -451,7 +451,8 @@
         tgt,
         el('button', { class: 'btn' + (des.result ? ' primary' : ''), onclick: () => assignResult(g.name) }, 'Asignar a la obra'),
         el('button', { class: 'btn', onclick: () => saveResult(g) }, 'Guardar en biblioteca'),
-        el('button', { class: 'btn', onclick: () => resultToArrangement(g) }, '→ Arreglo')));
+        el('button', { class: 'btn', onclick: () => resultToArrangement(g) }, '→ Arreglo'),
+        padSelect(g)));
     requestAnimationFrame(() => drawPreview(cv, des.result));
   }
   function resultId(name) {
@@ -476,6 +477,13 @@
       if (item.status === 'pendiente') item.status = 'revision';
       SN.renderAll(); toast(`${code} — ${labels[+vi]} asignado`);
     } else linkBuffer(item, id);
+  }
+  /** «→ Pad»: deja el sonido generado en un pad para tocarlo con el AKAI o el celular. */
+  function padSelect(g) {
+    const s = el('select', { class: 'btn', title: 'Poner este sonido en un pad (AKAI MPK mini, celular)' }, el('option', { value: '' }, '→ Pad…'),
+      (window.SonoraPads?.pads().pads || []).map((p, i) => el('option', { value: i }, `${i < 8 ? 'A' : 'B'}${(i % 8) + 1} · ${p.label || '—'}`)));
+    s.onchange = () => { const i = s.value; s.value = ''; if (i === '') return; const id = resultId(g.name); if (id) window.SonoraKits?.toPad(+i, id, g.name, g.role || 'sfx'); };
+    return s;
   }
   function saveResult(g) { if (resultId(g.name)) toast('Guardado en la biblioteca (Diseño)'); }
   function resultToArrangement(g) {

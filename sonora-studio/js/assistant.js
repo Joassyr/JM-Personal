@@ -219,7 +219,7 @@
   }
 
   /* ---------------- botón en la barra superior ---------------- */
-  const btn = el('button', { class: 'btn ai-btn', id: 'btn-assistant', title: 'Asistente (Claude): consultas y generaciones con el contexto del proyecto', onclick: toggle }, '✦', el('span', { class: 'lbl' }, ' Asistente'));
+  const btn = el('button', { class: 'btn ai-btn', id: 'btn-assistant', title: 'Asistente (Claude): consultas y generaciones con el contexto del proyecto', 'aria-label': 'Asistente', onclick: toggle }, window.SoliIcons ? SoliIcons.svg('sparkles') : '✦');
   $('#people')?.before(btn);
   window.SonoraAssistant = { toggle, ask, context, md };
 })();

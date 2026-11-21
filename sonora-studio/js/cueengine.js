@@ -1267,6 +1267,7 @@
     const name = keyName(e), hk = hotkeyCues().find((c) => c.act.key === name);
     if (hk) { take(); if (e.repeat) return; hotkeyDown(hk); if (hk.act.mode === 'note') R.held.set(name, hk); return; }
     if (code === 'Space') { take(); if (!e.repeat) go(); return; }
+    if (k === 'Enter' && e.target.closest?.('.topbar, .viewbar') && e.target.matches('button, [role=button]')) return; // Enter activa el control del header que tiene el foco
     if (k === 'Enter') { take(); goSelected(); return; }
     if (k === 'Escape') { take(); if (e.shiftKey) fadeAll(); else if (window.SonoraProduction?.silenceAll) SonoraProduction.silenceAll(); else stopAll(); return; }
     if (k === 's' || k === 'S') { take(); skip(); return; }

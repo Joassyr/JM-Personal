@@ -23,12 +23,27 @@
     bajo: { name: 'Bajo sintético', kind: 'sub', waves: ['sawtooth', 'square'], detune: 4, sub: true, a: 0.005, d: 0.35, s: 0.5, r: 0.12, cutoff: 700, res: 3, fenv: 2.5, gain: 0.3 },
     organo: { name: 'Órgano', kind: 'additive', partials: [1, 2, 3, 4, 8], weights: [1, 0.7, 0.4, 0.3, 0.15], a: 0.01, d: 0.1, s: 1, r: 0.08, cutoff: 7000, res: 0.3, gain: 0.12 },
     lead: { name: 'Lead', kind: 'sub', waves: ['square', 'sawtooth'], detune: 6, a: 0.01, d: 0.3, s: 0.7, r: 0.25, cutoff: 2600, res: 4, fenv: 1.2, vib: 5.5, gain: 0.16 },
+    // metales: el brillo sube con la fuerza (velocidad) y con la nota, ataque con «labio» (subida de afinación y soplo),
+    // vibrato que entra tarde (más con la rueda de modulación). range = registro real; written = semitonos que se escribe por encima.
+    trompeta: { name: 'Trompeta', group: 'Metales', kind: 'brass', a: 0.03, d: 0.35, s: 0.86, r: 0.09, cutoff: 6000, res: 0.8, harm0: 2.4, harmV: 9, blat: 0.4, scoop: 35, breath: 0.1, formant: [1250, 5, 1.4], vib: 5.4, vibDelay: 0.45, gain: 0.2, range: [54, 82], comfy: [58, 77], written: 2, inst: 'trompeta en Si♭', gm: 56 },
+    sordina: { name: 'Trompeta con sordina', group: 'Metales', kind: 'brass', a: 0.025, d: 0.3, s: 0.8, r: 0.08, cutoff: 6000, res: 0.8, harm0: 3, harmV: 8, blat: 0.25, scoop: 25, breath: 0.06, mute: [1700, 13, 4, 650], vib: 5.6, vibDelay: 0.4, gain: 0.24, range: [54, 82], comfy: [58, 77], written: 2, inst: 'trompeta en Si♭', gm: 59 },
+    fliscorno: { name: 'Fliscorno', group: 'Metales', kind: 'brass', a: 0.045, d: 0.4, s: 0.85, r: 0.12, cutoff: 6000, res: 0.6, harm0: 1.7, harmV: 4.5, blat: 0.12, scoop: 20, breath: 0.12, formant: [900, 3, 1.1], vib: 5.2, vibDelay: 0.5, gain: 0.24, range: [52, 79], comfy: [55, 74], written: 2, inst: 'fliscorno en Si♭', gm: 56 },
+    trombon: { name: 'Trombón', group: 'Metales', kind: 'brass', a: 0.045, d: 0.4, s: 0.86, r: 0.12, cutoff: 6000, res: 0.8, harm0: 2, harmV: 7, blat: 0.3, scoop: 28, breath: 0.08, formant: [560, 4, 1.2], vib: 5, vibDelay: 0.55, gain: 0.22, range: [40, 72], comfy: [43, 67], written: 0, inst: 'trombón (en Do, clave de fa)', gm: 57 },
+    corno: { name: 'Corno francés', group: 'Metales', kind: 'brass', a: 0.06, d: 0.45, s: 0.88, r: 0.16, cutoff: 6000, res: 0.6, harm0: 1.5, harmV: 4, blat: 0.12, scoop: 15, breath: 0.05, formant: [420, 3, 1], vib: 4.8, vibDelay: 0.6, vibDepth: 0.6, gain: 0.26, range: [35, 77], comfy: [41, 72], written: 7, inst: 'corno en Fa', gm: 60 },
+    tuba: { name: 'Tuba', group: 'Metales', kind: 'brass', a: 0.07, d: 0.4, s: 0.88, r: 0.14, cutoff: 6000, res: 0.6, harm0: 1.4, harmV: 4, blat: 0.15, scoop: 15, breath: 0.05, formant: [300, 3, 1], vib: 4.5, vibDelay: 0.7, vibDepth: 0.5, gain: 0.3, range: [28, 58], comfy: [33, 53], written: 0, inst: 'tuba (en Do, clave de fa)', gm: 58 },
+    metales: { name: 'Sección de metales', group: 'Metales', kind: 'brass', section: 3, a: 0.035, d: 0.35, s: 0.86, r: 0.12, cutoff: 6000, res: 0.8, harm0: 2.2, harmV: 8, blat: 0.35, scoop: 30, breath: 0.08, formant: [1000, 4, 1.2], vib: 5.3, vibDelay: 0.5, vibDepth: 0.7, gain: 0.15, gm: 61 },
   };
-  const ins = { preset: 'pad', over: {}, octave: 0, dest: null, vel: 0.8, sustain: false, voices: new Map(), sustained: new Set(), plugin: null, pluginInst: null, rec: null };
+  const noteES = (m) => ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'][((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  let noiseBuf = null;
+  const breathNoise = () => { if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; };
+  const liveVibs = new Set();
+  const ins = { mod: 0, takes: [], preset: 'pad', over: {}, octave: 0, dest: null, vel: 0.8, sustain: false, voices: new Map(), sustained: new Set(), plugin: null, pluginInst: null, rec: null };
   const out = ctx.createGain(); out.gain.value = 1;
   ins.bend = 0; ins.bendRange = 2;
   const liveOscs = new Set();
   /** Pitch bend del controlador: v en −1…1 (rango ±2 semitonos). */
+  /** Rueda de modulación (CC1): más vibrato en las notas que suenan y en las siguientes. */
+  function setMod(v) { ins.mod = Math.max(0, Math.min(1, v)); liveVibs.forEach((x) => x.g.gain.setTargetAtTime(x.base * (1 + ins.mod * 3), ctx.currentTime, 0.05)); }
   function setBend(v) { ins.bend = v * ins.bendRange * 100; liveOscs.forEach((o) => o.detune.setTargetAtTime((o.baseDetune || 0) + ins.bend, ctx.currentTime, 0.01)); }
   function route() {
     try { out.disconnect(); } catch (e) { /* */ }
@@ -60,23 +75,64 @@
       [[800, 1], [1150, 0.6], [2900, 0.25]].forEach(([fr, w]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = 8; const bg = ctx.createGain(); bg.gain.value = w * 3; mix.connect(b); b.connect(bg); bg.connect(flt); });
     } else if (p.kind === 'additive') {
       p.partials.forEach((r, i) => { const o = osc('sine', f * r), og = ctx.createGain(); og.gain.value = p.weights[i] / 2; o.connect(og); og.connect(flt); });
+    } else if (p.kind === 'brass') {
+      // brillo: armónicos que dejan pasar el filtro según la nota y la fuerza (pp ≈ 2–3, ff ≈ 10 armónicos)
+      const top = Math.min(16000, f * (p.harm0 + p.harmV * Math.pow(vel, 1.4)) * (p.cutoff / 6000));
+      flt.frequency.cancelScheduledValues(t); flt.frequency.setValueAtTime(Math.max(120, f * 1.1), t);
+      flt.frequency.linearRampToValueAtTime(top * (1 + p.blat * vel), t + p.a); flt.frequency.setTargetAtTime(top, t + p.a, 0.09);
+      const n = p.section || 1, mix = ctx.createGain(); mix.gain.value = 1 / Math.sqrt(n); mix.connect(flt);
+      for (let i = 0; i < n; i++) {
+        const det = n > 1 ? (i - (n - 1) / 2) * 9 : 0, t0 = t + (n > 1 ? i * 0.011 : 0);
+        const o = osc('sawtooth', f, det), og = ctx.createGain();
+        o.detune.cancelScheduledValues(t); o.detune.setValueAtTime(det + ins.bend - p.scoop * (0.6 + 0.4 * vel), t); o.detune.linearRampToValueAtTime(det + ins.bend, t0 + 0.06);
+        og.gain.setValueAtTime(0, t); og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(1, t0 + 0.004); o.connect(og); og.connect(mix);
+      }
+      // soplo en el ataque
+      const nz = ctx.createBufferSource(), nb = ctx.createBiquadFilter(), ng = ctx.createGain();
+      nz.buffer = breathNoise(); nb.type = 'bandpass'; nb.frequency.value = Math.min(9000, f * 4); nb.Q.value = 1.2;
+      ng.gain.setValueAtTime(p.breath * (0.4 + vel), t); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.09);
+      nz.connect(nb); nb.connect(ng); ng.connect(g); nz.start(t); nz.stop(t + 0.12);
+      // cuerpo del instrumento (formante) o sordina
+      if (p.formant || p.mute) {
+        flt.disconnect(); let last = flt;
+        if (p.mute) { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = p.mute[3]; last.connect(hp); last = hp; }
+        const [fr, db, q] = p.mute || p.formant, pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = fr; pk.gain.value = db; pk.Q.value = q;
+        last.connect(pk); pk.connect(g);
+      }
     } else if (p.kind === 'pluck') {
       const o = osc('triangle', f), o2 = osc('sine', f * 2), og = ctx.createGain(); og.gain.value = 0.3; o.connect(flt); o2.connect(og); og.connect(flt);
       flt.frequency.setValueAtTime(cut * 2, t); flt.frequency.exponentialRampToValueAtTime(Math.max(200, cut / 3), t + p.d);
     }
-    if (p.vib) { const l = osc('sine', p.vib), lg = ctx.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.6); l.connect(lg); nodes.filter((x) => x !== l).forEach((x) => lg.connect(x.frequency)); }
+    let vibRef = null;
+    if (p.vib) { const l = osc('sine', p.vib), lg = ctx.createGain(), base = f * 0.006 * (p.vibDepth ?? 1); lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + (p.vibDelay || 0)); lg.gain.linearRampToValueAtTime(base * (1 + ins.mod * 3), t + (p.vibDelay || 0) + 0.6); l.connect(lg); nodes.filter((x) => x !== l).forEach((x) => lg.connect(x.frequency)); vibRef = { g: lg, base }; liveVibs.add(vibRef); }
     return {
       release(at) {
         const rt = Math.max(at, ctx.currentTime);
         g.gain.cancelScheduledValues(rt); g.gain.setValueAtTime(g.gain.value, rt); g.gain.setTargetAtTime(0, rt, Math.max(0.01, p.r / 4));
         nodes.forEach((o) => { try { o.stop(rt + p.r * 2 + 0.1); } catch (e) { /* */ } });
+        if (vibRef) liveVibs.delete(vibRef);
         setTimeout(() => { try { g.disconnect(); } catch (e) { /* */ } }, (rt - ctx.currentTime + p.r * 2 + 0.3) * 1000);
       },
     };
   }
   function playNote(m, vel, t = ctx.currentTime) {
-    if (ins.plugin) { ins.pluginInst?.noteOn?.(m, vel, t); return { release: (at) => ins.pluginInst?.noteOff?.(m, at) }; }
-    return voice(m, vel, t);
+    let v;
+    if (ins.plugin) { ins.pluginInst?.noteOn?.(m, vel, t); v = { release: (at) => ins.pluginInst?.noteOff?.(m, at) }; } else v = voice(m, vel, t);
+    checkRange(m);
+    if (ins.rec) { // mientras grabas, también se guardan las notas (para exportar MIDI / partitura)
+      const ev = { n: m, v: vel, t0: t, t1: null }; ins.rec.notes.push(ev);
+      const rel = v.release; v.release = (at) => { if (ev.t1 == null) ev.t1 = Math.max(at, ctx.currentTime); rel(at); };
+    }
+    return v;
+  }
+  /* ---------------- registro real y nota escrita (arreglos para metales) ---------------- */
+  let rangeWarn = 0;
+  function checkRange(m) {
+    const p = ins.plugin ? null : PRESETS[ins.preset]; if (!p?.range) return;
+    const nn = document.querySelector('#brass-note');
+    const out = m < p.range[0] || m > p.range[1], hard = !out && (m < p.comfy[0] || m > p.comfy[1]);
+    if (nn) { nn.textContent = `Suena ${noteES(m)}` + (p.written ? ` · se escribe ${noteES(m + p.written)} (${p.inst})` : ` · ${p.inst}`); nn.dataset.s = out ? 'out' : hard ? 'hard' : 'ok'; }
+    if (out && performance.now() - rangeWarn > 2500) { rangeWarn = performance.now(); toast(`${noteES(m)} está fuera del registro real de ${p.name.toLowerCase()} (${noteES(p.range[0])} – ${noteES(p.range[1])})`); }
   }
 
   /* ---------------- arpegiador ---------------- */
@@ -159,13 +215,14 @@
     node.port.onmessage = (e) => { const c = e.data; chunks[0].push(c[0]); chunks[1].push(c[1] || c[0]); };
     ins.recTap = node; out.connect(node);
     if (!S.playing) SN.play();
-    ins.rec = { node, chunks, track: t, start: SN.curBeat() };
+    ins.rec = { node, chunks, track: t, start: SN.curBeat(), t0: ctx.currentTime, notes: [], bpm: S.bpm, preset: ins.plugin ? null : ins.preset };
     render(); toast('Grabando el instrumento en ' + t.name);
   }
   function stopRec() {
     const r = ins.rec; if (!r) return;
     try { out.disconnect(r.node); } catch (e) { /* */ }
     r.node.port.onmessage = null; ins.recTap = null; ins.rec = null;
+    if (r.notes.length) { const end = ctx.currentTime; r.notes.forEach((x) => { if (x.t1 == null) x.t1 = end; }); ins.takes.unshift({ at: new Date(), bpm: r.bpm, start: r.start, t0: r.t0, preset: r.preset, notes: r.notes, name: (r.preset ? PRESETS[r.preset].name : 'Instrumento') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }); ins.takes.length = Math.min(ins.takes.length, 8); }
     const len = r.chunks[0].reduce((a, b) => a + b.length, 0);
     if (len < 128) { render(); return; }
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -174,6 +231,45 @@
     const id = SN.addBuffer(`${PRESETS[ins.preset]?.name || 'Instrumento'} ${new Date().toLocaleTimeString()}`, buf, 'Grabaciones');
     SN.commit(); r.track.clips.push(SN.makeClip(id, r.start)); SN.renderAll(); SN.renderLibrary(); render();
     toast('Toma del instrumento añadida a ' + r.track.name);
+  }
+
+  /* ---------------- exportar las notas de una toma a MIDI (.mid) ---------------- */
+  /** Archivo MIDI estándar (formato 0, 480 ticks por negra) con tempo, compás, programa GM y las notas; transpose en semitonos. */
+  function takeToMidi(tk, transpose = 0) {
+    const PPQ = 480, b = [], vlq = (n) => { const o = [n & 0x7f]; while ((n >>= 7)) o.unshift((n & 0x7f) | 0x80); return o; };
+    const str = (x) => [...new TextEncoder().encode(x)];
+    const evs = [];
+    const beatOf = (t) => tk.start + (t - tk.t0) * tk.bpm / 60;
+    tk.notes.forEach((x) => { const n = Math.max(0, Math.min(127, x.n + transpose)), on = Math.max(0, Math.round(beatOf(x.t0) * PPQ)), off = Math.max(on + 1, Math.round(beatOf(x.t1) * PPQ)); evs.push([on, 1, [0x90, n, Math.max(1, Math.round(x.v * 127))]], [off, 0, [0x80, n, 0]]); });
+    evs.sort((a, z) => a[0] - z[0] || a[1] - z[1]);
+    const p = tk.preset ? PRESETS[tk.preset] : null, us = Math.round(60e6 / tk.bpm);
+    const name = str(tk.name);
+    b.push(0, 0xff, 0x03, ...vlq(name.length), ...name);
+    b.push(0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255);
+    b.push(0, 0xff, 0x58, 4, S.sig || 4, 2, 24, 8);
+    b.push(0, 0xc0, p?.gm ?? 0);
+    let last = 0; evs.forEach(([t, , e]) => { b.push(...vlq(t - last), ...e); last = t; });
+    b.push(0, 0xff, 0x2f, 0);
+    const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, PPQ >> 8, PPQ & 255], len = b.length;
+    return new Blob([new Uint8Array([...head, 0x4d, 0x54, 0x72, 0x6b, (len >>> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...b])], { type: 'audio/midi' });
+  }
+  function downloadTake(tk, transpose) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(takeToMidi(tk, transpose));
+    a.download = tk.name.replace(/[^\wáéíóúñ\- ]+/gi, '').trim().replace(/\s+/g, '_') + (transpose ? '_escrito' : '') + '.mid';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  /** Tarjeta de arreglo: registro del instrumento, nota escrita y tomas grabadas para exportar. */
+  function brassCard() {
+    const p = ins.plugin ? null : PRESETS[ins.preset];
+    const takes = ins.takes.map((tk) => { const tp = tk.preset ? PRESETS[tk.preset] : null; return el('div', { class: 'take-row' }, el('span', {}, `${tk.name} · ${tk.notes.length} notas`), el('span', { class: 'grow' }),
+      el('button', { class: 'btn small', title: 'Notas tal como suenan (para MuseScore, Sibelius o cualquier DAW)', onclick: () => downloadTake(tk, 0) }, '⤓ MIDI'),
+      tp?.written ? el('button', { class: 'btn small', title: `Notas transportadas para leer directamente (${tp.inst})`, onclick: () => downloadTake(tk, tp.written) }, `⤓ MIDI escrito (${tp.inst.split(' ').pop()})`) : null); });
+    if (!p?.range && !takes.length) return null;
+    return el('section', { class: 'stems-card brass-card' }, el('h3', {}, p?.range ? 'Arreglo para ' + p.name.toLowerCase() : 'Notas grabadas'),
+      p?.range ? [el('p', { class: 'hint' }, `Registro real: ${noteES(p.range[0])} – ${noteES(p.range[1])} · cómodo: ${noteES(p.comfy[0])} – ${noteES(p.comfy[1])}. En el teclado, las teclas fuera del registro se ven apagadas.` + (p.written ? ` Se escribe ${p.written === 2 ? 'un tono' : p.written === 7 ? 'una quinta' : p.written + ' semitonos'} por encima de lo que suena (${p.inst}).` : '')),
+        el('div', { class: 'brass-note', id: 'brass-note', 'data-s': 'ok' }, 'Toca una nota…')] : null,
+      el('p', { class: 'hint' }, 'Fuerza = brillo (toca suave o fuerte). Rueda de modulación del MPK = más vibrato. Con «● Grabar en la pista» también se guardan las notas: expórtalas a MIDI para hacer la partitura.'),
+      takes.length ? el('div', { class: 'take-list' }, takes) : null);
   }
 
   /* ---------------- interfaz ---------------- */
@@ -187,7 +283,8 @@
     let wi = 0;
     for (let n = lo; n < hi; n++) {
       const black = [1, 3, 6, 8, 10].includes(n % 12);
-      const k = el('div', { class: 'pkey ' + (black ? 'black' : 'white'), 'data-n': n, style: black ? `left:calc(${wi} * var(--kw) - var(--kw) * .3)` : '' }, !black && n % 12 === 0 ? el('span', {}, noteName(n)) : null);
+      const rg = !ins.plugin && PRESETS[ins.preset]?.range, outR = rg && (n < rg[0] || n > rg[1]);
+      const k = el('div', { class: 'pkey ' + (black ? 'black' : 'white') + (outR ? ' out' : ''), 'data-n': n, style: black ? `left:calc(${wi} * var(--kw) - var(--kw) * .3)` : '' }, !black && n % 12 === 0 ? el('span', {}, noteName(n)) : null);
       if (!black) wi++;
       k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.setPointerCapture(e.pointerId); const r = k.getBoundingClientRect(); noteOn(n, Math.min(1, 0.4 + (e.clientY - r.top) / r.height * 0.6)); });
       k.addEventListener('pointerup', () => noteOff(n)); k.addEventListener('pointercancel', () => noteOff(n));
@@ -202,7 +299,8 @@
     const p = P();
     // un solo desplegable: sonidos de Soli + instrumentos de plugins (incluido «Mis sonidos»)
     const presetSel = el('select', { class: 'preset-select' },
-      el('optgroup', { label: 'Sonidos de Soli' }, Object.entries(PRESETS).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+      el('optgroup', { label: 'Sonidos de Soli' }, Object.entries(PRESETS).filter(([, x]) => !x.group).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+      el('optgroup', { label: 'Metales (tócalos desde el piano)' }, Object.entries(PRESETS).filter(([, x]) => x.group === 'Metales').map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
       el('optgroup', { label: 'Plugins de instrumento' }, SonoraPlugins.list('instrument').map((pl) => el('option', { value: 'i:' + pl.id, selected: ins.plugin === pl.id }, '🔌 ' + pl.name))));
     presetSel.onchange = () => {
       allOff(); const [k, id] = [presetSel.value.slice(0, 1), presetSel.value.slice(2)];
@@ -235,7 +333,8 @@
       el('div', { class: 'ins-grid' },
         el('section', { class: 'stems-card' }, el('h3', {}, 'Sonido'), presetBtns, pluginUI,
           ins.plugin ? null : el('div', { class: 'kn' }, K('Filtro', 'cutoff', 200, 16000, { log: true, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)) }), K('Resonancia', 'res', 0.1, 12, { log: true }), K('Ataque', 'a', 0.001, 3, { log: true, fmt: (v) => (v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(1) + 's') }), K('Caída', 'd', 0.05, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Sostén', 's', 0, 1, { fmt: (v) => Math.round(v * 100) + '%' }), K('Relajación', 'r', 0.02, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Volumen', 'gain', 0.02, 0.6, { fmt: (v) => Math.round(v * 100) }))),
-        arpCard),
+        arpCard, brassCard()),
+      window.SonoraPads ? el('section', { class: 'stems-card ins-pads' }, el('h3', {}, 'Pads · percusión y efectos (AKAI MPK mini)'), SonoraPads.panel()) : null,
       el('div', { class: 'piano-wrap' }, el('div', { class: 'oct' }, el('button', { class: 'btn small', onclick: () => { ins.octave = Math.max(-3, ins.octave - 1); render(); } }, '− Octava'), el('b', { class: 'mono' }, noteName(base()) + ' – ' + noteName(base() + 35)), el('button', { class: 'btn small', onclick: () => { ins.octave = Math.min(3, ins.octave + 1); render(); } }, '+ Octava'),
         el('button', { class: 'btn small ghost', onclick: allOff }, 'Silenciar notas')), keyboard()));
   }
@@ -255,7 +354,8 @@
   const presetIds = () => Object.keys(PRESETS);
   function setPreset(id) { if (!PRESETS[id]) return; allOff(); ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst = null; render(); toast('Sonido: ' + PRESETS[id].name); }
   function stepPreset(d) { const ids = presetIds(), i = ids.indexOf(ins.preset); setPreset(ids[(i + d + ids.length) % ids.length]); }
+  function usePlugin(id) { const pl = SonoraPlugins.get(id); if (!pl) return; allOff(); ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = pl.create(ctx, out); render(); }
   function shiftOctave(d) { ins.octave = Math.max(-3, Math.min(3, ins.octave + d)); render(); toast('Octava ' + (ins.octave > 0 ? '+' : '') + ins.octave); }
   function toggleArp() { arp.on = !arp.on; arp.held = []; allOff(); render(); toast('Arpegiador ' + (arp.on ? 'encendido' : 'apagado')); }
-  window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route, setBend, setPreset, stepPreset, shiftOctave, toggleArp, toggleRec, ensureWorklet, render };
+  window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route, setBend, setMod, takeToMidi, usePlugin, setPreset, stepPreset, shiftOctave, toggleArp, toggleRec, ensureWorklet, render };
 })();

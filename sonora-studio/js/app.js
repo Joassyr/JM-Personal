@@ -1566,6 +1566,8 @@
     const tag = e.target.tagName;
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'SELECT' || e.target.isContentEditable) return;
     const k = e.key, mod = e.ctrlKey || e.metaKey;
+    // Enter sobre un control del header con foco de teclado: lo activa (no dispara el atajo de la vista). Espacio sigue siendo transporte / GO.
+    if (k === 'Enter' && !mod && e.target.closest?.('.topbar, .viewbar') && e.target.matches('button, [role=button], [role=menuitem]')) return;
     if (!$('#help').classList.contains('hidden') && k !== 'Escape' && k !== '?') return;
     if (Views[S.view]?.onKey && !mod && Views[S.view].onKey(e)) return;
     if (k === ' ') { e.preventDefault(); S.playing ? pause() : play(); }

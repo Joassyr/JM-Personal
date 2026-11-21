@@ -304,21 +304,30 @@
   function renderPeople() {
     const box = $('#people'); if (!box) return;
     box.innerHTML = '';
+    const ic = (n) => window.SoliIcons.svg(n);
+    const sep = () => el('span', { class: 'tb-sep', 'aria-hidden': 'true' });
     if (!C.online) {
       box.append(
         el('span', { class: 'hint', id: 'autosave-note', title: 'El proyecto se guarda solo en este navegador' }, 'Autoguardado'),
         ...projectButtons());
+      window.SoliTips?.scan(box);
       return;
     }
-    box.append(...projectButtons());
+    box.append(...projectButtons(), sep());
     box.append(el('span', { id: 'sync-dot', class: 'sync-dot ' + syncState }));
-    const av = el('div', { class: 'avatars' });
-    C.onlineUsers.slice(0, 5).forEach((u) => av.append(el('i', { style: `--uc:${u.color}`, title: `${u.name} · ${ROLE_LABEL[u.role] || u.role}${u.view ? ' · en ' + u.view : ''}` }, initials(u.name))));
-    box.append(av);
-    box.append(el('button', { class: 'btn' + (C.follow ? ' on' : ''), title: 'Escucha conjunta: cuando alguien da Play, todos los que la tengan activa reproducen desde el mismo punto', onclick: () => { C.follow = !C.follow; renderPeople(); toast(C.follow ? 'Escucha conjunta activada' : 'Escucha conjunta desactivada'); } }, C.follow ? '⇄ Juntos' : '⇄'));
-    box.append(el('button', { class: 'btn', title: 'Chat del equipo', onclick: toggleChat }, '💬', C.unread ? el('span', { class: 'badge' }, C.unread) : null));
-    if (isAdmin()) box.append(el('button', { class: 'btn', title: 'Usuarios y permisos', onclick: openAdmin }, '👥', el('span', { class: 'lbl' }, ' Equipo')));
-    box.append(el('button', { class: 'btn me', title: `${C.me?.name} · ${ROLE_LABEL[C.me?.role]}`, onclick: openMe }, el('i', { style: `--uc:${C.me?.color}` }, initials(C.me?.name || '?'))));
+    box.append(el('button', { class: 'btn' + (C.follow ? ' on' : ''), 'aria-pressed': String(!!C.follow), title: 'Escucha conjunta: cuando alguien da Play, todos los que la tengan activa reproducen desde el mismo punto', onclick: () => { C.follow = !C.follow; renderPeople(); toast(C.follow ? 'Escucha conjunta activada' : 'Escucha conjunta desactivada'); } }, ic('headphones')));
+    box.append(el('button', { class: 'btn', title: 'Chat del equipo', onclick: toggleChat }, ic('message-square'), C.unread ? el('span', { class: 'badge' }, C.unread) : null));
+    if (isAdmin()) box.append(el('button', { class: 'btn', title: 'Usuarios y permisos', onclick: openAdmin }, ic('users')));
+    // conectados: solo los demás (tú tienes tu propio botón a la derecha)
+    const others = C.onlineUsers.filter((u) => u.id !== C.me?.id);
+    if (others.length) {
+      const av = el('div', { class: 'avatars', role: 'list', 'aria-label': 'Conectados' });
+      others.slice(0, 5).forEach((u) => av.append(el('i', { role: 'listitem', title: `${u.name} · ${ROLE_LABEL[u.role] || u.role}${u.view ? ' · en ' + u.view : ''}`, 'aria-label': `${u.name}, conectado` }, initials(u.name))));
+      if (others.length > 5) av.append(el('i', { class: 'more', role: 'listitem', title: others.slice(5).map((u) => u.name).join(', ') }, '+' + (others.length - 5)));
+      box.append(sep(), av);
+    }
+    box.append(el('button', { class: 'btn me', title: `${C.me?.name} · ${ROLE_LABEL[C.me?.role]} (tu cuenta)`, 'aria-label': `Tu cuenta: ${C.me?.name}`, onclick: openMe }, el('i', {}, initials(C.me?.name || '?'))));
+    window.SoliTips?.scan(box);
   }
   function toggleChat() {
     let d = $('#chat');
@@ -459,14 +468,15 @@
   function projectButtons() {
     const canNew = !C.online || isAdmin();
     const canFile = !C.online || perm('createTracks');
+    const ic = (n) => window.SoliIcons.svg(n);
     return [
-      canNew ? el('button', { class: 'btn', title: 'Crear un proyecto nuevo (el actual queda en Copias de seguridad)', onclick: openNewProject }, '＋ Nuevo') : null,
-      canFile ? el('label', { class: 'btn', title: 'Abrir un proyecto .soli (también abre los .sonora de versiones anteriores)' }, '⤒ Abrir', el('input', { type: 'file', accept: '.soli,.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })) : null,
+      canNew ? el('button', { class: 'btn txt', title: 'Crear un proyecto nuevo (el actual queda en Copias de seguridad)', onclick: openNewProject }, ic('plus'), el('span', { class: 'lbl' }, 'Nuevo')) : null,
+      canFile ? el('label', { class: 'btn txt', tabindex: '0', role: 'button', title: 'Abrir un proyecto .soli (también abre los .sonora de versiones anteriores)', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input').click(); } } }, ic('folder-open'), el('span', { class: 'lbl' }, 'Abrir'), el('input', { type: 'file', accept: '.soli,.sonora,.json', hidden: true, onchange: (e) => openFile(e.target.files[0]) })) : null,
       (() => {
-        const m = el('select', { class: 'btn proj-more', title: 'Guardar en archivo y copias de seguridad' },
-          el('option', { value: '' }, '⋯'), el('option', { value: 'save' }, '⤓ Guardar en archivo (.soli)'), el('option', { value: 'backups' }, '🕘 Copias de seguridad…'));
+        const m = el('select', { class: 'proj-more', 'aria-label': 'Más: guardar en archivo y copias de seguridad' },
+          el('option', { value: '' }, '⋯'), el('option', { value: 'save' }, 'Guardar en archivo (.soli)'), el('option', { value: 'backups' }, 'Copias de seguridad…'));
         m.onchange = () => { const v = m.value; m.value = ''; if (v === 'save') saveFile(); if (v === 'backups') openBackups(); };
-        return m;
+        return el('span', { class: 'btn more-w', title: 'Guardar en archivo y copias de seguridad' }, ic('ellipsis'), m);
       })(),
     ].filter(Boolean);
   }
