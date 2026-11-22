@@ -126,11 +126,11 @@
     main.append(el('div', { class: 'gen-actions' },
       el('button', { class: 'btn', onclick: stopPlay }, '■'),
       el('span', { class: 'sep' }), tgt,
-      el('button', { class: 'btn' + (des.result ? ' primary' : ''), disabled: !des.result, onclick: () => h.assignResult(g.name) }, 'Asignar a la obra'),
-      el('button', { class: 'btn', disabled: !des.result, onclick: () => h.saveResult(g) }, 'Guardar en biblioteca'),
-      el('button', { class: 'btn', disabled: !des.result, onclick: () => h.resultToArrangement(g) }, '→ Arreglo')));
+      el('button', { class: 'btn' + (des.result ? ' primary' : ''), disabled: !des.result, onclick: (e) => window.SoliUI.run(e.currentTarget, () => h.assignResult(g.name), { busy: 'Asignando…', done: 'Asignado', toast: false }) }, 'Asignar a la obra'),
+      el('button', { class: 'btn', disabled: !des.result, onclick: (e) => window.SoliUI.run(e.currentTarget, () => h.saveResult(g), { done: 'Guardado', toast: false }) }, 'Guardar en biblioteca'),
+      el('button', { class: 'btn', disabled: !des.result, onclick: (e) => window.SoliUI.run(e.currentTarget, () => h.resultToArrangement(g), { done: 'En el arreglo', toast: false }) }, '→ Arreglo')));
   }
   // al entrar con el servidor, se averigua una vez si la IA está activa (Diseño la abre primero)
   const iv = setInterval(() => { if (AI.status) return clearInterval(iv); if (C()?.online?.() && C()?.me?.()) refresh(); }, 2000);
-  window.SonoraSoundAI = { render, refresh, state: AI };
+  window.SonoraSoundAI = { render, refresh, state: AI, generateOne };
 })();

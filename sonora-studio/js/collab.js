@@ -372,7 +372,7 @@
         el('input', { name: 'password', placeholder: 'Contraseña inicial', required: true, minlength: 6 }),
         el('select', { name: 'role' }, d.roles.map((r) => el('option', { value: r, selected: r === 'musico' }, ROLE_LABEL[r]))),
         el('button', { class: 'btn primary', type: 'submit' }, '+ Crear usuario'));
-      form.onsubmit = async (e) => { e.preventDefault(); try { await api('/api/users', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) }); toast('Usuario creado'); render(await api('/api/users')); } catch (err) { toast(err.message); } };
+      form.onsubmit = async (e) => { e.preventDefault(); try { await api('/api/users', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) }); toast('✓ Usuario creado'); render(await api('/api/users')); } catch (err) { toast(err.message); } };
       body.append(el('p', { class: 'hint' }, 'Cada rol trae permisos por defecto; puedes ajustarlos uno por uno. Un músico sin «Todas las pistas» solo edita las pistas que crea y las que le asignes aquí.'), form);
       const tbl = el('div', { class: 'users' });
       d.users.forEach((u) => {
@@ -409,7 +409,7 @@
     for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
     const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.soli';
     SN.download(new Blob([JSON.stringify({ format: 'sonora-1', doc, audio })], { type: 'application/json' }), name);
-    toast('Proyecto guardado: ' + name);
+    toast('✓ Proyecto guardado: ' + name);
   }
   async function openFile(f) {
     if (!f) return;
@@ -507,11 +507,11 @@
     if (S.production) S.production.title = title;
     S.selTrack = S.tracks[0]?.id || null;
     if (C.online) {
-      try { await api('/api/project/new', { method: 'POST', body: JSON.stringify({ doc: docNow() }) }); C.allowLeave = true; toast('Proyecto creado. Recargando…'); setTimeout(() => location.reload(), 800); }
+      try { await api('/api/project/new', { method: 'POST', body: JSON.stringify({ doc: docNow() }) }); C.allowLeave = true; toast('✓ Proyecto creado. Recargando…'); setTimeout(() => location.reload(), 800); }
       catch (e) { C.applying = false; toast('No se pudo crear: ' + e.message); }
       return;
     }
-    C.applying = false; SN.Hooks.restored(); SN.renderLibrary(); SN.renderAll(); await autosave(); toast(`Proyecto «${title}» creado`);
+    C.applying = false; SN.Hooks.restored(); SN.renderLibrary(); SN.renderAll(); await autosave(); toast(`✓ Proyecto «${title}» creado`);
   }
   // copias locales: hasta 15, la más nueva primero (el audio ya vive en el almacén por id)
   async function pushLocalBackup(rec, why) {
@@ -545,10 +545,10 @@
       canRestore ? el('button', { class: 'btn', onclick: async () => {
         if (!confirm('¿Restaurar esta copia? El proyecto actual se guarda antes como otra copia.')) return;
         m.remove();
-        if (C.online) { try { await api('/api/backups/restore', { method: 'POST', body: JSON.stringify({ name: b.name }) }); C.allowLeave = true; toast('Copia restaurada. Recargando…'); setTimeout(() => location.reload(), 800); } catch (e) { toast(e.message); } return; }
+        if (C.online) { try { await api('/api/backups/restore', { method: 'POST', body: JSON.stringify({ name: b.name }) }); C.allowLeave = true; toast('✓ Copia restaurada. Recargando…'); setTimeout(() => location.reload(), 800); } catch (e) { toast(e.message); } return; }
         const list = (await SonoraStore.get('backups')) || []; const rec = list[b.i]; if (!rec) return;
         await pushLocalBackup({ doc: docNow(), title: S.production?.title || 'Proyecto' }, 'Antes de restaurar una copia');
-        SN.pause?.(); await loadLocal(rec); SN.renderLibrary(); SN.renderAll(); await autosave(); toast('Copia restaurada');
+        SN.pause?.(); await loadLocal(rec); SN.renderLibrary(); SN.renderAll(); await autosave(); toast('✓ Copia restaurada');
       } }, 'Restaurar') : null)));
   }
 

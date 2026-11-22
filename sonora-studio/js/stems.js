@@ -67,7 +67,7 @@
     try {
       const r = await SonoraDSP.separate(st.original, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
       setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
-      toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : 'Pistas separadas');
+      st.doneMsg = `Listo: ${Object.keys(r.stems).length} pistas separadas`; toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : '✓ ' + st.doneMsg);
     } catch (e) { toast('Error al separar: ' + e.message); }
     st.busy = null; render();
   }
@@ -95,8 +95,8 @@
         const res = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token() } });
         stems[k] = await ctx.decodeAudioData(await res.arrayBuffer());
       }
-      setStems(stems);
-      toast(`${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
+      setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
+      toast(`✓ ${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
       st.note = job.note || '';
     } catch (e) { toast('Separación IA: ' + e.message); }
     st.busy = null; render();
@@ -187,7 +187,7 @@
       if (st.rows[k]) { t.volDb = st.rows[k].vol > 0 ? 20 * Math.log10(st.rows[k].vol) : -60; t.mute = st.rows[k].mute; t.pan = st.rows[k].pan; }
       t.clips.push(SN.makeClip(id, beat));
     }
-    SN.applyAll(); SN.renderAll(); SN.setView('arrange'); toast('Pistas añadidas al arreglo');
+    SN.applyAll(); SN.renderAll(); SN.setView('arrange'); toast('✓ Pistas añadidas al arreglo');
   }
   function toLive() {
     if (!window.SonoraLive) return;
@@ -225,7 +225,7 @@
       el('option', { value: 'live' }, '→ Crear canción en Live'),
       el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
       el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
-    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('Guardado en la biblioteca (Stems)'); } };
+    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
     return sel;
   }
   function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
@@ -279,7 +279,7 @@
           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
-      el('div', { class: 'mo-actions' }, methodSel, el('button', { class: 'btn primary', disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.stems ? 'Separar de nuevo' : 'Separar'), exportMenu(), el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV', onclick: () => window.SonoraConvert?.open() }, 'MP3 → WAV'), dropZone(true))));
+      el('div', { class: 'mo-actions' }, methodSel, st.stems && !st.busy ? el('span', { class: 'done-chip', role: 'status' }, '✓ ' + (st.doneMsg || 'Pistas separadas')) : null, el('button', { class: 'btn' + (st.stems ? '' : ' primary'), disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.busy ? 'Separando…' : st.stems ? 'Separar otra vez' : 'Separar'), exportMenu(), el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV', onclick: () => window.SonoraConvert?.open() }, 'MP3 → WAV'), dropZone(true))));
     if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
     if (st.note) box.append(el('p', { class: 'hint' }, st.note));
     // pistas: nombre · M/S · onda con lo reproducido iluminado · volumen

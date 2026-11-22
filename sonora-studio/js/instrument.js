@@ -43,8 +43,8 @@
   const liveOscs = new Set();
   /** Pitch bend del controlador: v en −1…1 (rango ±2 semitonos). */
   /** Rueda de modulación (CC1): más vibrato en las notas que suenan y en las siguientes. */
-  function setMod(v) { ins.mod = Math.max(0, Math.min(1, v)); liveVibs.forEach((x) => x.g.gain.setTargetAtTime(x.base * (1 + ins.mod * 3), ctx.currentTime, 0.05)); }
-  function setBend(v) { ins.bend = v * ins.bendRange * 100; liveOscs.forEach((o) => o.detune.setTargetAtTime((o.baseDetune || 0) + ins.bend, ctx.currentTime, 0.01)); }
+  function setMod(v) { ins.mod = Math.max(0, Math.min(1, v)); ins.pluginInst?.cc?.(1, ins.mod * 127); liveVibs.forEach((x) => x.g.gain.setTargetAtTime(x.base * (1 + ins.mod * 3), ctx.currentTime, 0.05)); }
+  function setBend(v) { ins.pluginInst?.bend?.(v); ins.bend = v * ins.bendRange * 100; liveOscs.forEach((o) => o.detune.setTargetAtTime((o.baseDetune || 0) + ins.bend, ctx.currentTime, 0.01)); }
   function route() {
     try { out.disconnect(); } catch (e) { /* */ }
     const t = SN.getTrack(ins.dest) || S.tracks.find((x) => x.id === S.selTrack) || S.tracks[0];
@@ -192,6 +192,7 @@
   }
   function setSustain(on) {
     ins.sustain = on;
+    if (ins.pluginInst?.cc) { ins.pluginInst.cc(64, on ? 127 : 0); if (ins.plugin === 'external') { ins.sustain = false; return; } } // el plugin externo maneja su propio sustain
     if (!on) { ins.sustained.forEach((n) => { ins.voices.get(n)?.release(ctx.currentTime); ins.voices.delete(n); }); ins.sustained.clear(); }
   }
   function allOff() { ins.voices.forEach((v) => v.release(ctx.currentTime)); ins.voices.clear(); arp.held = []; $$k().forEach((k) => k.classList.remove('down')); }
@@ -225,12 +226,15 @@
     if (r.notes.length) { const end = ctx.currentTime; r.notes.forEach((x) => { if (x.t1 == null) x.t1 = end; }); ins.takes.unshift({ at: new Date(), bpm: r.bpm, start: r.start, t0: r.t0, preset: r.preset, notes: r.notes, name: (r.preset ? PRESETS[r.preset].name : 'Instrumento') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }); ins.takes.length = Math.min(ins.takes.length, 8); }
     const len = r.chunks[0].reduce((a, b) => a + b.length, 0);
     if (len < 128) { render(); return; }
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let o = 0; for (const x of r.chunks[c]) { d.set(x, o); o += x.length; } }
+    // plugin externo: descuenta la latencia medida de ida y vuelta para que la toma quede en su lugar
+    const skip = Math.min(len - 128, Math.round((ins.pluginInst?.latency || 0) * ctx.sampleRate));
+    const buf = ctx.createBuffer(2, len - skip, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let o = -skip; for (const x of r.chunks[c]) { if (o >= 0) d.set(x, o); else if (o + x.length > 0) d.set(x.subarray(-o), 0); o += x.length; } }
     // recorta el silencio final
-    const id = SN.addBuffer(`${PRESETS[ins.preset]?.name || 'Instrumento'} ${new Date().toLocaleTimeString()}`, buf, 'Grabaciones');
+    const srcName = ins.plugin === 'library' ? (window.SonoraExt?.lib.cur?.name || 'Librería') : ins.plugin === 'external' ? 'Plugin externo' : ins.plugin ? (SonoraPlugins.get(ins.plugin)?.name || 'Instrumento') : (PRESETS[ins.preset]?.name || 'Instrumento');
+    const id = SN.addBuffer(`${srcName} ${new Date().toLocaleTimeString()}`, buf, 'Grabaciones');
     SN.commit(); r.track.clips.push(SN.makeClip(id, r.start)); SN.renderAll(); SN.renderLibrary(); render();
-    toast('Toma del instrumento añadida a ' + r.track.name);
+    toast('✓ Toma del instrumento añadida a ' + r.track.name);
   }
 
   /* ---------------- exportar las notas de una toma a MIDI (.mid) ---------------- */
@@ -262,8 +266,8 @@
   function brassCard() {
     const p = ins.plugin ? null : PRESETS[ins.preset];
     const takes = ins.takes.map((tk) => { const tp = tk.preset ? PRESETS[tk.preset] : null; return el('div', { class: 'take-row' }, el('span', {}, `${tk.name} · ${tk.notes.length} notas`), el('span', { class: 'grow' }),
-      el('button', { class: 'btn small', title: 'Notas tal como suenan (para MuseScore, Sibelius o cualquier DAW)', onclick: () => downloadTake(tk, 0) }, '⤓ MIDI'),
-      tp?.written ? el('button', { class: 'btn small', title: `Notas transportadas para leer directamente (${tp.inst})`, onclick: () => downloadTake(tk, tp.written) }, `⤓ MIDI escrito (${tp.inst.split(' ').pop()})`) : null); });
+      el('button', { class: 'btn small', title: 'Notas tal como suenan (para MuseScore, Sibelius o cualquier DAW)', onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, 0), { done: 'Descargado', toast: 'Listo: MIDI en Descargas' }) }, '⤓ MIDI'),
+      tp?.written ? el('button', { class: 'btn small', title: `Notas transportadas para leer directamente (${tp.inst})`, onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, tp.written), { done: 'Descargado', toast: 'Listo: MIDI escrito en Descargas' }) }, `⤓ MIDI escrito (${tp.inst.split(' ').pop()})`) : null); });
     if (!p?.range && !takes.length) return null;
     return el('section', { class: 'stems-card brass-card' }, el('h3', {}, p?.range ? 'Arreglo para ' + p.name.toLowerCase() : 'Notas grabadas'),
       p?.range ? [el('p', { class: 'hint' }, `Registro real: ${noteES(p.range[0])} – ${noteES(p.range[1])} · cómodo: ${noteES(p.comfy[0])} – ${noteES(p.comfy[1])}. En el teclado, las teclas fuera del registro se ven apagadas.` + (p.written ? ` Se escribe ${p.written === 2 ? 'un tono' : p.written === 7 ? 'una quinta' : p.written + ' semitonos'} por encima de lo que suena (${p.inst}).` : '')),

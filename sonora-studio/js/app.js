@@ -350,7 +350,7 @@
         const id = addBuffer('Toma ' + new Date().toLocaleTimeString(), buf, 'Grabaciones');
         commit();
         t.clips.push(makeClip(id, S.recStart, { fadeIn: 0.005, fadeOut: 0.01 }));
-        renderAll(); toast('Toma grabada en ' + t.name);
+        renderAll(); toast('✓ Toma grabada en ' + t.name);
       } catch (e) { toast('No se pudo procesar la grabación'); }
     };
     S.recTrack = t.id; S.recorder = rec; S.recording = true;
@@ -377,7 +377,7 @@
         ids.push(addBuffer(f.name.replace(/\.[^.]+$/, ''), buf, fcat));
       } catch (e) { toast('No se pudo leer ' + f.name); }
     }
-    if (ids.length) { renderLibrary(); toast(`${ids.length} archivo(s) importado(s)`); }
+    if (ids.length) { renderLibrary(); toast(`✓ ${ids.length} archivo(s) importado(s)`); }
     return ids;
   }
 
@@ -414,30 +414,27 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   async function exportMix() {
-    toast('Renderizando mezcla…');
-    const buf = await renderOffline(null); if (!buf) return;
-    download(Engine.encodeWav(buf, 24), `sonora-mezcla-${S.bpm}bpm.wav`);
-    toast('Mezcla exportada (WAV 44.1 kHz / 16 bit)');
+    const buf = await renderOffline(null); if (!buf) throw new Error('no hay nada que exportar');
+    download(Engine.encodeWav(buf, 24), `soli-mezcla-${S.bpm}bpm.wav`);
+    return `WAV ${Math.round(buf.sampleRate / 100) / 10} kHz · 24 bits · ${Math.floor(buf.duration / 60)}:${String(Math.round(buf.duration % 60)).padStart(2, '0')}`;
   }
   async function exportStems() {
     const ts = S.tracks.filter((t) => t.clips.length);
-    if (!ts.length) return toast('No hay pistas con clips');
+    if (!ts.length) throw new Error('no hay pistas con clips');
     for (const t of ts) {
-      toast('Renderizando stem: ' + t.name);
       const buf = await renderOffline(t);
       if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`);
     }
-    toast(`${ts.length} stems exportados`);
+    return `${ts.length} stems exportados`;
   }
   async function exportRoleStems() {
     const roles = ROLES.filter((r) => S.tracks.some((t) => (t.role || 'score') === r.id && t.clips.length));
-    if (!roles.length) return toast('No hay pistas con clips');
+    if (!roles.length) throw new Error('no hay pistas con clips');
     for (const r of roles) {
-      toast('Renderizando stem de ' + r.name);
       const buf = await renderOffline(null, r.id);
       if (buf) download(Engine.encodeWav(buf, 24), `stem-${r.code}.wav`);
     }
-    toast(`${roles.length} stems por categoría exportados`);
+    return `${roles.length} stems por categoría exportados`;
   }
 
   /* =================== PREVIEW DE BIBLIOTECA =================== */
@@ -452,8 +449,8 @@
   /* =================== UI GENERAL =================== */
   let toastTimer;
   function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    const t = $('#toast'), ok = /^✓/.test(msg); t.textContent = msg; t.classList.toggle('ok', ok); t.classList.add('show'); t.setAttribute('role', 'status');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ok ? 2800 : 1800);
   }
   function setView(v) {
     S.view = v; document.body.dataset.view = v;
@@ -1516,7 +1513,11 @@
     $('#zoom').oninput = (e) => setZoom(+e.target.value);
     $$('#views button').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
     $('#btn-undo').onclick = undo; $('#btn-redo').onclick = redo;
-    $('#btn-export').onclick = exportMix; $('#btn-export2').onclick = exportMix; $('#btn-stems').onclick = exportStems; $('#btn-stems-role').onclick = exportRoleStems;
+    const UI = window.SoliUI, mixDone = (d) => 'Mezcla exportada · ' + d;
+    UI.bind($('#btn-export'), exportMix, { busy: 'Exportando…', done: 'Exportada', toast: false, after: (d) => d && toast('✓ ' + mixDone(d)) });
+    UI.bind($('#btn-export2'), exportMix, { busy: 'Exportando la mezcla…', done: mixDone });
+    UI.bind($('#btn-stems'), exportStems, { busy: 'Exportando stems…', done: (r) => r });
+    UI.bind($('#btn-stems-role'), exportRoleStems, { busy: 'Exportando…', done: (r) => r });
     $('#btn-help').onclick = () => $('#help').classList.remove('hidden');
     $('#help-close').onclick = () => $('#help').classList.add('hidden');
     $('#help').onclick = (e) => { if (e.target.id === 'help') $('#help').classList.add('hidden'); };
@@ -1529,7 +1530,7 @@
     $('#file-input').onchange = async (e) => { await importFiles(e.target.files); e.target.value = ''; };
     $('#folder-input').onchange = async (e) => { const n = e.target.files.length; if (n > 300 && !confirm(`La carpeta tiene ${n} archivos. ¿Importarlos todos?`)) return; await importFiles(e.target.files); e.target.value = ''; };
     $('#lib-search').oninput = renderLibrary;
-    $('#btn-regen').onclick = regenLibrary;
+    window.SoliUI.bind($('#btn-regen'), regenLibrary, { busy: 'Ajustando…', done: (r) => r });
     const lib = $('#lib-list');
     lib.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); lib.classList.add('dragover'); } });
     lib.addEventListener('dragleave', () => lib.classList.remove('dragover'));
@@ -1599,12 +1600,11 @@
     return ids;
   }
   async function regenLibrary() {
-    toast(`Regenerando loops a ${S.bpm} BPM…`);
     Object.values(S.buffers).forEach((b) => { if (['Loops', 'Texturas', 'Percusión', 'FX Cinemáticos'].includes(b.cat)) b.hidden = true; });
     const ids = await loadLibrary();
     // actualiza slots de sesión que apunten a loops con el mismo nombre
     S.tracks.forEach((t) => t.slots.forEach((s, i) => { if (s && ids[s.name]) t.slots[i] = { ...s, bufferId: ids[s.name] }; }));
-    renderAll(); toast('Biblioteca sincronizada al tempo');
+    renderAll(); return `Biblioteca a ${S.bpm} BPM`;
   }
   function buildDemo(ids) {
     const bar = S.sig;

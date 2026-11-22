@@ -173,11 +173,12 @@ const SonoraPlugins = (() => {
     const file = el('input', { type: 'file', accept: '.js,text/javascript', hidden: true, onchange: async (e) => {
       const f = e.target.files[0]; if (!f) return;
       if (!confirm(`Un plugin es código que se ejecuta en Soli. Instala solo plugins de personas de confianza.\n\n¿Instalar «${f.name}»?`)) return;
-      try { const ids = SonoraPlugins.installUser(await f.text(), f.name); toast('Instalado: ' + ids.join(', ')); render(); SN.renderDevices(); } catch (err) { toast('No se pudo instalar: ' + err.message); }
+      try { const ids = SonoraPlugins.installUser(await f.text(), f.name); toast('✓ Instalado: ' + ids.join(', ')); render(); SN.renderDevices(); } catch (err) { toast('No se pudo instalar: ' + err.message); }
     } });
     m.append(el('div', { class: 'modal-card wide' },
       el('header', { class: 'modal-head' }, el('h2', {}, 'Plugins'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
-      el('p', { class: 'hint' }, 'Soli corre en el navegador, que no puede abrir plugins VST/AU nativos. En su lugar usa plugins de Web Audio en JavaScript: efectos e instrumentos que se instalan desde un archivo .js. Hay un ejemplo comentado en la carpeta plugins/ para crear los tuyos.'),
+      el('p', { class: 'hint' }, 'Instrumentos de Native Instruments, Spitfire Audio y otras marcas (VST3 / AU): se usan desde Instrumento → Sonido → «Plugin externo». Soli les manda las notas y recibe su sonido. Librerías SFZ, SF2 y Decent Sampler: Instrumento → Sonido → «Librería». También puedes instalar plugins de Web Audio escritos en JavaScript (.js); hay un ejemplo en la carpeta plugins/.'),
+      el('div', { class: 'gen-actions' }, el('button', { class: 'btn', onclick: () => window.SonoraExt?.openGuide() }, 'Cómo usar Kontakt, Komplete y Spitfire…'), el('button', { class: 'btn', onclick: () => { m.remove(); SN.setView('instrument'); } }, 'Ir a Instrumento')),
       el('div', { class: 'gen-actions' }, el('label', { class: 'btn primary' }, '+ Instalar plugin (.js)', file)), listBox));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m); render();

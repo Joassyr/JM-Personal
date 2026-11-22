@@ -87,7 +87,7 @@
     }
     if (item.status === 'pendiente') item.status = 'revision';
     SN.renderLibrary(); SN.renderAll();
-    toast(`${item.code} generado · revísalo y márcalo como Listo cuando te convenza`);
+    toast(`✓ ${item.code} generado · revísalo y márcalo como Listo cuando te convenza`);
   }
   function linkBuffer(item, bufferId) {
     SN.commit(); item.bufferId = bufferId; item.variants = null;
@@ -423,48 +423,61 @@
       }
     });
     const cv = el('canvas', { class: 'gen-wave' });
-    const status = el('span', { class: 'gen-status' }, des.result ? `${fmtDur(des.result.duration)} · ${des.result.layers || 1} capa(s)` : 'Ajusta las perillas y pulsa Generar');
+    const describe = (b) => (b ? `${fmtDur(b.duration)} · ${b.credit ? (/freesound/.test(b.credit) ? 'Grabación real: ' + b.credit : b.credit) : `sintético · ${b.layers || 1} capa(s)`}` : 'Elige una grabación real, créalo con IA o genera la versión sintética');
+    const status = el('span', { class: 'gen-status' }, describe(des.result));
     const doGen = async (layer) => {
-      status.textContent = 'Generando…';
       const b = await g.render({ ...des.params });
-      if (layer && des.result) { const m = mixLayers([des.result, b]); m.layers = (des.result.layers || 1) + 1; des.result = m; } else { des.result = b; b.layers = 1; }
-      drawPreview(cv, des.result); status.textContent = `${fmtDur(des.result.duration)} · ${des.result.layers} capa(s)`;
+      if (layer && des.result) { const m = mixLayers([des.result, b]); m.layers = (des.result.layers || 1) + 1; m.credit = des.result.credit; des.result = m; } else { des.result = b; b.layers = 1; }
+      drawPreview(cv, des.result); status.textContent = describe(des.result);
       playResult();
     };
+    const useResult = (b, info) => { b.layers = 1; if (!b.credit && info?.credit) b.credit = info.credit; des.result = b; drawPreview(cv, b); status.textContent = describe(b); playResult(); paintActions(); };
     let src = null;
     const playResult = () => { ctx.resume(); if (src) { try { src.stop(); } catch (e) { /* */ } } if (!des.result) return; src = ctx.createBufferSource(); src.buffer = des.result; src.connect(SN.buses[g.role].input); src.start(); };
     const stopResult = () => { if (src) { try { src.stop(); } catch (e) { /* */ } src = null; } };
     const tgt = el('select', { class: 'target-select' }, el('option', { value: '' }, '— Elegir destino de la obra —'), targetOptions().map(([v, n]) => el('option', { value: v, selected: des.target === v }, n)));
     tgt.onchange = () => { des.target = tgt.value; };
     const r = roleOf(g.role);
+    const UI = window.SoliUI;
+    const genBtn = el('button', { class: 'btn' }, '✦ Generar sintético'), layBtn = el('button', { class: 'btn', title: 'Genera otra versión y la mezcla encima de lo que hay' }, '+ Capa');
+    genBtn.onclick = () => UI.run(genBtn, () => doGen(false), { busy: 'Generando…', done: 'Generado', toast: false });
+    layBtn.onclick = () => UI.run(layBtn, () => doGen(true), { busy: 'Generando…', done: 'Capa añadida', toast: false });
+    const actions = el('div', { class: 'gen-actions' });
+    const paintActions = () => {
+      const has = !!des.result, aBtn = el('button', { class: 'btn' + (has ? ' primary' : ''), disabled: !has }, 'Asignar a la obra');
+      aBtn.onclick = () => UI.run(aBtn, () => assignResult(g.name), { busy: 'Asignando…', done: 'Asignado', toast: false });
+      const sBtn = el('button', { class: 'btn', disabled: !has }, 'Guardar en biblioteca'); sBtn.onclick = () => UI.run(sBtn, () => saveResult(g), { done: 'Guardado', toast: false });
+      const rBtn = el('button', { class: 'btn', disabled: !has }, '→ Arreglo'); rBtn.onclick = () => UI.run(rBtn, () => resultToArrangement(g), { done: 'En el arreglo', toast: false });
+      actions.innerHTML = '';
+      actions.append(el('button', { class: 'btn', disabled: !has, onclick: playResult }, '▶ Escuchar'), el('button', { class: 'btn', disabled: !has, title: 'Parar', 'aria-label': 'Parar', onclick: stopResult }, '■'), el('span', { class: 'sep' }), tgt, aBtn, sBtn, rBtn, padSelect(g));
+    };
+    const origDoGen = doGen; const doGen2 = async (layer) => { await origDoGen(layer); paintActions(); }; // tras generar, las acciones se activan
+    genBtn.onclick = () => UI.run(genBtn, () => doGen2(false), { busy: 'Generando…', done: 'Generado', toast: false });
+    layBtn.onclick = () => UI.run(layBtn, () => doGen2(true), { busy: 'Generando…', done: 'Capa añadida', toast: false });
+    paintActions();
     main.append(
       el('header', { class: 'gen-head', style: `--rc:${r.color}` }, el('span', { class: 'code' }, r.code), el('div', {}, el('h2', {}, g.name), el('p', {}, g.desc))),
-      knobs,
-      el('p', { class: 'hint knob-hint' }, 'Perillas: arrastra hacia arriba o abajo (Shift = fino) · rueda del ratón · doble clic vuelve al valor sugerido.'),
       el('div', { class: 'gen-preview' }, cv, status),
-      el('div', { class: 'gen-actions' },
-        el('button', { class: 'btn' + (des.result ? '' : ' primary'), onclick: () => doGen(false) }, des.result ? '✦ Generar otra vez' : '✦ Generar'),
-        el('button', { class: 'btn', title: 'Genera otra versión y la mezcla encima', onclick: () => doGen(true) }, '+ Capa'),
-        el('button', { class: 'btn', onclick: playResult }, '▶ Escuchar'),
-        el('button', { class: 'btn', onclick: stopResult }, '■'),
-        el('span', { class: 'sep' }),
-        tgt,
-        el('button', { class: 'btn' + (des.result ? ' primary' : ''), onclick: () => assignResult(g.name) }, 'Asignar a la obra'),
-        el('button', { class: 'btn', onclick: () => saveResult(g) }, 'Guardar en biblioteca'),
-        el('button', { class: 'btn', onclick: () => resultToArrangement(g) }, '→ Arreglo'),
-        padSelect(g)));
+      actions,
+      window.SonoraReal ? SonoraReal.panel({ gen: g, params: des.params, role: g.role, onResult: (b, info) => useResult(b, info) }) : null,
+      el('details', { class: 'synth-box', open: !window.SonoraReal || undefined },
+        el('summary', {}, 'Sintético (sin internet): ajusta y genera'),
+        knobs,
+        el('p', { class: 'hint knob-hint' }, 'Perillas: arrastra hacia arriba o abajo (Shift = fino) · rueda del ratón · doble clic vuelve al valor sugerido. También ajustan lo que se busca en «Más real».'),
+        el('div', { class: 'gen-actions' }, genBtn, layBtn)));
     requestAnimationFrame(() => drawPreview(cv, des.result));
   }
   function resultId(name) {
     if (!des.result) { toast('Primero genera un sonido'); return null; }
     if (des.result._id && S.buffers[des.result._id]) return des.result._id;
     des.result._id = SN.addBuffer(name, des.result, 'Diseño');
+    if (des.result.credit) { S.buffers[des.result._id].credit = des.result.credit; if (S.production && /freesound/.test(des.result.credit)) { S.production.credits = S.production.credits || []; if (!S.production.credits.includes(des.result.credit)) S.production.credits.push(des.result.credit); } }
     SN.renderLibrary();
     return des.result._id;
   }
   function assignResult(name) {
-    if (!des.target) return toast('Elige un destino de la obra');
-    if (!can('production')) return toast('No tienes permiso de producción');
+    if (!des.target) throw new Error('elige un destino de la obra');
+    if (!can('production')) throw new Error('no tienes permiso de producción');
     const [kind, code, vi] = des.target.split(':');
     const item = kind === 'cue' ? cue(code) : asset(code);
     const id = resultId(`${code} · ${name}`); if (!id) return;
@@ -475,7 +488,7 @@
       item.variants[+vi] = { label: labels[+vi], bufferId: id };
       item.bufferId = item.variants.find((v) => v.bufferId)?.bufferId;
       if (item.status === 'pendiente') item.status = 'revision';
-      SN.renderAll(); toast(`${code} — ${labels[+vi]} asignado`);
+      SN.renderAll(); toast(`✓ ${code} — ${labels[+vi]} asignado`);
     } else linkBuffer(item, id);
   }
   /** «→ Pad»: deja el sonido generado en un pad para tocarlo con el AKAI o el celular. */
@@ -485,13 +498,13 @@
     s.onchange = () => { const i = s.value; s.value = ''; if (i === '') return; const id = resultId(g.name); if (id) window.SonoraKits?.toPad(+i, id, g.name, g.role || 'sfx'); };
     return s;
   }
-  function saveResult(g) { if (resultId(g.name)) toast('Guardado en la biblioteca (Diseño)'); }
+  function saveResult(g) { if (!resultId(g.name)) throw new Error('primero elige o genera un sonido'); toast('✓ Guardado en la biblioteca (Diseño)'); }
   function resultToArrangement(g) {
-    const id = resultId(g.name); if (!id) return;
+    const id = resultId(g.name); if (!id) throw new Error('primero elige o genera un sonido');
     SN.commit();
     let t = S.tracks.find((x) => (x.role || 'score') === g.role);
     if (!t) t = SN.createTrack(roleOf(g.role).name.split(' · ')[0], { role: g.role, color: roleOf(g.role).color });
-    t.clips.push(SN.makeClip(id, SN.curBeat())); S.selTrack = t.id; SN.renderAll(); toast(`Colocado en «${t.name}»`);
+    t.clips.push(SN.makeClip(id, SN.curBeat())); S.selTrack = t.id; SN.renderAll(); toast(`✓ Colocado en «${t.name}»`);
   }
   function renderNarration(main) {
     const p = P();
@@ -542,7 +555,7 @@
             el('button', { class: 'btn', onclick: () => { if (src) try { src.stop(); } catch (e) { /* */ } } }, '■')),
           el('h4', { class: 'mini' }, 'Procesos de voz'),
           el('div', { class: 'gen-actions wrap' }, proc('vozNarrador', 'Narrador'), proc('vozCelestial', 'Celestial'), proc('vozTinieblas', 'Tinieblas'), proc('vozFuera', 'Fuera de escena'), proc('vozEco', 'Eco')),
-          el('div', { class: 'gen-actions wrap' }, tgt, el('button', { class: 'btn primary', onclick: () => assignResult('Narración') }, 'Asignar'), el('button', { class: 'btn', onclick: () => resultToArrangement({ name: 'Narración', role: 'voz' }) }, '→ Arreglo')))));
+          el('div', { class: 'gen-actions wrap' }, tgt, el('button', { class: 'btn primary', onclick: (e) => window.SoliUI.run(e.currentTarget, () => assignResult('Narración'), { busy: 'Asignando…', done: 'Asignado', toast: false }) }, 'Asignar'), el('button', { class: 'btn', onclick: (e) => window.SoliUI.run(e.currentTarget, () => resultToArrangement({ name: 'Narración', role: 'voz' }), { done: 'En el arreglo', toast: false }) }, '→ Arreglo')))));
     renderTakes();
     requestAnimationFrame(() => drawPreview(cv, des.result));
   }
@@ -582,7 +595,7 @@
     const msg = el('p', { class: 'hint' }, 'La PC y la consola deben estar en la misma red (cable o Wi‑Fi del router). Las PreSonus StudioLive no usan este protocolo: con ellas, usa los cues MIDI de Live.');
     const m = el('div', { class: 'modal' }, el('div', { class: 'modal-card' }, el('header', { class: 'modal-head' }, el('h2', {}, 'Consola de audio (OSC)'), el('button', { class: 'icon-btn', onclick: () => m.remove() }, '✕')),
       el('div', { class: 'np-box' }, el('label', {}, el('span', {}, 'Modelo'), model), el('label', {}, el('span', {}, 'IP de la consola'), host), el('label', {}, el('span', {}, 'Puerto'), port), msg,
-        el('div', { class: 'row-form' }, el('button', { class: 'btn primary', onclick: async () => { try { await C.api('/api/console', { method: 'POST', body: JSON.stringify({ host: host.value, port: +port.value, model: model.value }) }); toast('Consola guardada'); m.remove(); } catch (e) { msg.textContent = e.message; } } }, 'Guardar'),
+        el('div', { class: 'row-form' }, el('button', { class: 'btn primary', onclick: async () => { try { await C.api('/api/console', { method: 'POST', body: JSON.stringify({ host: host.value, port: +port.value, model: model.value }) }); toast('✓ Consola guardada'); m.remove(); } catch (e) { msg.textContent = e.message; } } }, 'Guardar'),
           el('button', { class: 'btn', onclick: async () => { try { await C.api('/api/console/send', { method: 'POST', body: JSON.stringify({ lines: '/xinfo' }) }); msg.textContent = 'Enviado /xinfo (consulta inofensiva). Si la consola está en la red, lo recibe.'; } catch (e) { msg.textContent = e.message; } } }, 'Enviar prueba')))));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); }); m.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(m);
   }

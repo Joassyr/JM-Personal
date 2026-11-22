@@ -1357,3 +1357,51 @@ body:not([data-view="stems"]) .mo-bar { display: none; }
 .ins-pads { margin-top: var(--s3); }
 .ins-pads .pads-panel { max-width: 1100px; }
 .ins-pads .pad b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* =================== v0.13: estados de las acciones (trabajando → ✓ listo) =================== */
+.btn, .icon-btn, .pad, .preset-select, .views button { transition: background-color .12s, border-color .12s, color .12s, transform .06s, box-shadow .12s, opacity .12s; }
+.btn.is-busy { cursor: progress; opacity: .85; }
+.btn.is-busy:not(.topbar *)::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: soli-spin .7s linear infinite; }
+.btn.is-done { border-color: #19b89a !important; color: #c9f7ec !important; background: rgba(25,184,154,.16) !important; }
+.btn.is-error { border-color: var(--hot) !important; color: #ffd0d0 !important; }
+.topbar .btn.is-busy { opacity: .6; }
+@keyframes soli-spin { to { transform: rotate(360deg); } }
+#toast.ok { border-color: #19b89a; background: #12302b; color: #d6fbf2; }
+.done-banner { display: grid; gap: 4px; margin: 12px 0 4px; padding: 12px 14px; border: 1px solid #19b89a; background: rgba(25,184,154,.10); border-radius: 10px; animation: soli-in .18s ease-out; }
+.done-banner b { color: #c9f7ec; font-size: 15px; }
+.done-banner p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.done-banner.warn { border-color: #d8a64d; background: rgba(216,166,77,.10); }
+.done-banner.warn b { color: #f3d9a4; }
+.modal:not(.hidden) .modal-card { animation: soli-in .16s ease-out; }
+@keyframes soli-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn.is-busy::before, .done-banner, .modal .modal-card { animation: none !important; } }
+/* plugins externos y librerías */
+.ext-panel { display: grid; gap: 8px; margin-top: 8px; }
+.ext-grid { display: grid; grid-template-columns: 1fr 100px; gap: 8px; }
+.ext-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ext-meter { flex: 1; min-width: 80px; height: 6px; border-radius: 3px; background: var(--bg2); overflow: hidden; }
+.ext-meter i { display: block; height: 100%; width: 0; background: #19b89a; }
+.ext-state { margin: 0; font-size: 12px; color: var(--muted); }
+.ext-state[data-s=ok] { color: #9ee8d6; } .ext-state[data-s=warn] { color: #f3d9a4; }
+.ext-libs { display: grid; gap: 4px; margin-top: 4px; }
+.ext-lib { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 6px; border-radius: 6px; }
+.ext-lib.on { background: rgba(25,184,154,.10); } .ext-lib .grow { flex: 1; }
+.guide-steps { display: grid; gap: 10px; padding-left: 20px; } .guide-steps p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.choose-list { width: 100%; min-height: 160px; }
+.done-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; border: 1px solid #19b89a; background: rgba(25,184,154,.12); color: #c9f7ec; font-size: 12px; white-space: nowrap; animation: soli-in .18s ease-out; }
+.real-box { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); display: grid; gap: 10px; }
+.real-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.real-head b { font-size: 14px; }
+.real-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+@media (max-width: 1100px) { .real-cols { grid-template-columns: 1fr; } }
+.real-col { display: grid; gap: 8px; align-content: start; }
+.real-col .row-form { display: flex; gap: 6px; } .real-col .row-form input { flex: 1; }
+.real-col textarea { width: 100%; resize: vertical; }
+.real-list { display: grid; gap: 4px; max-height: 300px; overflow: auto; }
+.real-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.real-row:hover { background: var(--panel); }
+.real-meta { flex: 1; min-width: 0; display: grid; }
+.real-meta b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.real-meta small { color: var(--muted); font-size: 11px; }
+.synth-box { margin-top: 12px; }
+.synth-box > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 0; }

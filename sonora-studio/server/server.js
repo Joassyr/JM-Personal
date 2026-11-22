@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.13.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -280,6 +280,10 @@ const assistant = require('./assistant').create({
   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
 });
 
+const freesound = require('./freesound').create({
+  DATA, readJson, send, can: (u, k) => can(u, k),
+  saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+});
 const soundai = require('./soundai').create({
   DATA, readJson, send, can: (u, k) => can(u, k),
   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
@@ -395,6 +399,7 @@ async function api(req, res, url) {
     }
     if (await assistant.handle(p, m, req, res, me)) return;
     if (await soundai.handle(p, m, req, res, me)) return;
+    if (await freesound.handle(p, m, req, res, me, url)) return;
     if (p === '/api/console' && m === 'GET') return send(res, 200, settings.console || { host: '', port: 10023, model: 'x32' });
     if (p === '/api/console' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador configura la consola' });
@@ -724,6 +729,7 @@ server.listen(PORT, HOST, () => {
   console.log('  Separación IA: revisando en segundo plano…');
   const as = assistant.status();
   console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SOLI lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
+  console.log(`  Sonido real: ${freesound.status().configured ? 'Freesound listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido real)'}`);
   console.log(`  Sonido IA:  ${soundai.status().configured ? 'ElevenLabs listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido con IA)'}`);
   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
   console.log('');

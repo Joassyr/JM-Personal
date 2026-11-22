@@ -705,7 +705,7 @@
     if (data.zonas && typeof data.zonas === 'object') Object.entries(data.zonas).forEach(([z, ch]) => { if (cfg().zones[z]) cfg().zones[z].ch = String(Array.isArray(ch) ? ch.join('-') : ch); });
     R.cursor = nextManual(0); R.chk = null; route();
     const missing = check().missing.length;
-    toast(`Importadas ${list.length} cues${missing ? ` · ${missing} con archivo faltante` : ''}`);
+    toast(`✓ Importadas ${list.length} cues${missing ? ` · ${missing} con archivo faltante` : ''}`);
     log('—', `Importadas ${list.length} cues`);
     render();
     return list.length;
@@ -940,7 +940,7 @@
     R.multi.clear(); toast(`Renumeradas ${list.length} cues`); paintList(); paintSide(); paintBulk();
   }
   let clip = null;
-  function copySel() { clip = cues().filter((c) => R.multi.has(c.code) || (!R.multi.size && c.code === R.sel)).map((c) => JSON.parse(JSON.stringify(c))); if (clip.length) toast(`Copiadas ${clip.length} cues (Ctrl+V para pegar)`); }
+  function copySel() { clip = cues().filter((c) => R.multi.has(c.code) || (!R.multi.size && c.code === R.sel)).map((c) => JSON.parse(JSON.stringify(c))); if (clip.length) toast(`✓ Copiadas ${clip.length} cues (Ctrl+V para pegar)`); }
   function paste() {
     if (!clip?.length || !editable()) return;
     SN.commit(); const list = cues(); let at = R.sel ? list.findIndex((c) => c.code === R.sel) + 1 : list.length;
@@ -1134,7 +1134,7 @@
   }
   async function saveVersion() {
     const label = prompt('Nombre de la versión (ej. Ensayo general 12-dic):', 'Ensayo ' + new Date().toLocaleDateString()); if (!label) return;
-    try { await window.SonoraCollab?.saveVersion?.(label); toast('Versión guardada: la recuperas en ⋯ → Copias de seguridad'); log('—', 'Versión guardada: ' + label); } catch (e) { toast('No se pudo guardar: ' + e.message); }
+    try { await window.SonoraCollab?.saveVersion?.(label); toast('✓ Versión guardada: la recuperas en ⋯ → Copias de seguridad'); log('—', 'Versión guardada: ' + label); } catch (e) { toast('No se pudo guardar: ' + e.message); }
   }
   function printList() {
     const w = window.open('', '_blank'); if (!w) return toast('Permite ventanas emergentes para imprimir');

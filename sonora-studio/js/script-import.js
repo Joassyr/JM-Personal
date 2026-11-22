@@ -206,7 +206,7 @@ const SonoraScriptImport = (() => {
       Object.keys(names).forEach((r) => { if (!S.tracks.some((t) => (t.role || 'score') === r)) SN.createTrack(names[r], { role: r, color: SN.roleOf(r).color, volDb: r === 'amb' || r === 'walla' ? -12 : -4 }); });
     }
     SN.renderAll(); SN.setView('production');
-    SN.toast(`Plan creado: ${P.scenes.length} escenas, ${P.assets.length} sonidos y ${P.cues.length} cues`);
+    SN.toast(`✓ Plan creado: ${P.scenes.length} escenas, ${P.assets.length} sonidos y ${P.cues.length} cues`);
   }
   function pick() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.docx,.txt,.md,.markdown';

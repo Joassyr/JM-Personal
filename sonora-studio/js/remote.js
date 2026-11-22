@@ -57,7 +57,7 @@
       el('label', { class: 'check big' }, chk, el('div', {}, el('b', {}, 'Este equipo recibe el control remoto'), el('p', { class: 'hint' }, 'Actívalo solo en la PC que reproduce la función (la que está conectada a la consola y a la pantalla). Los demás equipos ignoran las órdenes.'))),
       el('h4', { class: 'mini' }, '1 · Desde el celular (sin instalar nada)'),
       el('p', {}, 'Abre esta dirección en el navegador del celular (misma red Wi‑Fi) y entra con tu usuario. Tendrás GO, secciones de Live, los 16 pads y faders.'),
-      el('div', { class: 'url-box' }, el('code', {}, url), el('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(url).then(() => toast('Dirección copiada')) }, 'Copiar')),
+      el('div', { class: 'url-box' }, el('code', {}, url), el('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(url).then(() => toast('✓ Dirección copiada')) }, 'Copiar')),
       el('p', { class: 'hint' }, 'Consejo: en el celular usa «Agregar a pantalla de inicio» para abrirlo como una app. Crea un usuario con rol «Operador de función» para quien maneje el control.'),
       el('h4', { class: 'mini' }, '2 · Con una app OSC (TouchOSC, OSC/PILOT, Open Stage Control)'),
       el('div', { class: 'row-form' }, el('label', { class: 'check' }, oscOn, 'Recibir OSC por UDP en el puerto'), oscPort, !admin ? el('span', { class: 'hint' }, 'Solo el administrador lo cambia') : null),

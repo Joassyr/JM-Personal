@@ -133,7 +133,7 @@
       n.append(b);
       if (m.notice) n.append(el('p', { class: 'ai-notice' }, m.notice));
       if (m.content && !(A.busy && i === A.msgs.length - 1)) n.append(el('div', { class: 'ai-tools' },
-        el('button', { class: 'btn mini', onclick: () => { navigator.clipboard?.writeText(m.content).then(() => toast('Copiado')).catch(() => toast('No se pudo copiar')); } }, 'Copiar'),
+        el('button', { class: 'btn mini', onclick: () => { navigator.clipboard?.writeText(m.content).then(() => toast('✓ Copiado')).catch(() => toast('No se pudo copiar')); } }, 'Copiar'),
         el('button', { class: 'btn mini', onclick: () => SN.download(new Blob([m.content], { type: 'text/markdown' }), 'sonora-asistente.md') }, 'Descargar .md')));
     }
     return n;

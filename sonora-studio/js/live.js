@@ -551,7 +551,7 @@
     if (!todo.length) { toast(`«${s.name}» lista`); return; }
     E.state[s.id] = 'cargando'; E.renderMsg = { song: s.id, i: 0, n: todo.length }; render();
     for (let i = 0; i < todo.length; i++) { E.renderMsg = { song: s.id, i, n: todo.length, name: todo[i].name }; render(); await renderTrack(s, todo[i]); }
-    E.renderMsg = null; E.state[s.id] = 'lista'; toast(`«${s.name}» preparada: ${todo.length} pista(s) a ${s.arrangement.semis > 0 ? '+' : ''}${s.arrangement.semis} st y ${Math.round(effBpm(s))} BPM`); render();
+    E.renderMsg = null; E.state[s.id] = 'lista'; toast(`✓ «${s.name}» preparada: ${todo.length} pista(s) a ${s.arrangement.semis > 0 ? '+' : ''}${s.arrangement.semis} st y ${Math.round(effBpm(s))} BPM`); render();
   }
   async function prepareAll() { for (const s of L().songs) if (!songReady(s)) await prepare(s); }
 
@@ -609,7 +609,7 @@
     let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('No se pudo acceder al micrófono'); }
     const rec = new MediaRecorder(stream), chunks = [];
     rec.ondataavailable = (e) => chunks.push(e.data);
-    rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); try { const b = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()); SN.commit(); L().guideVoices[name] = SN.addBuffer(`Guía · ${name}`, Engine.normalize(b, 0.9), 'Guía', true); render(); toast(`Voz guía «${name}» grabada`); } catch (er) { toast('No se pudo guardar la voz'); } };
+    rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); try { const b = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()); SN.commit(); L().guideVoices[name] = SN.addBuffer(`Guía · ${name}`, Engine.normalize(b, 0.9), 'Guía', true); render(); toast(`✓ Voz guía «${name}» grabada`); } catch (er) { toast('No se pudo guardar la voz'); } };
     rec.start(); btn.textContent = '■ 1.5 s'; btn.classList.add('on'); setTimeout(() => rec.stop(), 1500);
   }
   function playGuideVoice(name) { const sec = { name }; const b = guideBufferFor(sec); ctx.resume(); if (b) { const src = ctx.createBufferSource(); src.buffer = b; src.connect(BN.guia.in); src.start(); } }
@@ -781,7 +781,7 @@
       s.arrangements.map((a, i) => el('option', { value: 'l' + i }, '↺ ' + a.name)), el('option', { value: 'save' }, '💾 Guardar el arreglo actual como…'), el('option', { value: 'orig' }, '↺ Volver al original'));
     sel.onchange = () => {
       const v = sel.value; sel.value = '';
-      if (v === 'save') { const n = prompt('Nombre del arreglo:', s.arrangement.name === 'Original' ? 'Versión corta' : s.arrangement.name); if (!n) return; SN.commit(); const snap = { name: n, order: s.arrangement.order ? [...s.arrangement.order] : null, semis: s.arrangement.semis, tempoDelta: s.arrangement.tempoDelta, mix: { master: s.master, tracks: Object.fromEntries(s.tracks.map((t) => [t.id, { vol: t.vol, mute: t.mute, pan: t.pan }])) } }; s.arrangements = s.arrangements.filter((a) => a.name !== n).concat([snap]); s.arrangement.name = n; toast(`Arreglo «${n}» guardado`); render(); }
+      if (v === 'save') { const n = prompt('Nombre del arreglo:', s.arrangement.name === 'Original' ? 'Versión corta' : s.arrangement.name); if (!n) return; SN.commit(); const snap = { name: n, order: s.arrangement.order ? [...s.arrangement.order] : null, semis: s.arrangement.semis, tempoDelta: s.arrangement.tempoDelta, mix: { master: s.master, tracks: Object.fromEntries(s.tracks.map((t) => [t.id, { vol: t.vol, mute: t.mute, pan: t.pan }])) } }; s.arrangements = s.arrangements.filter((a) => a.name !== n).concat([snap]); s.arrangement.name = n; toast(`✓ Arreglo «${n}» guardado`); render(); }
       if (v === 'orig') { SN.commit(); s.arrangement = { name: 'Original', order: null, semis: 0, tempoDelta: 0 }; render(); }
       if (v.startsWith('l')) { const a = s.arrangements[+v.slice(1)]; SN.commit(); s.arrangement = { name: a.name, order: a.order ? [...a.order] : null, semis: a.semis, tempoDelta: a.tempoDelta }; s.master = a.mix?.master ?? s.master; s.tracks.forEach((t) => Object.assign(t, a.mix?.tracks?.[t.id] || {})); render(); }
     };

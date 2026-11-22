@@ -60,6 +60,42 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.13): plugins de Native Instruments y Spitfire, «Listo» al terminar, pads de adoración, Diseño más real
+
+### Plugins de Native Instruments, Spitfire Audio y otras marcas
+Los plugins VST3 / AU son programas nativos de Windows o Mac y ningún navegador puede abrirlos dentro. Soli los usa igual, de dos formas:
+- **Plugin externo (Kontakt, Komplete, Spitfire):** en **Instrumento → Sonido**. Soli manda las notas del AKAI (y el sustain, el pitch bend y la rueda) por MIDI a **Kontakt o Komplete Kontrol** abiertos como aplicación, o a cualquier programa que cargue plugins. El sonido vuelve a Soli por un cable de audio virtual y pasa por la pista: efectos, mezcla y grabación.
+  - **«Medir latencia»** mide la ida y vuelta. Al grabar, Soli la descuenta y la toma queda en su lugar.
+  - **«Cómo conectarlo…»** explica la preparación paso a paso para Windows y Mac. Se hace una sola vez: loopMIDI o el controlador IAC para el MIDI, y VB-CABLE o BlackHole para el audio.
+  - Komplete Kontrol también carga instrumentos de otras marcas compatibles con NKS, como muchos de Spitfire.
+- **Librería SFZ · SF2 · Decent Sampler:** Soli abre directamente estos formatos abiertos (por ejemplo, las librerías de Pianobook y VSCO o los SoundFonts), sin otro programa.
+  - Lee zonas, capas de velocidad, notas alternadas (*round robin*), lazos (también los guardados en el WAV), afinación, volumen, paneo, ataque y relajación.
+  - Las librerías quedan guardadas en el navegador: se vuelven a abrir con «Usar».
+  - Los formatos cerrados (.nki de Kontakt, librerías de Spitfire) solo los abren sus propios programas: para esos está el plugin externo.
+
+### Al terminar, «Listo»
+- Las acciones muestran que están trabajando y al terminar dicen **«✓ …»**: exportar la mezcla y los stems, ajustar la biblioteca al tempo, cargar kits, exportar MIDI, medir latencia, abrir librerías, y en Diseño asignar, guardar y llevar al arreglo.
+- El **conversor MP3 → WAV** termina con **«✓ Listo: N archivos convertidos a WAV»**, dice dónde quedaron y ofrece **Listo**, que cierra la ventana. «Convertir otros» queda aparte, como opción secundaria.
+- **Separar** muestra «✓ Listo: N pistas separadas». «Separar otra vez» queda como opción secundaria, no como botón principal.
+- Los avisos de algo terminado salen en verde con ✓, y las ventanas aparecen con una transición suave.
+
+### Pads de Live estilo adoración (worship)
+- Los timbres de los pads ya no son osciladores en vivo, que sonaban electrónicos. Cada timbre se **renderiza**:
+  - varias capas desafinadas que respiran despacio;
+  - coro;
+  - *shimmer* de octavas que entra y sale;
+  - reverb larga de catedral;
+  - un bucle de 20 s sin costura.
+- Timbres: **Adoración (cálido), Shimmer (celestial), Aire (etéreo), Cuerdas suaves, Profundo (oscuro), Órgano suave y Teclas ambiente**. Todos usan raíz, quinta y octava (sin tercera), así que sirven en mayor y en menor.
+- Se preparan en segundo plano al abrir Live; la primera vez puede tardar unos segundos. Los proyectos anteriores pasan solos al timbre equivalente.
+
+### Diseño: sonidos más reales
+- Cada sonido de Diseño tiene ahora **«Más real»**:
+  - **Grabación real (Freesound.org):** grabaciones reales con licencias libres. Soli arma la búsqueda a partir del sonido y sus perillas (por ejemplo, «Pasos · piedra» busca «footsteps stone walking»). Puedes escuchar cada resultado y traerlo con **«Usar»**. El crédito (nombre, autor, licencia) queda guardado en el plan de la obra para el programa de mano.
+  - **Con IA (ElevenLabs):** crea una versión realista con una descripción armada desde las mismas perillas.
+  - **Sintético:** el generador de siempre, sin internet, ahora como opción plegada.
+- **Freesound es gratis:** crea una cuenta en freesound.org, pide la clave en freesound.org/apiv2/apply y el administrador la pega en Diseño → «Más real». La clave queda solo en la PC del servidor.
+
 ## Lo nuevo (v0.12): metales y percusión con el AKAI, MP3 → WAV, barra superior terminada
 
 ### Arreglos de metales desde el piano
@@ -541,7 +577,8 @@ sonora-studio/
 ├── js/clipfx.js         capas de efectos por clip (eco, salas, filtro, EQ…)
 ├── js/production.js     Producción, Diseño y Función
 ├── js/script-import.js  importar guion técnico (.docx / .txt)
-├── js/stems.js · instrument.js · sampler.js · pads.js · kits.js (kits de percusión y efectos) · convert.js (MP3 → WAV) · live.js · midi.js
+├── js/ui.js (estados trabajando → ✓ listo) · realsound.js (Freesound e IA en Diseño)
+├── js/stems.js · instrument.js · sampler.js · pads.js · kits.js (kits de percusión y efectos) · convert.js (MP3 → WAV) · extplug.js (plugins externos y librerías SFZ/SF2/Decent Sampler) · live.js · midi.js
 ├── js/remote.js         receptor del control remoto
 ├── js/layout.js         personalización, «Acerca de», edición
 ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
@@ -550,7 +587,7 @@ sonora-studio/
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
 ├── js/launcher.js       Función: lanzador por capas
 ├── js/icons.js · js/tooltip.js   iconos SVG y tooltips de la barra superior
-├── js/keypads.js        Live: pads de tonalidad
+├── js/keypads.js        Live: pads de tonalidad (timbres de adoración renderizados)
 ├── js/cueengine.js      Función: motor de cues para teatro
 ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
 ├── js/soundai.js        Diseño: sonido con IA
@@ -559,6 +596,7 @@ sonora-studio/
 ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
 ├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
 ├── server/soundai.js    sonido con IA: guarda la clave y llama a ElevenLabs
+├── server/freesound.js  sonidos reales: guarda la clave y busca/descarga en Freesound
 ├── ABRIR SOLI.bat · Abrir Soli.command · abrir-soli.sh   abrir con doble clic
 └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
 ```

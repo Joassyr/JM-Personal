@@ -118,7 +118,6 @@ const SonoraKits = (() => {
   }
   /** Carga un kit en los pads (banco 'A', 'B' o 'AB') y, si se pide, también en las teclas (Mis sonidos, modo kit). */
   async function load(kitId, bank = 'AB', keys = false) {
-    toast(`Preparando «${KITS[kitId].name}»…`);
     const items = await build(kitId);
     const P = SonoraPads.pads(); SN.commit();
     const slots = bank === 'A' ? [0, 8] : bank === 'B' ? [8, 16] : [0, 16];
@@ -131,7 +130,6 @@ const SonoraKits = (() => {
       window.SonoraInstrument?.usePlugin('sampler');
     }
     SN.renderAll();
-    toast(`«${KITS[kitId].name}» en ${bank === 'AB' ? 'los 16 pads' : 'el banco ' + bank}${keys ? ' y en las teclas (C1 = nota 36)' : ''}`);
     return items;
   }
   /** Pone un sonido de la biblioteca en un pad. */
@@ -148,7 +146,9 @@ const SonoraKits = (() => {
     const go = el('button', { class: 'btn small', onclick: async () => {
       if (!kit.value) return toast('Elige un kit');
       if (!confirm(`¿Cargar «${KITS[kit.value].name}» ${bank.options[bank.selectedIndex].text}? Lo que tengan esos pads se reemplaza (se puede deshacer con Ctrl+Z).`)) return;
-      go.disabled = true; try { await load(kit.value, bank.value, keys.checked); } finally { go.disabled = false; redraw?.(); }
+      const name = KITS[kit.value].name, where = bank.value === 'AB' ? 'los 16 pads' : 'el banco ' + bank.value;
+      await window.SoliUI.run(go, () => load(kit.value, bank.value, keys.checked), { busy: 'Cargando…', done: 'Cargado', toast: `Listo: «${name}» en ${where}${keys.checked ? ' y en las teclas' : ''}` });
+      redraw?.();
     } }, 'Cargar');
     return el('div', { class: 'kit-bar' }, kit, bank, el('label', { class: 'check', title: 'Además, en Instrumento las teclas tocan el kit (C1 = nota 36 = primer pad)' }, keys, 'y en las teclas'), go);
   }

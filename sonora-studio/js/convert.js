@@ -166,7 +166,14 @@ const SonoraConvert = (() => {
       if (zip && ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(zip.blob()); a.download = (st.src === 'folder' ? 'WAV' : 'Soli WAV') + '.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       sum.textContent = `${st.cancel ? 'Detenido. ' : ''}${ok} convertido${ok === 1 ? '' : 's'}${bad ? ` · ${bad} con error` : ''} · ${(bytes / 1048576).toFixed(1)} MB en ${secs} s` + (target ? ` · guardado en la carpeta «${target.name}»` : zip ? ' · ZIP descargado' : '');
-      st.busy = false; stopBtn.style.display = 'none'; goBtn.disabled = false; st.lastResult = { ok, bad, bytes };
+      st.busy = false; stopBtn.style.display = 'none'; st.lastResult = { ok, bad, bytes };
+      bar.firstChild.style.width = '100%';
+      const where2 = target ? `en la carpeta «${target.name}»` : zip ? 'en un ZIP (Descargas)' : 'en Descargas';
+      window.SoliUI.finish(m, {
+        ok: ok > 0, title: ok ? `Listo: ${ok} archivo${ok === 1 ? '' : 's'} convertido${ok === 1 ? '' : 's'} a WAV` : 'No se convirtió ningún archivo',
+        detail: `${st.cancel ? 'Detenido antes de terminar. ' : ''}Guardado ${where2} · ${(bytes / 1048576).toFixed(1)} MB en ${secs} s${bad ? ` · ${bad} no se pudo${bad === 1 ? '' : 'ieron'} leer (marcado${bad === 1 ? '' : 's'} en la lista)` : ''}.`,
+        again: ['Convertir otros', () => { m.remove(); open(); }],
+      });
       m.dataset.done = String(++st.done);
     }
     const drop = el('div', { class: 'stems-drop conv-drop' }, el('b', {}, 'Arrastra aquí MP3 o carpetas'),
