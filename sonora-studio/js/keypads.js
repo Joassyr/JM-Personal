@@ -37,7 +37,7 @@
     aire: { name: 'Aire (etéreo)', layers: [[0, 'triangle', 0.32, [-7, 7]], [7, 'triangle', 0.20, [-5, 5]], [12, 'sine', 0.20, [-3, 3]], [14, 'sine', 0.06, [0], 0.5], [-12, 'sine', 0.16, [0]]], cut: 1900, sweep: 0.4, air: 0.05, shimmer: 0.16, rt: 9, wet: 0.66 },
     cuerdas: { name: 'Cuerdas suaves', layers: [[0, 'sawtooth', 0.26, [-14, -6, 6, 14]], [7, 'sawtooth', 0.15, [-8, 8]], [12, 'sawtooth', 0.15, [-10, 10]], [-12, 'sawtooth', 0.10, [-5, 5]]], cut: 1700, sweep: 0.3, air: 0.006, shimmer: 0.05, rt: 5.5, wet: 0.42, vib: 4.8 },
     profundo: { name: 'Profundo (oscuro)', layers: [[-12, 'sawtooth', 0.24, [-8, 8]], [0, 'sawtooth', 0.22, [-10, 10]], [7, 'triangle', 0.14, [-4, 4]], [-24, 'sine', 0.20, [0]]], cut: 620, sweep: 0.3, air: 0.004, shimmer: 0.04, rt: 8, wet: 0.55 },
-    organo: { name: 'Órgano suave', layers: [[0, 'sine', 0.30, [0, 1.5]], [12, 'sine', 0.22, [0]], [19, 'sine', 0.12, [0]], [24, 'sine', 0.10, [0]], [-12, 'sine', 0.20, [0]]], cut: 3200, sweep: 0.1, air: 0.004, shimmer: 0.02, rt: 4, wet: 0.35, vib: 5.5, breathe: 0.05 },
+    organo: { name: 'Órgano suave', layers: [[0, 'sine', 0.30, [0]], [12, 'sine', 0.22, [0]], [19, 'sine', 0.12, [0]], [24, 'sine', 0.10, [0]], [-12, 'sine', 0.20, [0]]], cut: 3200, sweep: 0.1, air: 0.004, shimmer: 0.02, rt: 4, wet: 0.35, vib: 5.5, breathe: 0.05 },
     teclas: { name: 'Teclas ambiente', keys: true, layers: [[0, 'sawtooth', 0.14, [-8, 8]], [12, 'triangle', 0.10, [-4, 4]], [-12, 'sine', 0.14, [0]]], cut: 1100, sweep: 0.25, air: 0.008, shimmer: 0.22, rt: 9, wet: 0.7 },
   };
   const ALIAS_SOUND = { calido: 'adoracion', brillante: 'shimmer', oscuro: 'profundo' };
