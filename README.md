@@ -2,4 +2,4 @@
 Aquí estaran todos los proyectos que me ayudan en mi agenda personal.
 # JM-Personal
 
-- [Sonora Studio](sonora-studio/) — DAW web para producción de bandas sonoras.
+- [Soli](Soli/) — DAW web para teatro, cine y música en vivo (antes Sonora Studio). Descarga lista: [Soli.zip](Soli.zip).

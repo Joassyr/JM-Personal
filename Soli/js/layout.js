@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Soli', version: '0.13.0', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.14.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -181,10 +181,14 @@ const SonoraLayout = (() => {
       b.setAttribute('title', `${label}${extra ? ': ' + extra.charAt(0).toLowerCase() + extra.slice(1) : ''}${n ? ` (${n})` : ''}`);
     });
     // etiquetas de grupo: se ocultan solo cuando con ellas la navegación ya no cabe (umbral medido, no supuesto)
-    let wideNeed = 0;
+    // si aun sin etiquetas no cabe, los botones se acercan (menos relleno) antes de que haga falta desplazar
+    let wideNeed = 0, tightNeed = 0;
+    const over = () => nav.scrollWidth > nav.clientWidth + 1;
     const fit = () => {
-      if (!nav.classList.contains('compact')) { if (nav.scrollWidth > nav.clientWidth + 1) { wideNeed = nav.scrollWidth; nav.classList.add('compact'); } }
-      else if (nav.clientWidth >= wideNeed) nav.classList.remove('compact');
+      const cl = nav.classList;
+      if (!cl.contains('compact')) { if (over()) { wideNeed = nav.scrollWidth; cl.add('compact'); } }
+      if (cl.contains('compact') && !cl.contains('tight')) { if (over()) { tightNeed = nav.scrollWidth; cl.add('tight'); } else if (nav.clientWidth >= wideNeed) cl.remove('compact'); }
+      else if (cl.contains('tight') && nav.clientWidth >= tightNeed) { cl.remove('tight'); if (over()) cl.add('tight'); }
     };
     const edges = () => { const m = nav.scrollWidth - nav.clientWidth; nav.classList.toggle('more-l', m > 1 && nav.scrollLeft > 1); nav.classList.toggle('more-r', m > 1 && nav.scrollLeft < m - 1); };
     const sync = () => {

@@ -86,6 +86,8 @@
       // 2. pads
       const isPadChan = !pads.padChannel || chan === pads.padChannel;
       if (isPadChan && pads.notes[d1] != null) { SonoraPads.trigger(pads.notes[d1], d2 / 127, !on); return; }
+      // Partitura abierta: grabación, paso a paso y vista previa con el instrumento de la pista
+      if (window.SoliPT?.midiNote?.(on, d1, d2)) return;
       // 3. instrumento (con la octava elegida en Instrumento)
       const I = window.SonoraInstrument; if (!I) return;
       if (on) { const n = d1 + I.state.octave * 12; noteMap.set(d1, n); I.noteOn(n, d2 / 127); } else { I.noteOff(noteMap.get(d1) ?? d1); noteMap.delete(d1); }
@@ -95,6 +97,7 @@
     if (type === 0xb0) {
       const m = findMap('cc', chan, d1);
       const prev = M.last[d1] ?? 0; M.last[d1] = d2;
+      if (!m && window.SoliPT?.midiCC?.(d1, d2)) return;
       if (!m) { if (d1 === 64) window.SonoraInstrument?.setSustain(d2 >= 64); else if (d1 === 1) window.SonoraInstrument?.setMod?.(d2 / 127); return; }
       if (A().controls.has(m.target)) {
         if (m.mode === 'rel') {

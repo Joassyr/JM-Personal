@@ -616,19 +616,63 @@
     const activator = el('button', { class: 'mbtn act' + (t.mute ? '' : ' on'), title: t.mute ? 'Pista apagada: clic para activarla' : 'Pista activa: clic para silenciarla', onclick: (e) => { e.stopPropagation(); t.mute = !t.mute; applyAll(); renderAll(); } }, String(num));
     const dbv = el('span', { class: 'tdb mono', title: 'Volumen' }, (t.volDb > 0 ? '+' : '') + (+t.volDb).toFixed(1));
     vol.addEventListener('input', () => { dbv.textContent = (t.volDb > 0 ? '+' : '') + t.volDb.toFixed(1); });
-    return el('div', { class: 'th' + (locked ? ' locked' : '') + (t.mute ? ' off' : ''), style: `--c:${t.color}`, onpointerdown: () => selectTrack(t.id) },
-      meter,
+    const grip = el('span', { class: 'tgrip', title: 'Arrastra para mover la pista (Alt+↑/↓)', 'aria-label': 'Mover pista ' + t.name });
+    const head = el('div', { class: 'th' + (locked ? ' locked' : '') + (t.mute ? ' off' : ''), style: `--c:${t.color}`, onpointerdown: (e) => { selectTrack(t.id); beginTrackDrag(e, t, head); } },
+      grip, meter,
       el('div', { class: 'thc' },
         el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null, trackMenu(t)),
         el('div', { class: 'tbtns' },
           activator, btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'), roleBadge, vol, dbv)),
       el('div', { class: 'tstrip' }));
+    return head;
+  }
+  /** Mover pistas: arrastrando la cabecera (o su asa ⋮⋮) se reordenan; una línea marca dónde caerá. */
+  function moveTrack(t, to) {
+    const from = S.tracks.indexOf(t); to = clamp(to, 0, S.tracks.length - 1);
+    if (from < 0 || from === to) return false;
+    commit(); S.tracks.splice(from, 1); S.tracks.splice(to, 0, t);
+    renderAll(); return true;
+  }
+  function beginTrackDrag(ev, t, head) {
+    if (ev.button !== 0 || ev.target.closest('input, select, button, .minivol')) return;
+    if (ev.target.closest('.tname') && document.activeElement === ev.target.closest('.tname')) return;
+    const x0 = ev.clientX, y0 = ev.clientY, rows = $('#arr-rows');
+    let moving = false, mark = null, target = -1;
+    const mv = (e) => {
+      if (!moving) {
+        if (Math.abs(e.clientY - y0) < 6 || Math.abs(e.clientY - y0) < Math.abs(e.clientX - x0)) return;
+        moving = true; e.preventDefault(); if (document.activeElement?.isContentEditable) document.activeElement.blur();
+        head.closest('.row').classList.add('dragging'); document.body.classList.add('track-dragging');
+        mark = el('div', { class: 'track-drop-mark' }); rows.append(mark);
+      }
+      const rs = $$('.row[data-track]', rows);
+      let i = rs.length;
+      for (let k = 0; k < rs.length; k++) { const r = rs[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { i = k; break; } }
+      target = i;
+      const ref = rs[i] || rs[rs.length - 1], rr = ref.getBoundingClientRect(), base = rows.getBoundingClientRect();
+      mark.style.top = (rs[i] ? rr.top : rr.bottom) - base.top - 1 + 'px';
+      const sc = $('#arr-scroll'), sr = sc.getBoundingClientRect();
+      if (e.clientY > sr.bottom - 30) sc.scrollTop += 12; else if (e.clientY < sr.top + 40) sc.scrollTop -= 12;
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      document.body.classList.remove('track-dragging');
+      if (!moving) return;
+      if (mark) mark.parentNode.removeChild(mark);
+      head.closest('.row')?.classList.remove('dragging');
+      const from = S.tracks.indexOf(t);
+      const to = target > from ? target - 1 : target;
+      if (moveTrack(t, to)) toast(`✓ «${t.name}» movida a la posición ${S.tracks.indexOf(t) + 1}`);
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   }
   /** Menú ⋯ de la pista: las acciones poco frecuentes van aquí, no a la vista. */
   function trackMenu(t) {
     const s = el('select', { class: 'tmenu', title: 'Más opciones de la pista' },
       el('option', { value: '' }, '⋯'),
       el('option', { value: 'rename' }, 'Renombrar'), el('option', { value: 'dup' }, 'Duplicar pista'),
+      el('option', { value: 'up' }, 'Subir pista (Alt+↑)'), el('option', { value: 'down' }, 'Bajar pista (Alt+↓)'),
+      el('option', { value: 'top' }, 'Mover al inicio'), el('option', { value: 'bottom' }, 'Mover al final'),
       el('option', { value: 'edit' }, 'Abrir en el editor'), el('option', { value: 'export' }, 'Exportar esta pista (WAV)'),
       el('option', { value: 'remove' }, 'Eliminar pista…'));
     s.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -636,6 +680,9 @@
       const v = s.value; s.value = '';
       if (v === 'rename') { const n = prompt('Nombre de la pista', t.name); if (n && n.trim()) { commit(); t.name = n.trim(); renderAll(); } }
       if (v === 'dup') duplicateTrack(t);
+      const i = S.tracks.indexOf(t);
+      if (v === 'up') moveTrack(t, i - 1); if (v === 'down') moveTrack(t, i + 1);
+      if (v === 'top') moveTrack(t, 0); if (v === 'bottom') moveTrack(t, S.tracks.length - 1);
       if (v === 'edit') { if (t.clips[0]) openEditor(t.clips[0].id); else toast('La pista no tiene clips'); }
       if (v === 'export') { const buf = await renderOffline(t); if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`); }
       if (v === 'remove' && confirm(`¿Eliminar la pista «${t.name}»? (Ctrl+Z la recupera)`)) deleteTrack(t);
@@ -1570,7 +1617,8 @@
     // Enter sobre un control del header con foco de teclado: lo activa (no dispara el atajo de la vista). Espacio sigue siendo transporte / GO.
     if (k === 'Enter' && !mod && e.target.closest?.('.topbar, .viewbar') && e.target.matches('button, [role=button], [role=menuitem]')) return;
     if (!$('#help').classList.contains('hidden') && k !== 'Escape' && k !== '?') return;
-    if (Views[S.view]?.onKey && !mod && Views[S.view].onKey(e)) return;
+    if (Views[S.view]?.onKey && (!mod || Views[S.view].modKeys) && Views[S.view].onKey(e)) return;
+    if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown') && ['arrange', 'mixer'].includes(S.view) && selTrack()) { e.preventDefault(); const t = selTrack(); moveTrack(t, S.tracks.indexOf(t) + (k === 'ArrowUp' ? -1 : 1)); return; }
     if (k === ' ') { e.preventDefault(); S.playing ? pause() : play(); }
     else if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && k.toLowerCase() === 'y') { e.preventDefault(); redo(); }
@@ -1587,7 +1635,7 @@
     else if (k === '-') setZoom(S.ppb / 1.25);
     else if (k === '?') $('#help').classList.toggle('hidden');
     else if (k === 'Escape') { $('#help').classList.add('hidden'); selectClip(null); }
-    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = [null, 'arrange', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live'][+k]; if (v && (Views[v] || ['arrange', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
+    else if (/^[0-9]$/.test(k) && !e.altKey) { const v = [null, 'arrange', 'mixer', 'editor', 'master', 'production', 'design', 'show', 'live', 'score'][+k]; if (v && (Views[v] || ['arrange', 'mixer', 'editor', 'master'].includes(v))) setView(v); }
   }
 
   /* =================== BIBLIOTECA / DEMO =================== */
@@ -1669,7 +1717,7 @@
     play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
     commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
     renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
-    toggleRecord, stopRecording, undo, redo, updateTransportUI, selectClip,
+    toggleRecord, stopRecording, undo, redo, updateTransportUI, selectClip, moveTrack,
   };
   async function loadLibraryAt(bpm) {
     if (S.libBpms.has(bpm)) return;

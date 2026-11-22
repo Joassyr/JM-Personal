@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.13.0';
+const APP_VERSION = '0.14.0';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -269,7 +269,7 @@ function listBackups() {
 }
 function replaceProject(doc, by, why) {
   if (project.doc && (Object.keys(project.doc.tracks || {}).length || project.doc.production)) backupNow('Antes de: ' + why);
-  project.doc = { bpm: doc.bpm || 100, sig: doc.sig || 4, tracks: doc.tracks || {}, order: doc.order || [], master: doc.master || null, buses: doc.buses || null, production: doc.production || null, live: doc.live || null, pads: doc.pads || null, sampler: doc.sampler || null, funcion: doc.funcion || null };
+  project.doc = { bpm: doc.bpm || 100, sig: doc.sig || 4, tracks: doc.tracks || {}, order: doc.order || [], master: doc.master || null, buses: doc.buses || null, production: doc.production || null, live: doc.live || null, pads: doc.pads || null, sampler: doc.sampler || null, funcion: doc.funcion || null, partitura: doc.partitura || null };
   project.version++; save('project.json', project);
   broadcast({ t: 'reload', name: by.name, why });
 }
@@ -583,7 +583,7 @@ function onMessage(c, msg) {
       }
     }
     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
-    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show' };
+    const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show', partitura: 'arrange' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
       if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];

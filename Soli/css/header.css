@@ -123,6 +123,7 @@
 .viewbar .views.compact .vgroup em { display: none; } /* layout.js la pone solo si con etiquetas la navegación no cabe */
 .viewbar .views button { display: flex; align-items: center; height: 36px; padding: 0 14px; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; color: var(--soli-text-secondary); font: 500 13px/1 var(--soli-font); white-space: nowrap; cursor: pointer; transition: background-color 100ms, color 100ms; }
 .viewbar .views button[hidden] { display: none; }
+.viewbar .views.tight button { padding: 0 9px; } /* tercer escalón de layout.js: menos relleno antes de desplazar */
 .viewbar .views button span { display: none; } /* el número de vista es su atajo: va en el tooltip */
 .viewbar .views button:hover { background: var(--soli-bg-hover); color: var(--soli-text-primary); }
 .viewbar .views button.active { background: var(--soli-bg-header); color: var(--soli-text-primary); box-shadow: inset 0 -2px 0 var(--soli-accent); }

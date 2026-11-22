@@ -19,7 +19,7 @@
     if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
     return data;
   };
-  const SYNC_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler', 'funcion'];
+  const SYNC_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler', 'funcion', 'partitura'];
   const isAdmin = () => C.me?.role === 'admin';
   const perm = (p) => !C.online || isAdmin() || !!C.me?.perms?.[p];
 
@@ -109,7 +109,7 @@
       if (ops.master) { S.master = ops.master; SN.master.apply(S.master); C.last.master = JSON.stringify(S.master); }
       if (ops.buses) { S.buses = ops.buses; SN.applyBuses(); C.last.buses = JSON.stringify(S.buses); }
       if (ops.production) { S.production = ops.production; C.last.production = JSON.stringify(S.production); }
-      ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (k in ops) { S[k] = ops[k]; C.last[k] = JSON.stringify(S[k] ?? null); } });
+      ['live', 'pads', 'sampler', 'funcion', 'partitura'].forEach((k) => { if (k in ops) { S[k] = ops[k]; C.last[k] = JSON.stringify(S[k] ?? null); } });
       SN.Hooks.restored();
     } finally { C.applying = false; }
     await ensureAll({ tracks: ops.tracks || {}, production: ops.production });
@@ -200,7 +200,7 @@
     if (doc.master) { S.master = doc.master; SN.master.apply(S.master); }
     if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
     S.production = doc.production || ObraTemplate.create();
-    ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    ['live', 'pads', 'sampler', 'funcion', 'partitura'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
     SN.Hooks.restored();
     S.selTrack = S.tracks[0]?.id || null;
     C.applying = false;
@@ -404,7 +404,7 @@
   function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
   async function saveFile() {
     toast('Preparando archivo…');
-    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion };
+    const doc = { bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion, partitura: S.partitura };
     const audio = {};
     for (const id of liveBuffers(doc)) { if (id.startsWith('lib:') || !S.buffers[id]) continue; const b = S.buffers[id]; audio[id] = { name: b.name, cat: b.cat, wav: b64(await Engine.encodeWav(b.buffer).arrayBuffer()) }; }
     const name = (S.production?.title || 'proyecto').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.soli';
@@ -432,12 +432,12 @@
     await ensureAll(doc); applyTracks(doc.tracks, doc.order);
     S.master = doc.master || S.master; SN.master.apply(S.master); if (doc.buses) { S.buses = doc.buses; SN.applyBuses(); }
     S.production = doc.production || null;
-    ['live', 'pads', 'sampler', 'funcion'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
+    ['live', 'pads', 'sampler', 'funcion', 'partitura'].forEach((k) => { if (doc[k]) S[k] = doc[k]; });
     S.selTrack = S.tracks[0]?.id || null; SN.Hooks.restored();
   }
 
   /* =================== autoguardado local (modo sin servidor) =================== */
-  const docNow = () => ({ bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion });
+  const docNow = () => ({ bpm: S.bpm, sig: S.sig, tracks: Object.fromEntries(S.tracks.map((t) => [t.id, SN.serializeTrack(t)])), order: S.tracks.map((t) => t.id), master: S.master, buses: S.buses, production: S.production, live: S.live, pads: S.pads, sampler: S.sampler, funcion: S.funcion, partitura: S.partitura });
   function liveBuffers(doc) { const ids = new Set(referencedBuffers(doc)); (doc.live?.songs || []).forEach((s) => s.tracks.forEach((t) => ids.add(t.bufferId))); Object.values(doc.live?.guideVoices || {}).forEach((id) => ids.add(id)); (doc.pads?.pads || []).forEach((p) => p.action === 'sample' && p.arg && ids.add(p.arg)); (doc.sampler?.zones || []).forEach((z) => ids.add(z.bufferId)); return [...ids].filter(Boolean); }
   const savedBufs = new Set(); let lastAuto = '';
   async function autosave() {

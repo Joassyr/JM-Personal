@@ -79,6 +79,7 @@
       <button data-view="mixer"><span>2</span>Mezcla</button>
       <button data-view="editor"><span>3</span>Editor</button>
       <button data-view="master"><span>4</span>Máster</button>
+      <button data-view="score" title="Piano roll y partitura: importa MIDI y MusicXML, edita al detalle y exporta"><span>9</span>Partitura</button>
       <button data-view="instrument" title="Sintetizador, arpegiador y MIDI">Instrumento</button>
       <button data-view="stems" title="Separar pistas, tono y tempo">Separar</button>
     </div>
@@ -232,6 +233,7 @@
     <div id="view-design" class="view design"></div>
     <div id="view-show" class="view show"></div>
     <div id="view-instrument" class="view scroll padded"></div>
+    <div id="view-score" class="view ptv"></div>
     <div id="view-stems" class="view scroll padded"></div>
     <div id="view-live" class="view scroll stage"></div>
 
@@ -343,6 +345,11 @@
 <script src="js/live.js"></script>
 <script src="js/keypads.js"></script>
 <script src="js/cueengine.js"></script>
+<script src="js/score-core.js"></script>
+<script src="js/score-synth.js"></script>
+<script src="js/partitura.js"></script>
+<script src="js/pianoroll.js"></script>
+<script src="js/scoreview.js"></script>
 <script src="js/midi.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/assistant.js"></script>

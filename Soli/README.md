@@ -9,7 +9,7 @@ Estudio de sonido en el navegador para **teatro y cine**: score, soundtrack, amb
 **La primera vez (5 minutos):**
 
 1. Instala **Node.js**, versión «LTS», desde https://nodejs.org (siguiente, siguiente, finalizar).
-2. Descarga la carpeta `sonora-studio` y guárdala donde quieras, por ejemplo en el Escritorio.
+2. Descarga **`Soli.zip`** (en GitHub, en la raíz del repositorio: botón «Download raw file»), descomprímelo y guarda la carpeta **`Soli`** donde quieras, por ejemplo en el Escritorio.
 3. Usa **Chrome** o **Edge** como navegador: son los que manejan MIDI y grabación.
 
 **Cada vez que lo uses:**
@@ -46,8 +46,8 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 ### Cómo actualizar (sin perder tu proyecto)
 
 1. Cierra la ventana negra de Soli.
-2. Descarga la versión nueva (en GitHub: **Code → Download ZIP** de la rama, o el enlace que te comparta el administrador).
-3. Descomprímela **encima de la carpeta que ya tienes**, aceptando reemplazar los archivos. Tu carpeta `server/data` (usuarios, proyecto y audio) no viene en el ZIP, así que queda intacta.
+2. Descarga la versión nueva: **`Soli.zip`** (el enlace que te comparta el administrador). Trae la carpeta ya nombrada `Soli`.
+3. Descomprímela **encima de la carpeta que ya tienes**, aceptando reemplazar los archivos. Tu carpeta `server/data` (usuarios, proyecto y audio) no viene en el ZIP, así que queda intacta. Si tu carpeta anterior tenía otro nombre (por ejemplo `sonora-studio`), copia su `server/data` dentro de `Soli/server/`.
 4. Abre `ABRIR SOLI.bat`. La ventana negra y la pantalla de inicio muestran la versión («Soli 0.7.1»): si dice otra, abriste la copia vieja.
 
 ### Si no abre
@@ -59,6 +59,90 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 5. **¿Se queda en «Conectando con el equipo…»?** Era un error de la versión 0.6, corregido en la 0.7. Chrome no deja encender el audio hasta que haces clic, y cuando Soli entraba solo con tu sesión recordada se quedaba esperando ese permiso. Ahora abre igual y enciende el audio con tu primer clic. Si alguna vez algo falla al abrir, Soli muestra el motivo y los botones «Reintentar» y «Entrar de nuevo», en vez de quedarse cargando.
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+
+## Lo nuevo (v0.14): Partitura (piano roll y partitura), pistas movibles en el Arreglo
+
+### Arreglo: mover y reordenar pistas
+- **Arrastra la cabecera de una pista** (o su asa ⋮⋮, a la izquierda) hacia arriba o hacia abajo: una línea marca dónde caerá.
+- También: **Alt+↑ / Alt+↓** con la pista seleccionada, o el menú **⋯** de la pista: Subir, Bajar, Mover al inicio, Mover al final.
+- Se deshace con Ctrl+Z y el nuevo orden se sincroniza con el equipo.
+
+### Partitura (Estudio → Partitura, tecla 9)
+Un módulo para **crear y editar música al detalle** e **importar MIDI y MusicXML**. Tiene tres vistas de la misma música: **Piano roll**, **Partitura** y **Dividida**.
+
+**Importar.** Botón «Importar…» o arrastra el archivo sobre el módulo. Admite `.mid`, `.midi`, `.musicxml`, `.xml`, `.mxl` y `.soli-pieza`, hasta 20 MB.
+- Al terminar aparece un **informe** con lo que se importó, lo que se aproximó, lo que se ignoró y los avisos. Se puede guardar como texto.
+- El MIDI y el MusicXML de una misma música dan las mismas notas, inicios y duraciones.
+- El DOCTYPE de los MusicXML se ignora: Soli no descarga nada de internet.
+- Los MIDI SMPTE, los de formato 2 y los MusicXML «timewise» se rechazan con un mensaje claro.
+
+**Piano roll (al estilo FL Studio).**
+- **Herramientas:** Lápiz (P), Pincel (B), Seleccionar (E), Borrar (D), Cortar (C) y Unir (J).
+- **Con el ratón:**
+  - El botón derecho borra.
+  - Mayús+arrastrar copia.
+  - Alt quita la cuadrícula.
+  - Ctrl+arrastrar selecciona.
+  - Rueda: desplazar. Ctrl+rueda: zoom horizontal. Alt+rueda: zoom vertical.
+- **Cuadrícula:** de 1 compás a 1/64, normal, con puntillo, tresillo, quintillo o septillo. Respeta los cambios de compás.
+- **Herramientas de edición:**
+  - Cuantizar (Q) con fuerza, ventana y swing, y vista previa.
+  - Humanizar, Legato, Staccato y Resolver superposiciones.
+  - **Variaciones de motivo:** transponer, ×2, ×½, inversión, retrógrado, y pasar a mayor o a menor.
+- **Atajos:**
+  - ↑/↓ transponen (con Mayús, una octava).
+  - ←/→ mueven por la cuadrícula (con Mayús, un tick).
+  - Ctrl+C, X, V y D copian, cortan, pegan y duplican. Ctrl+A selecciona todo.
+  - Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen sin límite; un arrastre se deshace de una sola vez.
+- **Carriles:**
+  - Velocity, con «Escalar %».
+  - CC1, CC7, CC10, CC11 y CC64, pitch bend y presión, con «Reducir puntos».
+  - **Tempo:** Mayús+arrastrar dibuja una rampa (accelerando o ritardando).
+- **La regla:**
+  - Clic: ir a ese punto.
+  - Arrastrar: marcar el bucle.
+  - Botón derecho: marcador, cambio de tempo, de compás o de tonalidad.
+- **Vista:**
+  - Notas fantasma de las otras pistas; doble clic en una para ir a su pista.
+  - Color por pista, por velocity o por voz.
+  - Resaltar y bloquear a una escala.
+  - Inspector numérico: inicio, duración, tono, velocity, voz y pentagrama.
+  - Deletreo ♯, ♭ o automático.
+- **Grabar** (●, R) desde el teclado MIDI, con cuenta atrás, metrónomo y cuantizar al grabar opcional.
+- **Paso a paso:** con el teclado MIDI, el teclado en pantalla o las teclas A W S E D F T G Y H U J K.
+
+**Partitura (al estilo MuseScore y Sibelius).**
+- La dibuja Verovio, incluido en Soli: funciona sin internet.
+- Dibuja claves (también con 8va), armaduras, alteraciones, ligaduras, tresillos, voces, dos pentagramas para piano e instrumentos transpositores.
+- Muestra la partitura en panorámica o en páginas, con tamaño, transposición solo de la vista y sonido real o escrito.
+- **Clic en una nota** la selecciona también en el piano roll, y al revés.
+- Durante la reproducción resalta lo que suena y sigue el cabezal.
+- Se exporta a **SVG**, o a **PDF** con «Imprimir».
+- **Entrada de notas (N):**
+  - Letras A–G: escriben la nota según la armadura.
+  - 1–7: duración (5 = negra). «.» pone puntillo; 0, silencio.
+  - Mayús+letra: acorde. «+»: ligadura.
+  - ↑/↓: semitono (con Ctrl, octava).
+  - Alt+1–4: voz.
+
+**Sonido.**
+- Los instrumentos General MIDI están sintetizados en Soli, sin descargas. La percusión va por el canal 10.
+- También puede usar un **SoundFont (.sf2) tuyo**: Pieza → Sonido.
+- Suena por el mismo motor de Soli, por defecto en el bus Score; se puede elegir una pista del Arreglo con sus efectos.
+- Las notas se programan con adelanto: aunque la pantalla se trabe 2 segundos, el audio no se corta.
+
+**Exportar y congelar.**
+- **Exportar:** MIDI (formato 1, 960 PPQ por defecto, como tu biblioteca de leitmotivs), MusicXML 4.0, `.mxl` y `.soli-pieza`. El `.soli-pieza` guarda todo, sin pérdidas.
+- **Congelar a audio:** WAV 48 kHz / 24 bits, completo o un archivo por pista. Queda en la biblioteca (categoría «Partitura») y, si quieres, en una pista nueva del Arreglo, listo para Live o un cue de Función.
+- **Para la función usa el audio congelado:** es lo más fiable.
+
+**Guardado.**
+- Las piezas viajan con el proyecto (servidor y autoguardado local) y se recuperan al reabrir sin reproducir nada solo.
+- Cada pieza guarda motivo, variante y «usado en», por ejemplo C1 ↔ SFX-02-01.
+
+**Límites.**
+- Un navegador no puede abrir plugins VST/AU dentro de la Partitura: exporta el MIDI a tu DAW o congela con el SoundFont.
+- No incluye maquetación profesional de páginas, partes extraídas, dinámicas ni letra editables, ni abrir `.mscz` o `.sib`. Con MuseScore y Sibelius el intercambio es por MusicXML.
 
 ## Lo nuevo (v0.13): plugins de Native Instruments y Spitfire, «Listo» al terminar, pads de adoración, Diseño más real
 
@@ -565,7 +649,7 @@ Las recetas ✦ son **sugerencias** de Soli para empezar. El guion no las define
 ## Estructura
 
 ```
-sonora-studio/
+Soli/
 ├── index.html · remote.html (celular) · config.js · css/style.css · css/tokens.css · css/header.css
 ├── fonts/ · icons/      Inter, JetBrains Mono y licencias (Lucide) locales
 ├── js/engine.js         motor de audio, canales, máster, biblioteca, WAV
@@ -587,6 +671,10 @@ sonora-studio/
 ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
 ├── js/launcher.js       Función: lanzador por capas
 ├── js/icons.js · js/tooltip.js   iconos SVG y tooltips de la barra superior
+├── js/score-core.js     Partitura: modelo, deshacer, MIDI, MusicXML, MXL, .soli-pieza (sin DOM; también corre en Node)
+├── js/score-synth.js    Partitura: instrumentos General MIDI, SoundFont, planificador y congelado
+├── js/partitura.js · pianoroll.js · scoreview.js · score-worker.js   Partitura: interfaz, piano roll, partitura (Verovio) y Worker
+├── vendor/verovio/      Verovio 6.4.1 (LGPL-3.0), dibuja la partitura sin internet
 ├── js/keypads.js        Live: pads de tonalidad (timbres de adoración renderizados)
 ├── js/cueengine.js      Función: motor de cues para teatro
 ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
