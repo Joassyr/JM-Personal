@@ -1,0 +1,1422 @@
+{
+ "widths": {
+  "1100": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1100,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1100,
+    "h": 40
+   },
+   "topScroll": [
+    1100,
+    1100
+   ],
+   "viewScroll": [
+    1247,
+    1100
+   ],
+   "pageScroll": [
+    1100,
+    1100
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 112,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "transport": {
+    "vis": true,
+    "x": 136,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 416,
+    "y": 4,
+    "w": 120,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 580,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "tempoSig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "export": {
+    "vis": true,
+    "x": 968,
+    "y": 13,
+    "w": 120,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 669,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 931,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 808,
+    "y": 62,
+    "w": 35,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "people": {
+    "vis": true,
+    "x": 863,
+    "y": 63,
+    "w": 372,
+    "h": 30
+   },
+   "groupLabels": [
+    false,
+    false,
+    false
+   ],
+   "numBadges": false,
+   "navRight": 796,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  },
+  "1280": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1280,
+    "h": 40
+   },
+   "topScroll": [
+    1280,
+    1280
+   ],
+   "viewScroll": [
+    1421,
+    1280
+   ],
+   "pageScroll": [
+    1280,
+    1280
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 112,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "transport": {
+    "vis": true,
+    "x": 136,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 416,
+    "y": 4,
+    "w": 120,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 580,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "tempoSig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "export": {
+    "vis": true,
+    "x": 1148,
+    "y": 13,
+    "w": 120,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 849,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 1111,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 982,
+    "y": 62,
+    "w": 35,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "people": {
+    "vis": true,
+    "x": 1037,
+    "y": 63,
+    "w": 372,
+    "h": 30
+   },
+   "groupLabels": [
+    true,
+    true,
+    true
+   ],
+   "numBadges": false,
+   "navRight": 970,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  },
+  "1366": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1366,
+    "h": 40
+   },
+   "topScroll": [
+    1366,
+    1366
+   ],
+   "viewScroll": [
+    1421,
+    1366
+   ],
+   "pageScroll": [
+    1366,
+    1366
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 112,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "transport": {
+    "vis": true,
+    "x": 136,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 416,
+    "y": 4,
+    "w": 120,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 580,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "tempoSig": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "export": {
+    "vis": true,
+    "x": 1234,
+    "y": 13,
+    "w": 120,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 935,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 1197,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 982,
+    "y": 62,
+    "w": 35,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "people": {
+    "vis": true,
+    "x": 1037,
+    "y": 63,
+    "w": 372,
+    "h": 30
+   },
+   "groupLabels": [
+    true,
+    true,
+    true
+   ],
+   "numBadges": false,
+   "navRight": 970,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  },
+  "1536": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1536,
+    "h": 40
+   },
+   "topScroll": [
+    1536,
+    1536
+   ],
+   "viewScroll": [
+    1536,
+    1536
+   ],
+   "pageScroll": [
+    1536,
+    1536
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 112,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "transport": {
+    "vis": true,
+    "x": 136,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 416,
+    "y": 4,
+    "w": 150,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 610,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": true,
+    "x": 735,
+    "y": 14,
+    "w": 56,
+    "h": 29
+   },
+   "tempoSig": {
+    "vis": true,
+    "x": 682,
+    "y": 14,
+    "w": 109,
+    "h": 29
+   },
+   "export": {
+    "vis": true,
+    "x": 1398,
+    "y": 13,
+    "w": 126,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 1099,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 1361,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 1097,
+    "y": 62,
+    "w": 35,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "people": {
+    "vis": true,
+    "x": 1152,
+    "y": 63,
+    "w": 372,
+    "h": 30
+   },
+   "groupLabels": [
+    true,
+    true,
+    true
+   ],
+   "numBadges": false,
+   "navRight": 970,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  },
+  "1600": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1600,
+    "h": 40
+   },
+   "topScroll": [
+    1600,
+    1600
+   ],
+   "viewScroll": [
+    1600,
+    1600
+   ],
+   "pageScroll": [
+    1600,
+    1600
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 112,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "transport": {
+    "vis": true,
+    "x": 136,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 416,
+    "y": 4,
+    "w": 150,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 610,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": true,
+    "x": 735,
+    "y": 14,
+    "w": 56,
+    "h": 29
+   },
+   "tempoSig": {
+    "vis": true,
+    "x": 682,
+    "y": 14,
+    "w": 109,
+    "h": 29
+   },
+   "export": {
+    "vis": true,
+    "x": 1462,
+    "y": 13,
+    "w": 126,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 1163,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 1425,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 1161,
+    "y": 62,
+    "w": 35,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": false,
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0
+   },
+   "people": {
+    "vis": true,
+    "x": 1216,
+    "y": 63,
+    "w": 372,
+    "h": 30
+   },
+   "groupLabels": [
+    true,
+    true,
+    true
+   ],
+   "numBadges": false,
+   "navRight": 970,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  },
+  "1920": {
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 58
+   },
+   "viewbar": {
+    "x": 0,
+    "y": 58,
+    "w": 1920,
+    "h": 40
+   },
+   "topScroll": [
+    1920,
+    1920
+   ],
+   "viewScroll": [
+    1920,
+    1920
+   ],
+   "pageScroll": [
+    1920,
+    1920
+   ],
+   "logo": {
+    "vis": true,
+    "x": 12,
+    "y": 18,
+    "w": 169,
+    "h": 22
+   },
+   "logoEm": {
+    "vis": true,
+    "x": 136,
+    "y": 18,
+    "w": 45,
+    "h": 20
+   },
+   "transport": {
+    "vis": true,
+    "x": 193,
+    "y": 8,
+    "w": 268,
+    "h": 42
+   },
+   "lcd": {
+    "vis": true,
+    "x": 473,
+    "y": 4,
+    "w": 150,
+    "h": 49
+   },
+   "bpm": {
+    "vis": true,
+    "x": 668,
+    "y": 14,
+    "w": 62,
+    "h": 28
+   },
+   "sig": {
+    "vis": true,
+    "x": 793,
+    "y": 14,
+    "w": 56,
+    "h": 29
+   },
+   "tempoSig": {
+    "vis": true,
+    "x": 740,
+    "y": 14,
+    "w": 109,
+    "h": 29
+   },
+   "export": {
+    "vis": true,
+    "x": 1782,
+    "y": 13,
+    "w": 126,
+    "h": 32
+   },
+   "undo": {
+    "vis": true,
+    "x": 1483,
+    "y": 13,
+    "w": 35,
+    "h": 32
+   },
+   "help": {
+    "vis": true,
+    "x": 1745,
+    "y": 13,
+    "w": 31,
+    "h": 32
+   },
+   "assistant": {
+    "vis": true,
+    "x": 1373,
+    "y": 62,
+    "w": 98,
+    "h": 32
+   },
+   "assistantLbl": {
+    "vis": true,
+    "x": 1402,
+    "y": 69,
+    "w": 57,
+    "h": 18
+   },
+   "people": {
+    "vis": true,
+    "x": 1491,
+    "y": 63,
+    "w": 417,
+    "h": 30
+   },
+   "groupLabels": [
+    true,
+    true,
+    true
+   ],
+   "numBadges": true,
+   "navRight": 1146,
+   "overlaps": 0,
+   "ov": [],
+   "fontsLoaded": [
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded",
+    "Inter:unloaded"
+   ],
+   "uiZoom": "1"
+  }
+ },
+ "errs": [],
+ "computed": {
+  ".topbar": {
+   "h": 58,
+   "w": 1920,
+   "radius": "0px",
+   "bg": "gradient",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(230, 233, 242)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  ".viewbar": {
+   "h": 40,
+   "w": 1920,
+   "radius": "0px",
+   "bg": "rgb(15, 18, 26)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(230, 233, 242)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  ".transport": {
+   "h": 42,
+   "w": 268,
+   "radius": "10px",
+   "bg": "rgb(18, 21, 30)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(38, 44, 60)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  "#t-play": {
+   "h": 32,
+   "w": 36,
+   "radius": "7px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(138, 147, 168)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "14px"
+  },
+  "#t-rec": {
+   "h": 32,
+   "w": 36,
+   "radius": "7px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(204, 68, 85)",
+   "border": "rgb(204, 68, 85)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "14px"
+  },
+  "#t-rec-set": {
+   "h": 32,
+   "w": 22,
+   "radius": "7px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(138, 147, 168)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "11px"
+  },
+  "#t-loop": {
+   "h": 32,
+   "w": 36,
+   "radius": "7px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(138, 147, 168)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "14px"
+  },
+  "#t-metro": {
+   "h": 32,
+   "w": 36,
+   "radius": "7px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(138, 147, 168)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "14px"
+  },
+  ".lcd": {
+   "h": 49,
+   "w": 150,
+   "radius": "8px",
+   "bg": "rgb(7, 9, 13)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(38, 44, 60)",
+   "shadow": "rgba(0, 217, 176, 0.08) 0px 0px 18px 0px inset",
+   "font": "Inter",
+   "size": "13px"
+  },
+  ".lcd-main": {
+   "h": 25,
+   "w": 120,
+   "radius": "0px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(0, 217, 176)",
+   "border": "rgb(0, 217, 176)",
+   "shadow": "",
+   "font": "\"JetBrains Mono\"",
+   "size": "19px"
+  },
+  ".lcd-sub": {
+   "h": 14,
+   "w": 120,
+   "radius": "0px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(91, 99, 119)",
+   "border": "rgb(91, 99, 119)",
+   "shadow": "",
+   "font": "\"JetBrains Mono\"",
+   "size": "11px"
+  },
+  "#bpm": {
+   "h": 28,
+   "w": 62,
+   "radius": "6px",
+   "bg": "rgb(18, 21, 30)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "12px"
+  },
+  "#sig": {
+   "h": 29,
+   "w": 56,
+   "radius": "6px",
+   "bg": "rgb(18, 21, 30)",
+   "color": "rgb(138, 147, 168)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "12px"
+  },
+  "#btn-undo": {
+   "h": 32,
+   "w": 35,
+   "radius": "6px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  "#midi-dot": {
+   "h": 32,
+   "w": 40,
+   "radius": "6px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  "#btn-export": {
+   "h": 32,
+   "w": 126,
+   "radius": "6px",
+   "bg": "gradient",
+   "color": "rgb(255, 255, 255)",
+   "border": "rgba(0, 0, 0, 0)",
+   "shadow": "rgba(139, 108, 255, 0.28) 0px 4px 18px 0px",
+   "font": "Inter",
+   "size": "13px"
+  },
+  "#btn-assistant": {
+   "h": 32,
+   "w": 98,
+   "radius": "6px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(221, 214, 254)",
+   "border": "rgba(167, 139, 250, 0.55)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "13px"
+  },
+  "#people .btn": {
+   "h": 26,
+   "w": 72,
+   "radius": "6px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "12px"
+  },
+  "#people .btn.me": {
+   "h": 30,
+   "w": 30,
+   "radius": "50%",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(50, 58, 78)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "12px"
+  },
+  "#people .avatars i": {
+   "h": 24,
+   "w": 24,
+   "radius": "50%",
+   "bg": "color(srgb 0.245882 0.221176 0.376471)",
+   "color": "rgb(255, 255, 255)",
+   "border": "rgb(167, 139, 250)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "9.5px"
+  },
+  ".viewbar .views button": {
+   "h": 30,
+   "w": 90,
+   "radius": "7px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(255, 255, 255)",
+   "border": "rgb(255, 255, 255)",
+   "shadow": "rgb(139, 108, 255) 0px -2px 0px 0px inset",
+   "font": "Inter",
+   "size": "12.5px"
+  },
+  ".viewbar .views button.active": {
+   "h": 30,
+   "w": 90,
+   "radius": "7px",
+   "bg": "rgb(29, 34, 48)",
+   "color": "rgb(255, 255, 255)",
+   "border": "rgb(255, 255, 255)",
+   "shadow": "rgb(139, 108, 255) 0px -2px 0px 0px inset",
+   "font": "Inter",
+   "size": "12.5px"
+  },
+  ".vgroup em": {
+   "h": 12,
+   "w": 50,
+   "radius": "0px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(91, 99, 119)",
+   "border": "rgb(91, 99, 119)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "9px"
+  },
+  ".logo": {
+   "h": 22,
+   "w": 169,
+   "radius": "0px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "color": "rgb(230, 233, 242)",
+   "border": "rgb(230, 233, 242)",
+   "shadow": "",
+   "font": "Inter",
+   "size": "15px"
+  }
+ },
+ "controls": [
+  {
+   "tag": "button",
+   "id": "t-home",
+   "cls": "tbtn",
+   "text": "⏮",
+   "title": "Al inicio (Inicio)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-stop",
+   "cls": "tbtn",
+   "text": "■",
+   "title": "Detener (doble = volver al inicio)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-play",
+   "cls": "tbtn play",
+   "text": "▶",
+   "title": "Reproducir / Pausa (Espacio)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-rec",
+   "cls": "tbtn rec",
+   "text": "●",
+   "title": "Grabar en pista armada (R)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-rec-set",
+   "cls": "tbtn rec-set",
+   "text": "▾",
+   "title": "Grabación: entrada, nivel, cuenta previa, latencia",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-loop",
+   "cls": "tbtn toggle",
+   "text": "⟲",
+   "title": "Bucle (L)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "t-metro",
+   "cls": "tbtn toggle",
+   "text": "♩",
+   "title": "Metrónomo (M)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "input",
+   "id": "bpm",
+   "cls": "",
+   "text": "",
+   "title": "",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "select",
+   "id": "sig",
+   "cls": "",
+   "text": "4/43/46/8",
+   "title": "",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "btn-undo",
+   "cls": "btn",
+   "text": "↶",
+   "title": "Deshacer (Ctrl+Z)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "btn-redo",
+   "cls": "btn",
+   "text": "↷",
+   "title": "Rehacer (Ctrl+Shift+Z)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "midi-dot",
+   "cls": "btn",
+   "text": "🎹",
+   "title": "MIDI y controladores",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "🔌",
+   "title": "Plugins",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "📱",
+   "title": "Control remoto: celular y OSC",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "⚙",
+   "title": "Personalizar la interfaz",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "btn-help",
+   "cls": "btn",
+   "text": "?",
+   "title": "Atajos (?)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "btn-export",
+   "cls": "btn primary",
+   "text": "⤓ Exportar WAV",
+   "title": "",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "active",
+   "text": "1Arreglo",
+   "title": "",
+   "aria": "",
+   "view": "arrange"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "2Mezcla",
+   "title": "",
+   "aria": "",
+   "view": "mixer"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "3Editor",
+   "title": "",
+   "aria": "",
+   "view": "editor"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "4Máster",
+   "title": "",
+   "aria": "",
+   "view": "master"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "Instrumento",
+   "title": "Sintetizador, arpegiador y MIDI",
+   "aria": "",
+   "view": "instrument"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "Separar",
+   "title": "Separar pistas, tono y tempo",
+   "aria": "",
+   "view": "stems"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "5Producción",
+   "title": "",
+   "aria": "",
+   "view": "production"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "6Diseño",
+   "title": "",
+   "aria": "",
+   "view": "design"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "7Función",
+   "title": "Lanzador por capas y lista de cues con GO",
+   "aria": "",
+   "view": "show"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "",
+   "text": "8Live",
+   "title": "Reproducción de secuencias en vivo",
+   "aria": "",
+   "view": "live"
+  },
+  {
+   "tag": "button",
+   "id": "btn-assistant",
+   "cls": "btn ai-btn",
+   "text": "✦ Asistente",
+   "title": "Asistente (Claude): consultas y generaciones con el contexto del proyecto",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "＋ Nuevo",
+   "title": "Crear un proyecto nuevo (el actual queda en Copias de seguridad)",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "label",
+   "id": "",
+   "cls": "btn",
+   "text": "⤒ Abrir",
+   "title": "Abrir un proyecto .sonora",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "select",
+   "id": "",
+   "cls": "btn proj-more",
+   "text": "⋯⤓ Guardar en archivo (.",
+   "title": "Guardar en archivo y copias de seguridad",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "span",
+   "id": "sync-dot",
+   "cls": "sync-dot ok",
+   "text": "",
+   "title": "",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": "avatars",
+   "text": "J",
+   "title": "",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "⇄",
+   "title": "Escucha conjunta: cuando alguien da Play, todos los que la tengan activa reproducen desde ",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "💬",
+   "title": "Chat del equipo",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn",
+   "text": "👥 Equipo",
+   "title": "Usuarios y permisos",
+   "aria": "",
+   "view": ""
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "cls": "btn me",
+   "text": "J",
+   "title": "Joás · Administrador",
+   "aria": "",
+   "view": ""
+  }
+ ],
+ "states": {
+  "idle": {
+   "play": "tbtn play|▶",
+   "rec": "tbtn rec"
+  },
+  "playing": {
+   "play": "tbtn play on|❚❚"
+  }
+ },
+ "lcdWidths": {
+  "1.1.1": 150,
+  "99.4.4": 150,
+  "999.4.4": 150
+ },
+ "perf": {
+  "lcdMutationsIn2s": 240,
+  "otherHeaderMutationsIn2s": 4
+ }
+}

@@ -1,0 +1,6 @@
+Verovio 6.4.1 (https://www.verovio.org · https://github.com/rism-digital/verovio)
+Biblioteca de grabado musical: dibuja la partitura (MusicXML → SVG) en la vista Partitura de Soli.
+Licencia: GNU Lesser General Public License v3.0 (LGPL-3.0-only).
+Texto de la licencia: https://www.gnu.org/licenses/lgpl-3.0.html
+Se distribuye sin modificar (archivo verovio-toolkit-wasm.js del paquete npm «verovio» 6.4.1).
+Puedes reemplazar este archivo por otra versión compatible de Verovio.
