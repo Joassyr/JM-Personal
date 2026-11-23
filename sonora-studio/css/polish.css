@@ -133,3 +133,6 @@ select:focus, input:focus { border-color: var(--accent); }
 .intro { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
 .pt-strip, .pt-win { background: var(--panel2); border-color: var(--line2); box-shadow: none; }
 #splash-progress .bar i { background: var(--accent); }
+
+/* la barra superior conserva su foco hacia dentro */
+html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tabindex]):focus-visible { outline-offset: -2px; }
