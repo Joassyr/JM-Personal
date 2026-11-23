@@ -1,0 +1,101 @@
+{
+ "formato": "soli-pieza",
+ "version": 1,
+ "ppq": 20160,
+ "seq": 3,
+ "meta": {
+  "titulo": "C1_destello",
+  "compositor": "",
+  "motivo": "",
+  "variante": "",
+  "notas": "",
+  "usadoEn": ""
+ },
+ "mapaTempo": [
+  {
+   "tick": 0,
+   "bpm": 60
+  }
+ ],
+ "mapaCompas": [
+  {
+   "tick": 0,
+   "num": 4,
+   "den": 4
+  }
+ ],
+ "mapaTonalidad": [
+  {
+   "tick": 0,
+   "fifths": 2,
+   "modo": "mayor"
+  }
+ ],
+ "marcadores": [],
+ "pistas": [
+  {
+   "id": "p1",
+   "nombre": "Melodía",
+   "color": "#8b6cff",
+   "mute": false,
+   "solo": false,
+   "bloqueada": false,
+   "instrumento": {
+    "tipo": "gm",
+    "programa": 0,
+    "banco": 0
+   },
+   "canal": 0,
+   "volumen": 100,
+   "pan": 0,
+   "transposicion": {
+    "semitonos": 0,
+    "octava": 0
+   },
+   "pentagramas": 1,
+   "claves": [
+    {
+     "tick": 0,
+     "signo": "G",
+     "linea": 2,
+     "octavaCambio": 1,
+     "pentagrama": 1
+    }
+   ],
+   "notas": [
+    {
+     "id": "n2",
+     "tick": 0,
+     "dur": 20160,
+     "tono": 93,
+     "vel": 90,
+     "deletreo": {
+      "paso": "A",
+      "alter": 0,
+      "octava": 6
+     },
+     "voz": 1,
+     "pentagrama": 1
+    },
+    {
+     "id": "n3",
+     "tick": 20160,
+     "dur": 60480,
+     "tono": 92,
+     "vel": 90,
+     "deletreo": {
+      "paso": "G",
+      "alter": 1,
+      "octava": 6
+     },
+     "voz": 1,
+     "pentagrama": 1
+    }
+   ],
+   "eventosCC": [],
+   "pitchBend": [],
+   "presion": [],
+   "cambiosPrograma": []
+  }
+ ]
+}

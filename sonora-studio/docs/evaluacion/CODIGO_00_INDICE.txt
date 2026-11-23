@@ -1,0 +1,152 @@
+SOLI 0.15 · ÍNDICE DEL PAQUETE DE CÓDIGO (CODIGO_00_INDICE)
+====================================================================================================
+Qué es: el código fuente COMPLETO de Soli (texto), dividido en 7 volúmenes por subsistema, para evaluación por sistemas de IA.
+Commit base: 208d807 (rama claude/confident-lovelace-3j7k7g) más esta entrega (docs/evaluacion/ y pruebas/).
+Fecha de generación: 2026-11-23. Versión del producto: 0.15.0.
+
+CÓMO LEERLO
+  1. SOLI_ESPECIFICACION.md (qué hace, por qué, contrato de salida JSON).
+  2. Este índice.
+  3. Los volúmenes que necesites. Todos los archivos de código aparecen exactamente una vez.
+  Formato de archivo: <file path="…" lines="N" bytes="B" sha256="…"> … </file>; líneas numeradas «0001│ código» (el prefijo no es código).
+  Integridad: el sha256 es del archivo ORIGINAL (sin números de línea).
+
+VOLÚMENES
+  CODIGO_01_BASE.txt  (19 archivos, 331 KB)
+      BASE: entrada, estilos, lanzadores, documentación
+  CODIGO_02_NUCLEO_DEL_ESTUDIO.txt  (15 archivos, 330 KB)
+      NÚCLEO DEL ESTUDIO: audio, estado, Arreglo/Mezcla/Editor/Máster, colaboración, interfaz
+  CODIGO_03_OBRA.txt  (8 archivos, 312 KB)
+      OBRA: Producción, Diseño, Función (cues) y lanzador
+  CODIGO_04_ESCENARIO_INSTRUMENTO_Y_CONTROL.txt  (12 archivos, 338 KB)
+      ESCENARIO, INSTRUMENTO Y CONTROL: Live, pads, MIDI, instrumento, sampler, plugins externos, Separar, MP3→WAV, banco de pruebas
+  CODIGO_05_PARTITURA.txt  (6 archivos, 222 KB)
+      PARTITURA: modelo, síntesis, piano roll, vista de partitura, Worker
+  CODIGO_06_SERVIDOR_Node_js.txt  (7 archivos, 83 KB)
+      SERVIDOR (Node.js)
+  CODIGO_07_PRUEBAS.txt  (45 archivos, 349 KB)
+      PRUEBAS
+
+MAPA ARCHIVO → VOLUMEN
+  ABRIR SOLI.bat                               vol 01     38 líneas     1519 bytes
+  Abrir Soli.command                           vol 01      3 líneas       78 bytes
+  README.md                                    vol 01    705 líneas    59997 bytes
+  abrir-soli.sh                                vol 01     14 líneas      798 bytes
+  config.js                                    vol 01      9 líneas      467 bytes
+  css/header.css                               vol 01    173 líneas    18283 bytes
+  css/polish.css                               vol 01    138 líneas     9287 bytes
+  css/style.css                                vol 01   1508 líneas   137759 bytes
+  css/tokens.css                               vol 01     49 líneas     2513 bytes
+  docs/Sonora_Header_rediseno.md               vol 01    380 líneas    29689 bytes
+  docs/partitura/auditoria.md                  vol 01     65 líneas     6695 bytes
+  docs/ui/pulido.md                            vol 01     29 líneas     1873 bytes
+  icon.svg                                     vol 01     10 líneas      424 bytes
+  index.html                                   vol 01    366 líneas    19934 bytes
+  instalar-separacion-ia.bat                   vol 01     37 líneas     1480 bytes
+  instalar-separacion-ia.sh                    vol 01     12 líneas      775 bytes
+  js/app.js                                    vol 02   1732 líneas   105581 bytes
+  js/assistant.js                              vol 02    225 líneas    17170 bytes
+  js/clipfx.js                                 vol 02    130 líneas    12030 bytes
+  js/collab.js                                 vol 02    592 líneas    43550 bytes
+  js/convert.js                                vol 04    196 líneas    16047 bytes
+  js/cueengine.js                              vol 03   1330 líneas   107236 bytes
+  js/dsp.js                                    vol 02    305 líneas    19327 bytes
+  js/engine.js                                 vol 02    421 líneas    23567 bytes
+  js/extplug.js                                vol 04    435 líneas    36136 bytes
+  js/icons.js                                  vol 02     63 líneas     6285 bytes
+  js/instrument.js                             vol 04    365 líneas    33550 bytes
+  js/keypads.js                                vol 04    253 líneas    22521 bytes
+  js/kits.js                                   vol 04    157 líneas    16484 bytes
+  js/launcher.js                               vol 03    182 líneas    13911 bytes
+  js/layout.js                                 vol 02    239 líneas    19744 bytes
+  js/live.js                                   vol 04   1085 líneas    96930 bytes
+  js/loudness.js                               vol 02    107 líneas     6938 bytes
+  js/midi.js                                   vol 04    196 líneas    14318 bytes
+  js/obra-template.js                          vol 03    183 líneas    27065 bytes
+  js/pads.js                                   vol 04    239 líneas    22497 bytes
+  js/partitura.js                              vol 05    550 líneas    50092 bytes
+  js/pianoroll.js                              vol 05    559 líneas    46551 bytes
+  js/plugins.js                                vol 02    189 líneas    14330 bytes
+  js/production.js                             vol 03    622 líneas    52421 bytes
+  js/realsound.js                              vol 03    131 líneas    12444 bytes
+  js/recorder.js                               vol 02    232 líneas    15715 bytes
+  js/remote.js                                 vol 02     75 líneas     6287 bytes
+  js/sampler.js                                vol 04    103 líneas     7878 bytes
+  js/score-core.js                             vol 05    861 líneas    72102 bytes
+  js/score-synth.js                            vol 05    290 líneas    22398 bytes
+  js/score-worker.js                           vol 05     40 líneas     2293 bytes
+  js/scoreview.js                              vol 05    151 líneas    12581 bytes
+  js/script-import.js                          vol 03    218 líneas    19593 bytes
+  js/sfxgen.js                                 vol 03    607 líneas    44702 bytes
+  js/soundai.js                                vol 03    136 líneas    12758 bytes
+  js/stems.js                                  vol 04    336 líneas    24025 bytes
+  js/store.js                                  vol 02     18 líneas     1183 bytes
+  js/tooltip.js                                vol 02     43 líneas     3262 bytes
+  js/ui.js                                     vol 02     61 líneas     4011 bytes
+  lab/live-bench.html                          vol 04    206 líneas    21908 bytes
+  manifest.webmanifest                         vol 01     12 líneas      375 bytes
+  plugins/ejemplo-eco-pingpong.js              vol 04     42 líneas     2054 bytes
+  pruebas/LEEME.md                             vol 07     21 líneas     1445 bytes
+  pruebas/fake-anthropic.js                    vol 07     29 líneas     2616 bytes
+  pruebas/fake-demucs.js                       vol 07     10 líneas      818 bytes
+  pruebas/fake-eleven.js                       vol 07     21 líneas     1613 bytes
+  pruebas/fake-freesound.js                    vol 07     21 líneas     2035 bytes
+  pruebas/fake-separator.js                    vol 07     10 líneas      855 bytes
+  pruebas/fake-wav.js                          vol 07      3 líneas      542 bytes
+  pruebas/fx/C1_destello.musicxml              vol 07     14 líneas     1105 bytes
+  pruebas/fx/C1_destello.soli-pieza            vol 07    101 líneas     1444 bytes
+  pruebas/fx/compleja.musicxml                 vol 07     56 líneas     8404 bytes
+  pruebas/fx/mxlz/META-INF/container.xml       vol 07      1 líneas      136 bytes
+  pruebas/fx/mxlz/partitura.xml                vol 07     14 líneas     1105 bytes
+  pruebas/m21.py                               vol 07     13 líneas      644 bytes
+  pruebas/onsets.py                            vol 07     17 líneas     1137 bytes
+  pruebas/run22.sh                             vol 07      9 líneas      790 bytes
+  pruebas/run23.sh                             vol 07      8 líneas      436 bytes
+  pruebas/run24.sh                             vol 07      8 líneas      436 bytes
+  pruebas/shots.js                             vol 07     20 líneas     1449 bytes
+  pruebas/suite.sh                             vol 07     42 líneas     2823 bytes
+  pruebas/test-formant.js                      vol 07     26 líneas     2215 bytes
+  pruebas/test.js                              vol 07     36 líneas     2327 bytes
+  pruebas/test10.js                            vol 07     86 líneas     6954 bytes
+  pruebas/test11.js                            vol 07     90 líneas     8264 bytes
+  pruebas/test12.js                            vol 07     76 líneas     6942 bytes
+  pruebas/test13.js                            vol 07     91 líneas     9113 bytes
+  pruebas/test14.js                            vol 07     64 líneas     5775 bytes
+  pruebas/test15.js                            vol 07     69 líneas     6639 bytes
+  pruebas/test16.js                            vol 07     27 líneas     2374 bytes
+  pruebas/test17.js                            vol 07    219 líneas    19528 bytes
+  pruebas/test18.js                            vol 07    344 líneas    32755 bytes
+  pruebas/test19.js                            vol 07    163 líneas    19559 bytes
+  pruebas/test2.js                             vol 07     28 líneas     1573 bytes
+  pruebas/test20.js                            vol 07    211 líneas    24085 bytes
+  pruebas/test21.js                            vol 07    161 líneas    19637 bytes
+  pruebas/test22.js                            vol 07    205 líneas    24105 bytes
+  pruebas/test23.js                            vol 07    130 líneas    11986 bytes
+  pruebas/test24.js                            vol 07    180 líneas    17407 bytes
+  pruebas/test25.js                            vol 07     74 líneas     7824 bytes
+  pruebas/test3.js                             vol 07     63 líneas     4531 bytes
+  pruebas/test4.js                             vol 07     68 líneas     5161 bytes
+  pruebas/test6.js                             vol 07    139 líneas    12884 bytes
+  pruebas/test7.js                             vol 07     60 líneas     5617 bytes
+  pruebas/test8.js                             vol 07    119 líneas    10897 bytes
+  pruebas/test9.js                             vol 07    110 líneas     9605 bytes
+  pruebas/test_core.js                         vol 07    128 líneas    12793 bytes
+  remote.html                                  vol 01    119 líneas    10762 bytes
+  server/.gitignore                            vol 06      1 líneas        6 bytes
+  server/assistant.js                          vol 06    133 líneas     9458 bytes
+  server/freesound.js                          vol 06     73 líneas     5440 bytes
+  server/package-lock.json                     vol 06     94 líneas     3382 bytes
+  server/package.json                          vol 06      9 líneas      286 bytes
+  server/server.js                             vol 06    737 líneas    50937 bytes
+  server/soundai.js                            vol 06     67 líneas     4664 bytes
+  sw.js                                        vol 01     14 líneas     1990 bytes
+
+NO INCLUIDO EN EL TEXTO (binarios o de terceros; consultar el repositorio)
+  - vendor/verovio/verovio-toolkit-wasm.js : Verovio 6.4.1 (LGPL-3.0-only), 7426207 bytes, sha256:682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584. Es código de terceros minificado con el WASM incrustado; ver vendor/verovio/LEEME.txt.
+  - fonts/ : Inter y JetBrains Mono (woff2, variables). icons/ : licencia de Lucide (los iconos están en js/icons.js).
+  - docs/diseno_header/ : capturas PNG del rediseño del header y su informe.
+  - pruebas/fx/ : fixtures binarios de Partitura (.mid, .mxl).
+  - server/data/ : datos del usuario y claves de API (nunca se versionan ni se entregan).
+
+PRIVACIDAD
+  Este paquete no contiene claves de API, contraseñas, datos de usuarios ni correos. Las claves viven solo en server/data/*.json (excluido).
