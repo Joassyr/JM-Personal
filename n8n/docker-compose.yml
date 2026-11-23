@@ -1,0 +1,18 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Cambia esto por tu zona horaria, ej: America/Bogota, America/Mexico_City, Europe/Madrid
+      - GENERIC_TIMEZONE=${TZ:-UTC}
+      - TZ=${TZ:-UTC}
+      - N8N_ENFORCE_SETTINGS_PERMISSIONS=true
+    volumes:
+      # Aquí se guardan tus flujos y credenciales. No lo borres.
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
