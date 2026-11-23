@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/polish.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c0e14">
@@ -136,6 +137,7 @@
         <span class="grow"></span>
         <span class="hint">Clic en un clip: su volumen, fundidos, loop y capas de efectos aparecen abajo · Bordes: recortar · Esquinas: fundidos · Alt+arrastrar: duplicar</span>
       </div>
+      <div class="arr-wrap">
       <div class="arr-scroll" id="arr-scroll">
         <div class="arr-inner" id="arr-inner">
           <div class="ruler-row"><div class="corner">PISTAS</div><canvas id="ruler" height="28"></canvas></div>
@@ -143,6 +145,8 @@
           <div class="loop-region" id="loop-region"></div>
           <div class="playhead" id="playhead"></div>
         </div>
+      </div>
+      <div class="arr-empty" id="arr-empty" hidden><div class="empty-card"><b>El arreglo está vacío</b><p>Arrastra un sonido de la biblioteca a una pista, o suelta aquí archivos de audio.</p><button class="btn primary" id="arr-import">Importar audio</button></div></div>
       </div>
     </div>
 
@@ -221,7 +225,7 @@
       <div class="ed-versions" id="ed-versions"></div>
       <div class="ed-canvas-wrap" id="ed-wrap">
         <canvas id="ed-canvas"></canvas>
-        <div class="ed-empty" id="ed-empty">Selecciona un clip (doble clic en el arreglo) para empezar el diseño sonoro.</div>
+        <div class="ed-empty" id="ed-empty"><div class="empty-card"><b>Ningún clip seleccionado</b><p>Haz doble clic en un clip del Arreglo para abrirlo aquí y editarlo.</p><button class="btn primary" id="ed-goarr">Ir al Arreglo</button></div></div>
       </div>
       <div class="ed-bottom">
         <canvas id="ed-spectrum"></canvas>

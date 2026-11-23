@@ -60,6 +60,21 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.15): interfaz más limpia, ordenada e interactiva
+
+Un solo sistema visual en todos los módulos (hoy la barra superior y el resto usaban paletas distintas). Todo está en `css/polish.css`, que se carga al final.
+
+- **Un solo acento.** El verde azulado de la barra pasa a toda la app (botones, deslizadores, selección, foco). Quien tenía el violeta de fábrica se pasa solo al nuevo; quien eligió otro color en ⚙ → Color de acento lo conserva. Los colores de las categorías de sonido (Score, Ambiente, Foley…) no cambian: identifican contenido.
+- **Superficies planas.** Se quitaron degradados y brillos decorativos (botón GO, tecla activa de Live, canal Máster, Piano roll, Pro Tools del Máster).
+- **Respuesta al tocar.** Todo botón se hunde un poco al pulsarlo (100–160 ms, curva ease-out) y todo control tiene foco visible con el teclado. Las acciones de teclado repetidas (atajos, cambio de módulo) no se animan. Si el sistema pide «reducir movimiento», no hay animaciones.
+- **Estados vacíos que dicen qué hacer:** Arreglo sin clips, Editor sin clip (botón «Ir al Arreglo») y Piano roll sin notas (Importar archivo / Entrada de notas).
+- **Arreglo:** el nombre de cada pista deja de ser un bloque de color saturado; el color queda en un cuadrito.
+- **Partitura:** herramientas del Piano roll agrupadas en dos filas (herramienta · cuadrícula · vista / edición), listas de pistas sin texto cortado y sin barra lateral de color.
+- **Función:** los botones GO selected / Omitir / Pausa todo ya no se salen del panel.
+- Texto secundario con contraste ≥ 4,5:1.
+
+Probado con `test25` (acento y migración, estados vacíos, pulsación, foco, movimiento reducido, texto sin recortar, sin errores) y toda la batería anterior.
+
 ## Lo nuevo (v0.14): Partitura (piano roll y partitura), pistas movibles en el Arreglo
 
 ### Arreglo: mover y reordenar pistas

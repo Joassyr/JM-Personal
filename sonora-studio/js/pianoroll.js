@@ -11,7 +11,7 @@
   const { el, $, toast } = SN;
   const C = window.SoliScore, Q = C.PPQ;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const KW = 64, RH = 26, LANE_H = 112;
+  const KW = 76, RH = 26, LANE_H = 112;
   const DPR = () => window.devicePixelRatio || 1;
   const BLACK = [1, 3, 6, 8, 10];
   const isBlack = (m) => BLACK.includes(((m % 12) + 12) % 12);
@@ -31,8 +31,10 @@
   PT.buildRoll = (host) => {
     const cv = () => el('canvas');
     R = { host, tools: el('div', { class: 'pr-tools', role: 'toolbar', 'aria-label': 'Herramientas del piano roll' }), ruler: cv(), keys: cv(), grid: cv(), lane: cv(), corner: el('div', { class: 'pr-corner' }), laneHead: el('div', { class: 'pr-lanehead' }) };
+    R.empty = el('div', { class: 'pr-empty', hidden: true }, el('div', { class: 'empty-card' }, el('b', {}, 'Esta pieza no tiene notas'), el('p', {}, 'Con el lápiz, haz clic en la rejilla para escribir una nota. También puedes tocar un teclado MIDI o importar un archivo.'),
+      el('div', { class: 'empty-act' }, el('button', { class: 'btn primary', onclick: () => document.querySelector('.pt-top input[type=file]')?.click() }, 'Importar archivo'), el('button', { class: 'btn', onclick: () => PT.toggleEntry() }, 'Entrada de notas (N)'))));
     R.hs = el('div', { class: 'pr-hs' }, el('div')); R.vs = el('div', { class: 'pr-vs' }, el('div'));
-    R.wrap = el('div', { class: 'pr-wrap' }, R.corner, R.ruler, R.keys, el('div', { class: 'pr-gridbox' }, R.grid, R.vs), R.laneHead, el('div', { class: 'pr-lanebox' }, R.lane, R.hs));
+    R.wrap = el('div', { class: 'pr-wrap' }, R.corner, R.ruler, R.keys, el('div', { class: 'pr-gridbox' }, R.grid, R.vs, R.empty), R.laneHead, el('div', { class: 'pr-lanebox' }, R.lane, R.hs));
     R.grid.tabIndex = 0; R.grid.setAttribute('aria-label', 'Piano roll: notas de la pista activa');
     host.append(R.tools, R.wrap);
     buildTools();
@@ -42,6 +44,7 @@
     R.vs.addEventListener('scroll', () => { if (R.lockScroll) return; PT.sy = R.vs.scrollTop; draw(); });
   };
   function sel(opts, val, on, attrs = {}) { const s = el('select', attrs, opts.map(([v, l]) => el('option', { value: v, selected: String(v) === String(val) }, l))); s.onchange = () => on(s.value); return s; }
+  const grp = (...c) => el('div', { class: 'pr-grp', role: 'group' }, ...c);
   function buildTools() {
     const t = R.tools; t.replaceChildren();
     t.append(el('div', { class: 'pt-seg pr-toolseg', role: 'radiogroup', 'aria-label': 'Herramienta' }, TOOLS.map(([id, nm, key, tip]) => el('button', { role: 'radio', 'aria-checked': PT.tool === id ? 'true' : 'false', class: PT.tool === id ? 'on' : '', title: `${nm} (${key}): ${tip}`, onclick: () => setTool(id) }, nm))));
@@ -49,14 +52,18 @@
       sel([['normal', 'normal'], ['puntillo', 'con puntillo'], ['tresillo', 'tresillo'], ['quintillo', 'quintillo'], ['septillo', 'septillo']], PT.gridMod, (v) => { PT.gridMod = v; draw(); }, { 'aria-label': 'Tipo de cuadrícula' })));
     const b = (l, tip, fn) => el('button', { class: 'btn pt-b', title: tip, onclick: fn }, l);
     const variations = sel([['', 'Variaciones…'], ['t+1', 'Transponer +1'], ['t-1', 'Transponer −1'], ['t+12', 'Octava arriba'], ['t-12', 'Octava abajo'], ['x2', 'Aumentar ×2 (ritmo más lento)'], ['x05', 'Disminuir ×½ (más rápido)'], ['inv', 'Inversión'], ['ret', 'Retrógrado'], ['may', 'Pasar a mayor'], ['men', 'Pasar a menor']], '', (v) => { variations.value = ''; variation(v); }, { 'aria-label': 'Variaciones de motivo', title: 'Transformaciones sobre la selección (para derivar variantes, p. ej. T1 → T2)' });
-    t.append(b('Cuantizar…', 'Cuantizar (Q) con fuerza, ventana y swing · Ctrl+Q rápido', () => PT.quantizeDialog()), b('Humanizar…', 'Variar un poco tiempo y velocity', () => PT.humanizeDialog()),
+    const viewGrp = grp(
+      sel([['track', 'Color: pista'], ['vel', 'Color: velocity'], ['voice', 'Color: voz']], PT.colorBy, (v) => { PT.colorBy = v; draw(); }, { 'aria-label': 'Color de las notas' }),
+      el('button', { class: 'btn pt-b' + (PT.ghosts ? ' on' : ''), title: 'Ver en gris las notas de las otras pistas (doble clic en una para ir a su pista)', 'aria-pressed': PT.ghosts ? 'true' : 'false', onclick: () => { PT.ghosts = !PT.ghosts; buildTools(); draw(); } }, 'Fantasmas'),
+      b('⤢', 'Ajustar la vista a la selección (o a toda la pieza)', () => PT.fitView(true)));
+    const editGrp = grp(
+      b('Cuantizar…', 'Cuantizar (Q) con fuerza, ventana y swing · Ctrl+Q rápido', () => PT.quantizeDialog()), b('Humanizar…', 'Variar un poco tiempo y velocity', () => PT.humanizeDialog()),
       b('Legato', 'Cada nota dura hasta la siguiente', () => PT.editNotes('Legato', (x) => C.legato(x), sOrAll())), b('Staccato', 'Acorta las notas a la mitad', () => PT.editNotes('Staccato', (x) => C.staccato(x, 0.5), sOrAll())),
       b('Superposiciones', 'Resuelve notas del mismo tono que se pisan', () => PT.editNotes('Resolver superposiciones', (x) => { const r = C.resolveOverlaps(x); const m = new Map(r.map((y) => [y.id, y])); return x.map((y) => m.get(y.id)); }, sOrAll())),
       variations,
       sel([['', 'Escala…'], ['on', (PT.scale.on ? '✓ ' : '') + 'Resaltar la escala'], ['lock', (PT.scale.lock ? '✓ ' : '') + 'Bloquear a la escala'], ...['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'].flatMap((n, i) => [['r' + i + 'M', n + ' mayor'], ['r' + i + 'm', n + ' menor']])], '', (v) => { if (v === 'on') PT.scale.on = !PT.scale.on; else if (v === 'lock') { PT.scale.lock = !PT.scale.lock; if (PT.scale.lock) PT.scale.on = true; } else if (v[0] === 'r') { PT.scale.root = parseInt(v.slice(1), 10); PT.scale.mode = v.endsWith('m') ? 'menor' : 'mayor'; PT.scale.on = true; } buildTools(); draw(); }, { 'aria-label': 'Escala' }),
-      sel([['track', 'Color: pista'], ['vel', 'Color: velocity'], ['voice', 'Color: voz']], PT.colorBy, (v) => { PT.colorBy = v; draw(); }, { 'aria-label': 'Color de las notas' }),
-      el('button', { class: 'btn pt-b' + (PT.ghosts ? ' on' : ''), title: 'Ver en gris las notas de las otras pistas (doble clic en una para ir a su pista)', 'aria-pressed': PT.ghosts ? 'true' : 'false', onclick: () => { PT.ghosts = !PT.ghosts; buildTools(); draw(); } }, 'Fantasmas'),
-      b('⤢', 'Ajustar la vista a la selección (o a toda la pieza)', () => PT.fitView(true)));
+    );
+    t.append(viewGrp, el('span', { class: 'pr-break' }), editGrp);
   }
   const sOrAll = () => (PT.selected().length ? PT.selected() : PT.track()?.notas || []);
   function setTool(id) { PT.tool = id; buildTools(); R.grid.dataset.tool = id; }
@@ -128,6 +135,7 @@
     return selected ? '#ffffff' : c;
   }
   function draw() {
+    if (R && R.empty && PT.piece()) R.empty.hidden = PT.piece().pistas.some((t) => t.notas.length);
     if (!R || !R.W || !PT.piece()) return;
     if (PT.view === 'score') return;
     const p = PT.piece(), t = PT.track(), d = DPR(), W = R.W, Hh = R.H, rh = PT.rowH;

@@ -27,6 +27,8 @@
   const fmtPct = (v) => Math.round(v * 100) + '%';
   const fmtSec = (s) => s.toFixed(s < 10 ? 2 : 1) + 's';
 
+  // color de acento de la interfaz para los dibujos en canvas (k aclara, a = opacidad)
+  const accentRgba = (a = 1, k = 1) => { const h = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#19b89a').trim().replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16) || 0x19b89a; const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * k))); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
   const COLORS = ['#8b6cff', '#00d9b0', '#ff4d7d', '#ffb020', '#3aa0ff', '#9fe05a', '#ff7a45', '#d05cff', '#4de0ff'];
   const HEADER_W = 220;
   let uid = 1;
@@ -835,6 +837,7 @@
     rows.append(el('div', { class: 'row droprow' }, el('div', { class: 'th' }, 'Suelta aquí → pista nueva'), dlane));
     const lr = $('#loop-region');
     lr.style.left = S.loop.start * S.ppb + 'px'; lr.style.width = (S.loop.end - S.loop.start) * S.ppb + 'px';
+    const ae = $('#arr-empty'); if (ae) ae.hidden = S.tracks.some((t) => t.clips.length);
     resizeRuler(); updatePlayhead();
   }
   function resizeRuler() {
@@ -848,7 +851,7 @@
     const g = cv.getContext('2d'), d = DPR(), w = cv.width / d, off = $('#arr-scroll').scrollLeft;
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, 28);
     if (S.loop.on) {
-      g.fillStyle = 'rgba(139,108,255,.35)';
+      g.fillStyle = accentRgba(.35);
       g.fillRect(S.loop.start * S.ppb - off, 0, (S.loop.end - S.loop.start) * S.ppb, 28);
     }
     const b0 = Math.floor(off / S.ppb), b1 = Math.ceil((off + w) / S.ppb);
@@ -1035,7 +1038,7 @@
     const mdb = el('div', { class: 'db' }, fmtDb(S.master.outDb) + ' dB');
     mf.addEventListener('pointerdown', () => commit());
     mf.addEventListener('input', () => { S.master.outDb = +mf.value; master.apply(S.master); mdb.textContent = fmtDb(S.master.outDb) + ' dB'; });
-    mx.append(el('div', { class: 'strip master', style: '--c:#8b6cff', onclick: () => setView('master') },
+    mx.append(el('div', { class: 'strip master', style: '--c:var(--accent)', onclick: () => setView('master') },
       el('div', { class: 'sname' }, 'MÁSTER'),
       el('div', { class: 'inserts' }, ['EQ', 'Saturación', 'Compresor', 'Imagen', 'Limitador'].map((n) => el('div', { class: 'ins on' }, n))),
       el('div', { class: 'fadarea' }, el('canvas', { class: 'smeter', 'data-smeter': 'masterL', width: 14, height: 200 }), el('canvas', { class: 'smeter', 'data-smeter': 'masterR', width: 14, height: 200 }), mf),
@@ -1153,7 +1156,7 @@
       const data = b.buffer.getChannelData(chn), sr = b.buffer.sampleRate;
       const y0 = top + chn * lh, mid = y0 + lh / 2;
       const grad = g.createLinearGradient(0, y0, 0, y0 + lh);
-      grad.addColorStop(0, '#b8a6ff'); grad.addColorStop(0.5, '#8b6cff'); grad.addColorStop(1, '#00d9b0');
+      grad.addColorStop(0, accentRgba(1, 1.35)); grad.addColorStop(0.5, accentRgba(1)); grad.addColorStop(1, '#00d9b0');
       g.fillStyle = grad;
       const spp = (c.duration * sr) / w;
       for (let x = 0; x < w; x++) {
@@ -1499,7 +1502,7 @@
       });
     }
     if (S.view === 'master') {
-      drawSpectrum($('#master-spectrum'), master.analyser, ['rgba(139,108,255,.55)', 'rgba(0,217,176,.05)', '#b8a6ff']);
+      drawSpectrum($('#master-spectrum'), master.analyser, [accentRgba(.55), 'rgba(0,217,176,.05)', accentRgba(1, 1.35)]);
       const cv = $('#master-meter'), r = cv.getBoundingClientRect();
       if (cv.height !== Math.round(r.height)) cv.height = Math.max(10, Math.round(r.height));
       const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
@@ -1574,6 +1577,7 @@
     $('#btn-capture').onclick = captureScene;
     $('#btn-split').onclick = splitAtCursor; $('#btn-dup').onclick = duplicateClip; $('#btn-del').onclick = deleteClip;
     $('#btn-edit').onclick = () => (S.selClip ? openEditor(S.selClip) : toast('Selecciona un clip'));
+    $('#ed-goarr').onclick = () => setView('arrange'); $('#arr-import').onclick = () => $('#file-input').click();
     $('#file-input').onchange = async (e) => { await importFiles(e.target.files); e.target.value = ''; };
     $('#folder-input').onchange = async (e) => { const n = e.target.files.length; if (n > 300 && !confirm(`La carpeta tiene ${n} archivos. ¿Importarlos todos?`)) return; await importFiles(e.target.files); e.target.value = ''; };
     $('#lib-search').oninput = renderLibrary;

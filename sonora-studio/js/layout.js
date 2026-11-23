@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Soli', version: '0.14.0', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.15.0', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -24,27 +24,36 @@ const SonoraLayout = (() => {
   const { S, el, $, $$, toast } = SN;
   const uid = () => window.SonoraCollab?.me?.()?.id || 'local';
   const KEY = () => 'sonora_ui_' + uid();
-  const DEFAULT = { theme: 'studio', accent: '#8b6cff', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: ['session'], grids: {}, v5: true };
+  const DEFAULT = { theme: 'studio', accent: '#19b89a', zoom: 1, browser: true, devices: true, browserW: 250, devicesH: 168, hidden: ['session'], grids: {}, v5: true, v6: true };
   let ui = load();
   function load() {
     try {
-      const u = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY()) || '{}') };
+      const stored = JSON.parse(localStorage.getItem(KEY()) || '{}'), u = { ...DEFAULT, ...stored };
       // v0.5: Visual se quitó; Sesión queda oculta por defecto (se activa en ⚙ → Vistas en la barra)
       if (!u.v5) { u.v5 = true; u.hidden = [...new Set([...(u.hidden || []).filter((v) => v !== 'visual'), 'session'])]; }
+      // v0.15: un solo acento (verde azulado de la barra); quien conservaba el violeta de fábrica pasa al nuevo
+      if (!stored.v6) { u.v6 = true; if (u.accent === '#8b6cff') u.accent = DEFAULT.accent; }
       return u;
     } catch (e) { return { ...DEFAULT }; }
   }
   function save() { try { localStorage.setItem(KEY(), JSON.stringify(ui)); } catch (e) { /* */ } }
   const THEMES = {
-    studio: { name: 'Estudio', vars: { '--bg': '#0c0e14', '--bg2': '#12151e', '--panel': '#171b26', '--panel2': '#1d2230', '--line': '#262c3c', '--line2': '#323a4e' } },
+    studio: { name: 'Estudio', vars: { '--bg': '#111318', '--bg2': '#14171c', '--panel': '#171a20', '--panel2': '#1d222a', '--line': '#252b34', '--line2': '#303640' } },
     stage: { name: 'Escenario (negro)', vars: { '--bg': '#000000', '--bg2': '#07080b', '--panel': '#0e1015', '--panel2': '#161920', '--line': '#1f232d', '--line2': '#2c3240' } },
     midnight: { name: 'Medianoche', vars: { '--bg': '#070b18', '--bg2': '#0c1226', '--panel': '#121a33', '--panel2': '#18223f', '--line': '#22305a', '--line2': '#2e3f70' } },
     slate: { name: 'Pizarra', vars: { '--bg': '#15171c', '--bg2': '#1b1e25', '--panel': '#22262f', '--panel2': '#2a2f3a', '--line': '#343a48', '--line2': '#424a5c' } },
   };
+  // texto sobre el acento: oscuro si el color es claro, blanco si es oscuro (contraste ≥ 4,5:1)
+  function onAccent(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff';
+    const c = [0, 2, 4].map((i) => { const v = parseInt(m[1].substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return L > 0.18 ? '#04120e' : '#fff';
+  }
   function applyUI() {
     const r = document.documentElement.style;
     Object.entries(THEMES[ui.theme]?.vars || THEMES.studio.vars).forEach(([k, v]) => r.setProperty(k, v));
-    r.setProperty('--accent', ui.accent); r.setProperty('--browser-w', ui.browserW + 'px'); r.setProperty('--devices-h', ui.devicesH + 'px');
+    r.setProperty('--accent', ui.accent); r.setProperty('--on-accent', onAccent(ui.accent)); r.setProperty('--browser-w', ui.browserW + 'px'); r.setProperty('--devices-h', ui.devicesH + 'px');
     document.body.style.zoom = ui.zoom === 1 ? '' : ui.zoom;
     document.body.classList.toggle('no-browser', !ui.browser); document.body.classList.toggle('no-devices', !ui.devices);
     $$('#views button').forEach((b) => { b.hidden = ui.hidden.includes(b.dataset.view); });
@@ -104,7 +113,7 @@ const SonoraLayout = (() => {
       const chk = (label, k) => { const i = el('input', { type: 'checkbox', checked: !!ui[k] }); i.onchange = () => { ui[k] = i.checked; save(); applyUI(); }; return el('label', { class: 'check' }, i, label); };
       body.append(
         el('h4', { class: 'mini' }, 'Tema'), el('div', { class: 'seg-btns' }, Object.entries(THEMES).map(([id, t]) => el('button', { class: ui.theme === id ? 'on' : '', onclick: () => { ui.theme = id; save(); applyUI(); draw(); } }, t.name))),
-        el('h4', { class: 'mini' }, 'Color de acento'), el('div', { class: 'swatches' }, ['#8b6cff', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#ec4899'].map((c) => el('button', { class: 'sw' + (ui.accent === c ? ' on' : ''), style: `--pc:${c}`, onclick: () => { ui.accent = c; save(); applyUI(); draw(); } }))),
+        el('h4', { class: 'mini' }, 'Color de acento'), el('div', { class: 'swatches' }, ['#19b89a', '#3b82f6', '#8b6cff', '#06b6d4', '#f59e0b', '#f43f5e', '#ec4899'].map((c) => el('button', { class: 'sw' + (ui.accent === c ? ' on' : ''), style: `--pc:${c}`, onclick: () => { ui.accent = c; save(); applyUI(); draw(); } }))),
         el('h4', { class: 'mini' }, 'Tamaño de la interfaz'), el('div', { class: 'seg-btns' }, [[0.9, 'Compacta'], [1, 'Normal'], [1.1, 'Grande'], [1.25, 'Muy grande']].map(([z, n]) => el('button', { class: ui.zoom === z ? 'on' : '', onclick: () => { ui.zoom = z; save(); applyUI(); draw(); } }, n))),
         el('h4', { class: 'mini' }, 'Paneles'), chk('Mostrar la biblioteca (izquierda)', 'browser'), chk('Mostrar el panel de efectos de pista (abajo)', 'devices'),
         el('p', { class: 'hint' }, 'Arrastra el borde de la biblioteca o del panel inferior para cambiar su tamaño. En Live, arrastra la cabecera ⠿ de un panel para moverlo, usa ▯▭▬ para su ancho y ▾ para plegarlo.'),

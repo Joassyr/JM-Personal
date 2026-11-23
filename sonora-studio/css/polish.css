@@ -1,0 +1,135 @@
+/* =========================================================================
+ * SOLI 0.15 — Capa de pulido: un solo sistema visual en toda la app.
+ * Se carga la última. Reglas:
+ *  · Un solo acento (var(--accent), por defecto el verde azulado de la barra).
+ *  · Movimiento solo para responder a una acción: 100–200 ms, curva ease-out
+ *    fuerte, nunca ease-in, nunca en acciones de teclado repetidas.
+ *  · Todo control tiene estado de foco visible y de pulsación.
+ *  · Sin gradientes decorativos ni barras laterales de color.
+ * ========================================================================= */
+:root {
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --dur-press: 120ms;
+  --dur-hover: 140ms;
+  --dur-pop: 180ms;
+  --on-accent: #04120e;
+  /* texto: contraste ≥ 4,5:1 sobre los paneles */
+  --text: #e1e5eb;
+  --muted: #929ba8;
+  --dim: #7c8798;
+  --radius: 6px;
+  color-scheme: dark;
+}
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, .empty-card b { text-wrap: balance; }
+p, .hint, .empty-card p { text-wrap: pretty; }
+
+/* ---------- partes del navegador que también llevan el diseño ---------- */
+::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--text); }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line2); border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #4b5668; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+input[type=range], progress { accent-color: var(--accent); }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+input::placeholder { color: var(--dim); }
+
+/* ---------- foco visible en todo control (barra superior ya lo trae) ---------- */
+:is(button, [role=button], [role=radio], [role=tab], summary, select, input, textarea, a[href], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+input[type=range]:focus-visible { outline-offset: 3px; }
+select:focus, input:focus { border-color: var(--accent); }
+:is(button, .btn, select, input, textarea):disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- botones: respuesta inmediata al pulsar ---------- */
+.btn, .mbtn, .icon-btn, .tp-btn, .scene-btn, .lib-item .prev, .ed-quick button, .ed-menu summary, .dev-tabs button, .preset-grid button,
+.master-presets button, .seg-btns button, .pt-tg, .pt-seg > button, .song-item {
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out),
+    transform var(--dur-press) var(--ease-out), opacity var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+}
+:is(.btn, .mbtn, .icon-btn, .tp-btn, .scene-btn, .ed-quick button, .ed-menu summary, .dev-tabs button, .preset-grid button, .master-presets button,
+  .seg-btns button, .pt-tg, .pt-seg > button, .song-item, .lib-item .prev):active:not(:disabled) { transform: scale(.97); }
+.btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 40%, var(--line2)); background: var(--panel2); }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+.btn.primary:active:not(:disabled) { filter: brightness(.95); }
+
+/* ---------- filas y listas ---------- */
+.lib-item, .cue-row, .cx-row, .take, .th { transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out); }
+.th:hover { background: var(--panel2); }
+
+/* ---------- ventanas y menús: entran desde donde se abrieron (150–180 ms) ---------- */
+@keyframes soli-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.modal:not(.hidden) .modal-card, .pt-modal .pt-card { animation: soli-pop var(--dur-pop) var(--ease-out) both; transform-origin: 50% 40%; }
+.soli-menu, .pr-menu { animation: soli-pop 140ms var(--ease-out) both; transform-origin: top left; }
+
+/* ---------- estados vacíos: dicen qué hacer ---------- */
+.empty-card { display: grid; gap: 8px; justify-items: center; text-align: center; max-width: 380px; padding: 24px; pointer-events: auto; }
+.empty-card b { font-size: 15px; font-weight: 600; color: var(--text); }
+.empty-card p { margin: 0; color: var(--muted); line-height: 1.5; }
+.empty-act { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+.ed-empty { background: transparent; }
+.arr-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.arr-wrap > .arr-scroll { flex: 1; min-height: 0; }
+.arr-empty { position: absolute; left: 0; right: var(--header-w); top: 28px; bottom: 0; display: grid; place-items: center; padding-bottom: 10%; pointer-events: none; z-index: 3; }
+.pr-empty { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 6%; pointer-events: none; z-index: 3; }
+.arr-empty[hidden], .pr-empty[hidden] { display: none; }
+
+/* ---------- Arreglo: nombre de pista sin bloque saturado; el color es un cuadrito ---------- */
+.th .tnrow { background: color-mix(in srgb, var(--c) 22%, #2b2f38); color: var(--text); }
+.th .tnrow::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
+.th.off .tnrow { background: #2b2f38; color: var(--muted); }
+.th.off .tnrow::before { opacity: .4; }
+.th .tnrow .tmenu, .th .tnrow select { color: var(--text); background: rgba(0, 0, 0, .18); }
+.row.sel .th { background: #323844; }
+.row.sel .th .tnrow { background: color-mix(in srgb, var(--c) 32%, #2b2f38); }
+.th .tdb { color: var(--muted); }
+
+/* ---------- Función: los botones de control caben y se ordenan ---------- */
+.cx-gorow { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
+.cx-ctrls { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.cx-ctrls .btn { min-width: 0; overflow: hidden; }
+.cx-ctrls .btn kbd { margin-left: auto; flex: none; }
+
+/* ---------- Partitura: herramientas agrupadas, sin barra lateral de color ---------- */
+.pr-grp, .pr-tools > .pr-l { display: flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--soli-border-subtle, #252b34); }
+.pr-break { flex-basis: 100%; height: 0; }
+.pr-break + .pr-grp { margin-left: 0; padding-left: 0; border-left: 0; }
+/* los selectores no recortan el texto (el padding global los dejaba sin altura útil) */
+.pt-side select, .pr-tools select, .pr-lanehead select, .pt-top select { padding-top: 0; padding-bottom: 0; }
+.pr-lanehead select { width: 100%; padding-left: 3px; padding-right: 12px; font-size: 10px; }
+.pt-trk, .pt-trk.sel { border-left-width: 1px; }
+.pt-trk { border-left-color: var(--soli-border-subtle, #252b34); }
+.pt-trk.sel { border-left-color: var(--soli-accent, #19b89a); }
+.pt-side { width: 264px; }
+.pt-trow select { text-overflow: ellipsis; }
+
+/* ---------- reduce el movimiento si el sistema lo pide ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Máster: los restos azul violeta pasan al acento ---------- */
+.pt-slot.sel .pt-plug { background: color-mix(in srgb, var(--accent) 72%, #1d222a); color: var(--on-accent, #04120e); }
+.pt-name { background: var(--accent); color: var(--on-accent, #04120e); }
+.pt-pow.on { color: var(--accent); }
+.pt-win-bar .btn.on { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- superficies planas: sin degradados ni brillos decorativos ---------- */
+.strip { background: var(--panel); }
+.strip.master { background: var(--panel); border-color: var(--line2); }
+.standby { background: var(--panel); }
+.standby.silence { background: color-mix(in srgb, #be123c 14%, var(--panel)); }
+.go-btn { background: var(--accent); color: var(--on-accent, #04120e); box-shadow: none; }
+.go-btn span { color: color-mix(in srgb, var(--on-accent, #04120e) 80%, transparent); }
+.tp-btn.play { background: var(--accent); color: var(--on-accent, #04120e); } .tp-btn.play span { color: color-mix(in srgb, var(--on-accent, #04120e) 80%, transparent); }
+.live-play.on { background: var(--soli-record, #e05252); box-shadow: none; }
+.kp-key { background: var(--panel); } .kp-key.alt { background: var(--bg2); }
+.kp-key small { color: var(--accent); } .kp-key.song { border-color: var(--accent); }
+.kp-key.on { background: var(--accent); border-color: transparent; color: var(--on-accent, #04120e); box-shadow: none; }
+.kp-key.on small { color: var(--on-accent, #04120e); }
+.sai-take.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.intro { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.pt-strip, .pt-win { background: var(--panel2); border-color: var(--line2); box-shadow: none; }
+#splash-progress .bar i { background: var(--accent); }
