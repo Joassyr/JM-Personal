@@ -6,6 +6,9 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const p = await b.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
+  // el inventario del servidor (T7) exige sesión de administrador (0.15.2): se crea o se inicia la cuenta antes
+  const setup = await p.request.post(URL + 'api/setup', { data: { username: 'admin', password: 'secreto123', name: 'Admin' } });
+  if (!setup.ok()) await p.request.post(URL + 'api/login', { data: { username: 'admin', password: 'secreto123' } });
   await p.goto(URL + 'lab/live-bench.html'); await p.click('#start'); await p.waitForTimeout(800);
   ok('activa el audio', /Audio activo/.test(await p.textContent('#startMsg')));
   // T2 corto: 6 s de loop (≈ 0 vueltas completas a 66 BPM con 8 compases = 29 s) → usamos 62 s? acortamos el loop no; usamos 65 s es mucho. Probamos con 31 s

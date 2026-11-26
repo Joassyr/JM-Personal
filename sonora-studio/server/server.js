@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.15.1';
+const APP_VERSION = '0.15.2';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -28,6 +28,15 @@ const fileOf = (n) => path.join(DATA, n);
 function load(name, def) { try { return JSON.parse(fs.readFileSync(fileOf(name), 'utf8')); } catch (e) { return def; } }
 function save(name, obj) { const tmp = fileOf(name + '.tmp'); fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, fileOf(name)); }
 const timers = {};
+/* ---------------- registro de errores (H-08): data/errors.log, nunca detiene el servidor ---------------- */
+function logError(where, e) {
+  const line = `${new Date().toISOString()} [${where}] ${(e && (e.stack || e.message)) || e}\n`;
+  try { const f = fileOf('errors.log'); if (fs.existsSync(f) && fs.statSync(f).size > 1e6) fs.renameSync(f, f + '.1'); fs.appendFileSync(f, line); } catch (err) { /* disco lleno o sin permiso */ }
+  console.error('  Error (' + where + '): ' + ((e && e.message) || e));
+}
+process.on('uncaughtException', (e) => logError('no capturado', e));
+process.on('unhandledRejection', (e) => logError('promesa', e));
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (e) { return null; } };
 function saveSoon(name, getter, ms = 800) { clearTimeout(timers[name]); timers[name] = setTimeout(() => save(name, getter()), ms); }
 
 let users = load('users.json', []);
@@ -198,15 +207,21 @@ function makeUser({ username, name, password, role = 'musico' }) {
 }
 
 /* ---------------- sesiones ---------------- */
-function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=').map(decodeURIComponent)).filter((x) => x[0])); }
-function tokenOf(req, url) {
-  const h = req.headers.authorization; if (h?.startsWith('Bearer ')) return h.slice(7);
-  return url?.searchParams.get('token') || parseCookies(req).sonora_token || null;
+function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => { const i = c.indexOf('='); return i < 0 ? [] : [c.slice(0, i).trim(), safeDecode(c.slice(i + 1).trim())]; }).filter((x) => x[0] && x[1] != null)); }
+/* La sesión va en la cookie HttpOnly «sonora_token». La cabecera Bearer se sigue aceptando (pruebas, clientes antiguos);
+ * el token en la URL solo en /ws (H-13). Se usa el primer candidato que corresponda a una sesión válida. */
+function tokenCandidates(req, url, allowQuery) {
+  const out = [], h = req.headers.authorization;
+  if (h?.startsWith('Bearer ')) out.push(h.slice(7));
+  const c = parseCookies(req).sonora_token; if (c) out.push(c);
+  if (allowQuery) { const q = url?.searchParams.get('token'); if (q) out.push(q); }
+  return out;
 }
-function userOf(req, url) {
-  const tok = tokenOf(req, url); const s = tok && sessions[tok];
-  if (!s || s.exp < Date.now()) return null;
-  return users.find((u) => u.id === s.uid) || null;
+const validSession = (tok) => { const s = tok && Object.prototype.hasOwnProperty.call(sessions, tok) && sessions[tok]; return s && s.exp >= Date.now() ? s : null; };
+function tokenOf(req, url, allowQuery = false) { return tokenCandidates(req, url, allowQuery).find(validSession) || null; }
+function userOf(req, url, allowQuery = false) {
+  const s = validSession(tokenOf(req, url, allowQuery));
+  return s ? users.find((u) => u.id === s.uid) || null : null;
 }
 function newSession(u) {
   const tok = crypto.randomBytes(24).toString('hex');
@@ -215,6 +230,29 @@ function newSession(u) {
   save('sessions.json', sessions);
   return tok;
 }
+
+/* ---------------- intentos de acceso (H-04) ----------------
+ *  5 fallos seguidos con el mismo usuario desde la misma IP, o 20 desde la misma IP → espera creciente (30 s … 15 min). */
+const attempts = new Map();
+const clientIp = (req) => String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+const isLocal = (req) => ['127.0.0.1', '::1'].includes(clientIp(req));
+function loginBlocked(ip, who) {
+  const now = Date.now();
+  for (const k of [ip + '|' + who, ip + '|*']) { const a = attempts.get(k); if (a && a.until > now) return a.until - now; }
+  return 0;
+}
+function loginFailed(ip, who) {
+  const now = Date.now();
+  for (const [k, max] of [[ip + '|' + who, 5], [ip + '|*', 20]]) {
+    const a = attempts.get(k) || { n: 0, strikes: 0, until: 0, at: now };
+    if (now - a.at > 15 * 60e3) { a.n = 0; a.strikes = 0; }
+    a.n++; a.at = now;
+    if (a.n >= max) { a.strikes++; a.n = 0; a.until = now + Math.min(15 * 60e3, 30e3 * 2 ** (a.strikes - 1)); logError('acceso', `bloqueo temporal para ${k.replace(/\|.*/, '')} tras ${max} fallos`); }
+    attempts.set(k, a);
+  }
+  if (attempts.size > 5000) for (const [k, a] of attempts) if (a.until < now && now - a.at > 15 * 60e3) attempts.delete(k);
+}
+function loginOk(ip, who) { attempts.delete(ip + '|' + who); }
 
 /* ---------------- utilidades HTTP ---------------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wav': 'audio/wav' };
@@ -232,14 +270,19 @@ function readBody(req, limit = 1e6) {
   });
 }
 async function readJson(req, limit) { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
+/* Tipos que se guardan y se sirven para /api/audio: solo audio (H-02: nunca HTML ni scripts). */
+const ALLOWED_AUDIO = /^(audio\/[a-z0-9.+-]+|application\/octet-stream)$/;
+const audioType = (t) => (ALLOWED_AUDIO.test(String(t || '').toLowerCase()) ? t : 'application/octet-stream');
 const safeId = (id) => /^[A-Za-z0-9_.@:-]{3,120}$/.test(id);
 const audioPath = (id) => path.join(AUDIO, crypto.createHash('sha1').update(id).digest('hex') + '.bin');
 
 function serveStatic(req, res, url) {
-  let p = decodeURIComponent(url.pathname);
+  let p = safeDecode(url.pathname);
+  if (p == null) return send(res, 400, 'Dirección no válida');
   if (p === '/') p = '/index.html';
   const full = path.normalize(path.join(ROOT, p));
-  if (!full.startsWith(ROOT + path.sep) || full.startsWith(path.join(ROOT, 'server') + path.sep)) return send(res, 404, 'No encontrado');
+  const hidden = ['server', 'pruebas', path.join('docs', 'evaluacion')].some((d) => full.startsWith(path.join(ROOT, d) + path.sep));
+  if (!full.startsWith(ROOT + path.sep) || hidden) return send(res, 404, 'No encontrado');
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'No encontrado');
     res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -344,31 +387,41 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
     if (p === '/api/lab/inventory') {
-      if (url.searchParams.get('refresh')) labInventory = null;
+      if (!me) return send(res, 401, { error: 'Inicia sesión' });
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador' });
+      if (url.searchParams.get('refresh') && !labRunning) labInventory = null;
       if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
       return send(res, 200, labInventory);
     }
     if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
+      if (!isLocal(req)) return send(res, 403, { error: `Crea la cuenta de administrador desde la PC del servidor: abre http://localhost:${PORT}` });
       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     }
     if (p === '/api/login' && m === 'POST') {
       const b = await readJson(req);
-      const u = users.find((x) => x.username.toLowerCase() === String(b.username || '').toLowerCase());
-      if (!u || !checkPassword(u, String(b.password || ''))) { await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
+      const who = String(b.username || '').toLowerCase().slice(0, 64), ip = clientIp(req);
+      const wait = loginBlocked(ip, who);
+      if (wait) return send(res, 429, { error: `Demasiados intentos. Espera ${Math.ceil(wait / 1000)} s y vuelve a intentar.` }, { 'Retry-After': String(Math.ceil(wait / 1000)) });
+      const u = users.find((x) => x.username.toLowerCase() === who);
+      if (!u || !checkPassword(u, String(b.password || ''))) { loginFailed(ip, who); await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
+      loginOk(ip, who);
       const tok = newSession(u);
       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     }
     if (!me) return send(res, 401, { error: 'Inicia sesión' });
     if (p === '/api/logout' && m === 'POST') { delete sessions[tokenOf(req, url)]; save('sessions.json', sessions); return send(res, 200, { ok: true }, { 'Set-Cookie': 'sonora_token=; Path=/; Max-Age=0' }); }
-    if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) });
+    // renueva la cookie HttpOnly (también migra a quien llegaba con el token guardado por la 0.15.1 o anteriores)
+    if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) }, { 'Set-Cookie': `sonora_token=${tokenOf(req, url)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     if (p === '/api/me/password' && m === 'POST') {
       const b = await readJson(req);
       if (!checkPassword(me, String(b.current || ''))) return send(res, 400, { error: 'La contraseña actual no es correcta' });
       if (!b.password || b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' });
-      Object.assign(me, hashPassword(b.password)); save('users.json', users); return send(res, 200, { ok: true });
+      Object.assign(me, hashPassword(b.password)); save('users.json', users);
+      const keep = tokenOf(req, url); for (const [k, v] of Object.entries(sessions)) if (v.uid === me.id && k !== keep) delete sessions[k];
+      save('sessions.json', sessions); return send(res, 200, { ok: true });
     }
     if (p === '/api/users' && m === 'GET') return send(res, 200, { users: users.map((u) => publicUser(u, me.role === 'admin')), roles: Object.keys(ROLE_DEFAULTS), perms: PERMS, defaults: ROLE_DEFAULTS });
     if (p === '/api/users' && m === 'POST') {
@@ -446,7 +499,11 @@ async function api(req, res, url) {
     if (p === '/api/settings' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
       const b = await readJson(req);
-      if (b.osc) { settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)) }; startOsc(); }
+      if (b.osc) {
+        const allow = (Array.isArray(b.osc.allow) ? b.osc.allow : String(b.osc.allow || '').split(/[\s,;]+/)).map((x) => String(x).trim()).filter((x) => /^[0-9a-f:.]{2,45}$/i.test(x)).slice(0, 32);
+        settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)), allow };
+        startOsc();
+      }
       save('settings.json', settings); return send(res, 200, settings);
     }
     if (p === '/api/separate' && m === 'POST') {
@@ -471,19 +528,21 @@ async function api(req, res, url) {
     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
     const am = p.match(/^\/api\/audio\/(.+)$/);
     if (am) {
-      const id = decodeURIComponent(am[1]); if (!safeId(id)) return send(res, 400, { error: 'id no válido' });
+      const id = safeDecode(am[1]); if (!id || !safeId(id)) return send(res, 400, { error: 'id no válido' });
       if (m === 'GET') {
         const f = audioPath(id); if (!fs.existsSync(f)) return send(res, 404, { error: 'No existe' });
         const meta = audioIndex[id] || {};
-        res.writeHead(200, { 'Content-Type': meta.type || 'audio/wav', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
+        res.writeHead(200, { 'Content-Type': audioType(meta.type), 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'attachment', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
         return fs.createReadStream(f).pipe(res);
       }
       if (m === 'PUT') {
         if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
         if (audioIndex[id]) return send(res, 200, { ok: true, exists: true });
+        const ct = String(req.headers['content-type'] || 'audio/wav').split(';')[0].trim().toLowerCase();
+        if (!ALLOWED_AUDIO.test(ct)) return send(res, 415, { error: 'Solo se aceptan archivos de audio' });
         const body = await readBody(req, 400 * 1024 * 1024);
         fs.writeFileSync(audioPath(id), body);
-        audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: req.headers['content-type'] || 'audio/wav', by: me.id, at: Date.now(), size: body.length };
+        audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: ct, by: me.id, at: Date.now(), size: body.length };
         saveSoon('audio-index.json', () => audioIndex, 200);
         broadcast({ t: 'audio', id }); // avisa a quien estuviera esperando este audio
         return send(res, 200, { ok: true });
@@ -551,7 +610,19 @@ const broadcastPresence = () => broadcast({ t: 'presence', online: onlineList() 
 const broadcastUsers = () => broadcast({ t: 'users', users: users.map((u) => publicUser(u)) });
 const pushMe = (u) => { for (const c of clients) if (c.user.id === u.id) { c.user = u; c.send({ t: 'me', me: publicUser(u, true) }); } };
 
-/* ---------------- validación de cambios ---------------- */
+/* ---------------- validación de cambios ----------------
+ *  H-03: cada clave sincronizada tiene una forma mínima. Lo que no la cumple se rechaza («reject»)
+ *  y no llega a los demás equipos: un dato dañado no puede romper Live ni Función en la función. */
+const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const SHAPES = { master: 'obj', buses: 'obj', production: 'obj', live: 'obj', pads: 'obj', sampler: 'obj', funcion: 'obj', partitura: 'obj', bpm: 'bpm', sig: 'sig' };
+function validValue(k, v) {
+  const sh = SHAPES[k];
+  if (sh === 'obj') return v === null || isPlainObj(v);
+  if (sh === 'bpm') return typeof v === 'number' && Number.isFinite(v) && v >= 20 && v <= 999;
+  if (sh === 'sig') return Number.isInteger(v) && v >= 1 && v <= 32;
+  return false;
+}
+const validTrack = (t) => t === null || (isPlainObj(t) && (t.clips === undefined || Array.isArray(t.clips)) && (t.name === undefined || typeof t.name === 'string'));
 const MIX_KEYS = ['volDb', 'pan', 'mute', 'solo', 'fx'];
 function ownsTrack(u, t) { return can(u, 'allTracks') || (u.tracks || []).includes(t.id) || t.createdBy === u.id; }
 function trackChangeAllowed(u, old, next) {
@@ -575,7 +646,7 @@ function onMessage(c, msg) {
       for (const [id, next] of Object.entries(ops.tracks)) {
         if (!/^[\w-]{2,80}$/.test(id)) continue;
         const old = doc.tracks[id] || null;
-        if (trackChangeAllowed(u, old, next)) {
+        if (validTrack(next) && trackChangeAllowed(u, old, next)) {
           if (next) { next.id = id; next.createdBy = old?.createdBy || next.createdBy || u.id; doc.tracks[id] = next; if (!doc.order.includes(id)) doc.order.push(id); }
           else { delete doc.tracks[id]; doc.order = doc.order.filter((x) => x !== id); }
           (ok.tracks = ok.tracks || {})[id] = next;
@@ -586,7 +657,7 @@ function onMessage(c, msg) {
     const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show', partitura: 'arrange' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
-      if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
+      if (can(u, perm) && validValue(k, ops[k])) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
     }
     if (Object.keys(ok).length) { project.version++; broadcast({ t: 'patch', from: u.id, ops: ok, version: project.version }, c); saveSoon('project.json', () => project); }
     if (Object.keys(rej).length) c.send({ t: 'reject', ops: rej, version: project.version });
@@ -601,26 +672,37 @@ function onMessage(c, msg) {
   }
   if (msg.t === 'transport') { broadcast({ t: 'transport', from: u.id, name: u.name, action: msg.action, beat: +msg.beat || 0, bpm: +msg.bpm || 0 }, c); return; }
   if (msg.t === 'control') { if (can(u, 'show')) broadcast({ t: 'control', from: u.name, pad: msg.pad, release: !!msg.release, action: msg.action, arg: msg.arg, control: msg.control, value: msg.value }, c); return; }
-  if (msg.t === 'ctlstate') { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
+  if (msg.t === 'ctlstate' && can(u, 'show')) { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
   if (msg.t === 'cue' && can(u, 'show')) { broadcast({ t: 'cue', from: u.id, name: u.name, code: String(msg.code).slice(0, 20) }, c); }
 }
 
 /* ---------------- servidor ---------------- */
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  return serveStatic(req, res, url);
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/api/')) return api(req, res, url).catch((e) => { logError('api', e); if (!res.headersSent) send(res, 500, { error: 'Error interno' }); });
+    return serveStatic(req, res, url);
+  } catch (e) { logError('petición', e); if (!res.headersSent) send(res, 400, 'Petición no válida'); }
 });
+/** El WebSocket solo se acepta desde la propia página (mismo host) o sin Origin (herramientas). */
+function originOk(req) {
+  const o = req.headers.origin; if (!o) return true;
+  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+}
 server.on('upgrade', (req, socket) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
-  const u = userOf(req, url);
-  if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
-  wsAccept(req, socket, u);
+  try {
+    socket.on('error', () => {});
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
+    if (!originOk(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+    const u = userOf(req, url, true);
+    if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
+    wsAccept(req, socket, u);
+  } catch (e) { logError('websocket', e); try { socket.destroy(); } catch (err) { /* */ } }
 });
 /* ---------------- puente OSC (UDP) ---------------- */
 const dgram = require('dgram');
-let oscSock = null;
+let oscSock = null; const oscRefused = new Set();
 function oscString(buf, off) { let end = off; while (end < buf.length && buf[end] !== 0) end++; return [buf.toString('utf8', off, end), (end + 4) & ~3]; }
 function parseOsc(buf, out = []) {
   let [addr, off] = oscString(buf, 0);
@@ -652,7 +734,10 @@ function startOsc() {
   if (oscSock) { try { oscSock.close(); } catch (e) { /* */ } oscSock = null; }
   if (!settings.osc?.enabled) return;
   oscSock = dgram.createSocket('udp4');
-  oscSock.on('message', (buf) => { try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
+  oscSock.on('message', (buf, rinfo) => {
+    const from = String(rinfo?.address || '').replace(/^::ffff:/, ''), allow = settings.osc.allow || [];
+    if (allow.length && !allow.includes(from)) { if (!oscRefused.has(from)) { oscRefused.add(from); logError('osc', `mensaje ignorado de ${from} (no está en la lista de IP permitidas)`); } return; }
+    try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
   oscSock.on('error', (e) => { console.log('  OSC: ' + e.message); });
   oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
 }

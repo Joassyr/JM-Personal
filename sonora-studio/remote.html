@@ -68,16 +68,17 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v); } kids.flat().forEach((k) => k != null && e.append(k.nodeType ? k : document.createTextNode(k))); return e; };
-  let token = localStorage.getItem('sonora_token'), ws = null, state = null, tab = 'show', me = null;
+  try { localStorage.removeItem('sonora_token'); } catch (e) { /* */ }
+  let ws = null, state = null, tab = 'show', me = null;
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'control', ...o })); if (navigator.vibrate) navigator.vibrate(15); };
   function login(err) {
     $('#nav').hidden = true;
     const f = h('form', {}, h('h2', {}, 'Entrar'), h('input', { type: 'text', name: 'username', placeholder: 'Usuario', autocapitalize: 'off', autocomplete: 'username' }), h('input', { type: 'password', name: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' }), h('div', { class: 'err' }, err || ''), h('button', { class: 'big', type: 'submit', style: 'font-size:20px;min-height:60px' }, 'Entrar'));
-    f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); token = j.token; localStorage.setItem('sonora_token', token); connect(); } catch (x) { login(x.message); } };
+    f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); connect(); } catch (x) { login(x.message); } };
     $('#main').replaceChildren(f);
   }
   function connect() {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${token}`);
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); // la sesión viaja en la cookie HttpOnly
     ws.onopen = () => { $('#dot').className = 'dot ok'; $('#nav').hidden = false; render(); };
     ws.onclose = (e) => { $('#dot').className = 'dot'; if (!me) { login(); return; } setTimeout(connect, 2000); };
     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'hello') { me = m.me; $('#who').textContent = me.name; } if (m.t === 'ctlstate') { state = m.state; render(); } };
@@ -112,7 +113,7 @@
   }
   document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
   if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Soli (http://IP:8080/remote.html).')); return; }
-  if (token) connect(); else login();
+  connect(); // sin sesión, el servidor cierra y se muestra «Entrar»
 })();
 </script>
 </body>

@@ -10,7 +10,7 @@
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Soli', version: '0.15.1', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.15.2', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -134,6 +134,9 @@ const SonoraLayout = (() => {
       el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Apoyar el proyecto'),
         E.support.url ? [el('p', {}, E.support.message || 'Soli es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
           : el('p', { class: 'hint' }, 'Soli funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),
+      el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Diagnóstico'),
+        el('p', { class: 'hint' }, `Errores registrados en este navegador: ${window.SonoraLog?.list().length || 0}. El informe incluye la versión, el navegador y los errores; no incluye contraseñas ni el proyecto.`),
+        el('button', { class: 'btn small', onclick: async (e) => { const ok = await window.SonoraLog?.copy(); e.target.textContent = ok ? '✓ Informe copiado' : '✓ Informe descargado'; } }, 'Copiar informe de errores')),
       el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, reminder ? 'Seguir usando Soli' : 'Cerrar'))));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m);
@@ -229,7 +232,19 @@ const SonoraLayout = (() => {
     const n = SonoraEdition.launches(), s = SonoraEdition.support;
     if (s.reminder && s.url && n > 1 && n % (s.every || 15) === 0) setTimeout(() => openAbout(true), 4000);
     if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    insecureNotice();
     SonoraMIDI.init(false);
+  }
+  /* H-07: por http://IP (no localhost) el navegador apaga micrófono, grabación, MIDI, salida de audio,
+   * pantalla encendida y modo sin conexión. Se avisa una vez, con qué hacer. */
+  function insecureNotice() {
+    if (window.isSecureContext || !/^https?:/.test(location.protocol)) return;
+    const port = location.port ? ':' + location.port : '';
+    const bar = el('div', { class: 'insecure-bar', role: 'status' },
+      el('b', {}, '⚠ Abriste Soli por la red sin conexión segura.'),
+      el('span', {}, ` Aquí el navegador desactiva: micrófono y grabación, MIDI, elegir la salida de audio, pantalla siempre encendida y uso sin conexión. Para la función abre Soli en la PC del servidor con http://localhost${port}`),
+      el('button', { class: 'icon-btn', 'aria-label': 'Cerrar aviso', title: 'Cerrar aviso', onclick: () => bar.remove() }, '✕'));
+    document.body.append(bar);
   }
   return { panelGrid, openCustomize, openAbout, init, setSaveState, reload: () => { ui = load(); applyUI(); }, viewVisible: (v) => !ui.hidden.includes(v) };
 })();

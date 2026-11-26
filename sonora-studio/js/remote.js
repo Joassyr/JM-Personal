@@ -51,8 +51,11 @@
     const admin = C().me()?.role === 'admin';
     const oscOn = el('input', { type: 'checkbox', checked: !!settings.osc?.enabled, disabled: !admin });
     const oscPort = el('input', { type: 'number', min: 1024, max: 65535, value: settings.osc?.port || 9000, disabled: !admin, style: 'width:100px' });
-    const saveOsc = async () => { try { const r = await C().api('/api/settings', { method: 'POST', body: JSON.stringify({ osc: { enabled: oscOn.checked, port: +oscPort.value } }) }); toast(r.osc.enabled ? `OSC escuchando en el puerto ${r.osc.port}` : 'OSC desactivado'); } catch (e) { toast(e.message); } };
-    oscOn.onchange = saveOsc; oscPort.onchange = saveOsc;
+    const oscAllow = el('input', { type: 'text', value: (settings.osc?.allow || []).join(', '), disabled: !admin, placeholder: 'Ej.: 192.168.1.40, 192.168.1.41', style: 'width:260px', 'aria-label': 'IP permitidas para OSC' });
+    const oscWarn = el('p', { class: 'hint warn-osc' });
+    const paintWarn = () => { oscWarn.textContent = oscOn.checked && !oscAllow.value.trim() ? '⚠ Cualquier equipo de la red puede enviar GO, PÁNICO y saltos. Escribe las IP de tus controles para aceptar solo esas.' : ''; };
+    const saveOsc = async () => { try { const r = await C().api('/api/settings', { method: 'POST', body: JSON.stringify({ osc: { enabled: oscOn.checked, port: +oscPort.value, allow: oscAllow.value } }) }); oscAllow.value = (r.osc.allow || []).join(', '); paintWarn(); toast(r.osc.enabled ? `OSC escuchando en el puerto ${r.osc.port}${r.osc.allow?.length ? ' · solo ' + r.osc.allow.length + ' IP' : ' · desde cualquier IP'}` : 'OSC desactivado'); } catch (e) { toast(e.message); } };
+    oscOn.onchange = saveOsc; oscPort.onchange = saveOsc; oscAllow.onchange = saveOsc; paintWarn();
     body.append(
       el('label', { class: 'check big' }, chk, el('div', {}, el('b', {}, 'Este equipo recibe el control remoto'), el('p', { class: 'hint' }, 'Actívalo solo en la PC que reproduce la función (la que está conectada a la consola y a la pantalla). Los demás equipos ignoran las órdenes.'))),
       el('h4', { class: 'mini' }, '1 · Desde el celular (sin instalar nada)'),
@@ -61,6 +64,8 @@
       el('p', { class: 'hint' }, 'Consejo: en el celular usa «Agregar a pantalla de inicio» para abrirlo como una app. Crea un usuario con rol «Operador de función» para quien maneje el control.'),
       el('h4', { class: 'mini' }, '2 · Con una app OSC (TouchOSC, OSC/PILOT, Open Stage Control)'),
       el('div', { class: 'row-form' }, el('label', { class: 'check' }, oscOn, 'Recibir OSC por UDP en el puerto'), oscPort, !admin ? el('span', { class: 'hint' }, 'Solo el administrador lo cambia') : null),
+      el('div', { class: 'row-form' }, el('span', {}, 'Solo desde estas IP'), oscAllow, el('span', { class: 'hint' }, 'vacío = cualquiera')),
+      oscWarn,
       el('p', {}, `En la app OSC pon como destino la IP de la PC del servidor (${location.hostname}) y el puerto indicado. Direcciones:`),
       el('table', { class: 'ptable osc' }, el('tbody', {}, [
         ['/sonora/go', 'GO de la Función'], ['/sonora/fade', 'Fundir todo'], ['/sonora/panic', 'Pánico'],

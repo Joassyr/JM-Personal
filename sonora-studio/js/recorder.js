@@ -81,6 +81,7 @@
   let wl = null;
   function ensureWorklet() {
     if (wl) return wl;
+    if (!ctx.audioWorklet) return Promise.reject(new Error('inseguro'));
     const code = `class R2 extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage({t:currentTime,c:c.map(x=>x.slice())});}return true}}registerProcessor('sonora-rec2',R2);`;
     wl = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
     return wl;
@@ -100,7 +101,7 @@
     if (t && !SN.Hooks.canEdit(t)) return toast('No tienes permiso para grabar en ' + t.name);
     if (!t) { SN.commit(); t = SN.createTrack('Grabación ' + (S.tracks.length + 1), { color: '#ff4d7d', role: 'voz' }); t.arm = true; SN.selectTrack(t.id); SN.renderAll(); }
     if (!(await openInput())) return;
-    try { await ensureWorklet(); } catch (e) { return toast('Este navegador no permite grabar sin pérdida; usa Chrome o Edge'); }
+    try { await ensureWorklet(); } catch (e) { return toast(!window.isSecureContext ? 'Grabar necesita abrir Soli en esta PC (http://localhost) o por HTTPS: el navegador lo bloquea al entrar por la IP de la red' : 'Este navegador no permite grabar sin pérdida; usa Chrome o Edge'); }
     routeMonitor();
     const node = new AudioWorkletNode(ctx, 'sonora-rec2', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
     RT.chunks = [[], []]; RT.t0 = null;

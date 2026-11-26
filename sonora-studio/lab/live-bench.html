@@ -178,7 +178,7 @@ async function t7() {
     salidas: (await outputs()).map((d) => d.label || '(sin nombre)'),
     servidor: null,
   };
-  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
+  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); else inv.servidor = r.status === 401 || r.status === 403 ? 'inicia sesión en Soli como administrador (en otra pestaña) y vuelve a correr T7 para ver Node y Python' : 'el servidor respondió ' + r.status; } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
   const ok = inv.soporte.setSinkId && inv.soporte.webMIDI && inv.soporte.audioWorklet;
   set('T7', ok ? 'pasa' : 'falla', `${inv.navegador.slice(0, 80)} · ${typeof inv.audio === 'object' ? inv.audio.canalesSalida + ' canales' : ''} · Tono/tempo: ${inv.servidor?.recommendation || 'sin dato del servidor'}`, inv);
 }

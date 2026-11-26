@@ -201,6 +201,7 @@
   let workletReady = null;
   function ensureWorklet() {
     if (workletReady) return workletReady;
+    if (!ctx.audioWorklet) return Promise.reject(new Error('inseguro'));
     const code = `class Rec extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage(c.map(x=>x.slice()));}return true}}registerProcessor('sonora-rec',Rec);`;
     workletReady = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
     return workletReady;
@@ -210,7 +211,7 @@
     const t = SN.getTrack(ins.dest) || SN.getTrack(S.selTrack);
     if (!t) return toast('Elige una pista destino');
     if (!SN.Hooks.canEdit(t)) return toast('No tienes permiso para editar esa pista');
-    try { await ensureWorklet(); } catch (e) { return toast('Este navegador no permite grabar el instrumento'); }
+    try { await ensureWorklet(); } catch (e) { return toast(!window.isSecureContext ? 'Grabar necesita abrir Soli en esta PC (http://localhost) o por HTTPS: el navegador lo bloquea al entrar por la IP de la red' : 'Este navegador no permite grabar el instrumento'); }
     const node = new AudioWorkletNode(ctx, 'sonora-rec', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
     const chunks = [[], []];
     node.port.onmessage = (e) => { const c = e.data; chunks[0].push(c[0]); chunks[1].push(c[1] || c[0]); };

@@ -60,7 +60,7 @@
     if (fetching.has(id)) return fetching.get(id);
     const pr = (async () => {
       try {
-        const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token } });
+        const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { credentials: 'same-origin' });
         if (!r.ok) throw new Error(r.status);
         const name = decodeURIComponent(r.headers.get('X-Soli-Name') || id), cat = decodeURIComponent(r.headers.get('X-Soli-Cat') || 'Equipo');
         const buf = await SN.ctx.decodeAudioData(await r.arrayBuffer());
@@ -75,11 +75,11 @@
     fetching.set(id, pr);
     return pr;
   }
-  function referencedBuffers(doc) {
+  function referencedBuffers(doc) { // una pista borrada llega como null: se salta
     const ids = new Set();
-    Object.values(doc.tracks || {}).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
+    Object.values(doc.tracks || {}).filter(Boolean).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
     const p = doc.production;
-    if (p) { [...p.assets, ...p.cues].forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
+    if (p) { [...(p.assets || []), ...(p.cues || [])].filter(Boolean).forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
     return [...ids].filter(Boolean);
   }
   async function ensureAll(doc) {
@@ -100,7 +100,22 @@
     if (order) { const pos = new Map(order.map((id, i) => [id, i])); S.tracks.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9)); C.last.order = S.tracks.map((t) => t.id).join(','); }
     SN.applyAll();
   }
+  /* H-03: un dato con forma inválida (de otro equipo o de una copia dañada) se ignora con aviso visible
+   * y se conserva el último estado válido: Live y Función nunca reciben, por ejemplo, un número en lugar de un objeto. */
+  const OBJ_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler', 'funcion', 'partitura'];
+  const NAMES = { master: 'Máster', buses: 'buses', production: 'Producción', live: 'Live', pads: 'pads', sampler: 'sampler', funcion: 'Función', partitura: 'Partitura', bpm: 'tempo', sig: 'compás' };
+  function cleanDoc(doc, where) {
+    if (!doc || typeof doc !== 'object') return {};
+    const out = { ...doc }, bad = [];
+    for (const k of OBJ_KEYS) if (k in out && out[k] !== null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) { bad.push(k); delete out[k]; }
+    if ('bpm' in out && !(typeof out.bpm === 'number' && out.bpm >= 20 && out.bpm <= 999)) { bad.push('bpm'); delete out.bpm; }
+    if ('sig' in out && !(Number.isInteger(out.sig) && out.sig >= 1 && out.sig <= 32)) { bad.push('sig'); delete out.sig; }
+    if (out.tracks && typeof out.tracks === 'object') { const tr = {}; for (const [id, t] of Object.entries(out.tracks)) { if (t === null || (t && typeof t === 'object' && !Array.isArray(t) && (t.clips === undefined || Array.isArray(t.clips)))) tr[id] = t; else bad.push('pista ' + id); } out.tracks = tr; }
+    if (bad.length) { const msg = `Se ignoraron datos dañados (${where}): ${bad.map((k) => NAMES[k] || k).join(', ')}. Se conserva lo anterior.`; console.warn(msg); toast(msg); window.SonoraLog?.add?.('datos', msg); }
+    return out;
+  }
   async function applyOps(ops, fromName) {
+    ops = cleanDoc(ops, fromName ? 'cambio de ' + fromName : 'servidor');
     C.applying = true;
     try {
       if (ops.bpm && ops.bpm !== S.bpm) { S.bpm = ops.bpm; $('#bpm').value = S.bpm; C.last.bpm = S.bpm; }
@@ -159,7 +174,7 @@
   /* =================== WebSocket =================== */
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws?token=${C.token}`);
+    const ws = new WebSocket(`${proto}://${location.host}/ws`); // la sesión viaja en la cookie HttpOnly
     C.ws = ws;
     ws.onopen = () => setSync('ok');
     ws.onclose = () => { setSync('off'); if (C.online) setTimeout(connect, 2000); };
@@ -192,7 +207,7 @@
   /* =================== proyecto remoto =================== */
   async function fetchProject() { C.remote = await api('/api/project'); C.chat = C.remote.chat || []; }
   async function loadRemoteProject() {
-    const doc = C.remote.doc;
+    const doc = cleanDoc(C.remote.doc, 'proyecto del servidor');
     C.applying = true;
     S.bpm = doc.bpm || 100; S.sig = doc.sig || 4; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
     if (S.bpm !== 100) await SN.loadLibraryAt(S.bpm);
@@ -230,7 +245,7 @@
       const fd = Object.fromEntries(new FormData(form));
       try {
         const r = await api(setup ? '/api/setup' : '/api/login', { method: 'POST', body: JSON.stringify(fd) });
-        C.token = r.token; C.me = r.me; localStorage.setItem('sonora_token', r.token);
+        C.me = r.me; // la sesión queda en la cookie HttpOnly; el token no se guarda en el navegador (H-02)
         form.remove(); await enter();
       } catch (err) { $('#auth-err').textContent = err.message; }
     };
@@ -238,12 +253,13 @@
   }
   // si algo falla al entrar, se muestra el motivo y un botón para reintentar (nunca un «Conectando…» infinito)
   function enterFailed(e) {
-    console.error(e);
+    console.error(e); window.SonoraLog?.add('arranque', e?.message || e, e?.stack);
     progress('No se pudo abrir el proyecto: ' + (e?.message || e));
     const box = $('#splash-progress'); if (!box || box.querySelector('.retry')) return;
     box.append(el('div', { class: 'retry', style: 'margin-top:10px;display:flex;gap:8px;justify-content:center' },
       el('button', { class: 'btn primary', onclick: () => location.reload() }, 'Reintentar'),
-      el('button', { class: 'btn', onclick: () => { localStorage.removeItem('sonora_token'); location.reload(); } }, 'Entrar de nuevo')));
+      el('button', { class: 'btn', onclick: async (ev) => { const ok = await window.SonoraLog?.copy(); ev.target.textContent = ok ? '✓ Copiado' : '✓ Descargado'; } }, 'Copiar informe'),
+      el('button', { class: 'btn', onclick: async () => { try { localStorage.removeItem('sonora_token'); await fetch('/api/logout', { method: 'POST' }); } catch (e) { /* */ } location.reload(); } }, 'Entrar de nuevo')));
   }
   async function enter() {
     const watchdog = setTimeout(() => { if ($('#splash')) enterFailed(new Error('tarda demasiado. Revisa que la ventana negra de Soli siga abierta.')); }, 90000);
@@ -268,10 +284,11 @@
     try { st = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { return offlineMode(); }
     if (!st?.ok) return offlineMode();
     $('#splash-actions').style.display = 'none';
-    const tok = localStorage.getItem('sonora_token');
-    if (tok && !st.setupNeeded) {
-      C.token = tok;
-      try { const r = await api('/api/me'); C.me = r.me; return enter(); } catch (e) { localStorage.removeItem('sonora_token'); C.token = null; }
+    if (!st.setupNeeded) {
+      // sesión recordada por la cookie HttpOnly; un token guardado por versiones anteriores se usa una sola vez para migrar y se borra
+      let legacy = null; try { legacy = localStorage.getItem('sonora_token'); localStorage.removeItem('sonora_token'); } catch (e) { /* */ }
+      C.token = legacy;
+      try { const r = await api('/api/me'); C.me = r.me; C.token = null; return enter(); } catch (e) { C.token = null; }
     }
     showAuth(st.setupNeeded);
   }
@@ -427,6 +444,7 @@
   }
 
   async function applyDoc(doc) {
+    doc = cleanDoc(doc, 'proyecto');
     S.tracks.forEach((t) => { SN.ch(t)?.disconnect(); SN.channels.delete(t.id); }); S.tracks = [];
     S.bpm = doc.bpm || 100; S.sig = doc.sig || 4; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
     await ensureAll(doc); applyTracks(doc.tracks, doc.order);
@@ -576,7 +594,7 @@
   setInterval(trapBack, 1000);
 
   window.SonoraCollab = {
-    api, token: () => C.token, send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); },
+    api, cleanDoc, token: () => '', send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); },
     users: () => C.users, me: () => C.me, online: () => C.online,
     hasRemoteProject: () => C.online && C.remote && (Object.keys(C.remote.doc.tracks || {}).length > 0 || !!C.remote.doc.production),
     loadRemoteProject, publishInitial,

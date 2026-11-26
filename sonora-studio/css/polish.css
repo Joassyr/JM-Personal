@@ -147,3 +147,10 @@ html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tab
 .mo-tempo .mo-bpm { width: 56px; height: 26px; padding: 0 4px; text-align: center; font: 600 13px/1 var(--soli-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; }
 .mo-tempo .mo-orig { height: 22px; min-width: 0; padding: 0 6px; font-size: 10px; color: var(--muted); background: transparent; border: 1px dashed var(--line2); }
 .mo-tempo .mo-orig:hover { color: var(--text); }
+
+/* ---------- Diagnóstico y avisos (0.15.2) ---------- */
+.splash-errors { margin-top: 12px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--soli-warning, #f5b84b); }
+.insecure-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; max-width: min(880px, calc(100vw - 32px)); display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--panel, #171a20); border: 1px solid var(--soli-warning, #f5b84b); color: var(--text, #e8ebf0); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.insecure-bar b { color: var(--soli-warning, #f5b84b); white-space: nowrap; }
+.insecure-bar .icon-btn { flex: none; }
+.warn-osc { color: var(--soli-warning, #f5b84b); }
