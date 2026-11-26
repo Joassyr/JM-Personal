@@ -136,3 +136,14 @@ select:focus, input:focus { border-color: var(--accent); }
 
 /* la barra superior conserva su foco hacia dentro */
 html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tabindex]):focus-visible { outline-offset: -2px; }
+
+/* ---------- Separar: descarga por pista y tempo en BPM (0.15.1) ---------- */
+.mo-row { grid-template-columns: 170px 62px 1fr 210px 32px; }
+.mo-dl { width: 30px; height: 30px; border-radius: 8px; font-size: 15px; }
+@media (max-width: 900px) { .mo-row { grid-template-columns: 1fr 62px 32px; } .mo-wave, .mo-vol { grid-column: 1 / -1; } }
+.mo-tempo button { width: auto; min-width: 30px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mo-tempo button.x5 { font-weight: 600; }
+.mo-tempo b { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.mo-tempo .mo-bpm { width: 56px; height: 26px; padding: 0 4px; text-align: center; font: 600 13px/1 var(--soli-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; }
+.mo-tempo .mo-orig { height: 22px; min-width: 0; padding: 0 6px; font-size: 10px; color: var(--muted); background: transparent; border: 1px dashed var(--line2); }
+.mo-tempo .mo-orig:hover { color: var(--text); }

@@ -60,6 +60,12 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.15.1): Separar descarga por pista y tempo en BPM
+
+- **Descargar pistas:** en *Exportar…* eliges **todas** (un solo ZIP, o archivos sueltos) o **solo una** («Solo una pista»). Cada fila tiene además su botón ⤓ para bajar solo esa pista en WAV.
+- **Tempo en BPM:** la barra de abajo muestra el tempo en BPM (se puede escribir) con botones **−5 −1 +1 +5**. Si el BPM detectado está mal (el doble o la mitad), toca «orig. N» y corrígelo.
+- Arreglado: si separabas con el tempo o el tono ya cambiados, las pistas podían salir sin ese cambio.
+
 ## Lo nuevo (v0.15): interfaz más limpia, ordenada e interactiva
 
 Un solo sistema visual en todos los módulos (hoy la barra superior y el resto usaban paletas distintas). Todo está en `css/polish.css`, que se carga al final.

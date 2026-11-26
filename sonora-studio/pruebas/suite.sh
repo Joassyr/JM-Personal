@@ -8,7 +8,7 @@ for f in /home/user/JM-Personal/sonora-studio/js/*.js /home/user/JM-Personal/son
 srv() { (cd /home/user/JM-Personal/sonora-studio && env $2 PORT=$1 SONORA_DATA=$SD/z$1-$T node $S > $SD/z$1.log 2>&1 &); }
 srv 8201 "ANTHROPIC_BASE_URL=http://localhost:8199 SONORA_ELEVENLABS_URL=http://localhost:8198"
 srv 8202 "ANTHROPIC_BASE_URL=http://localhost:8199"
-srv 8203 ""; srv 8204 ""; srv 8205 ""; srv 8206 ""; srv 8208 ""; srv 8209 ""; srv 8210 ""
+srv 8203 ""; srv 8204 ""; srv 8205 ""; srv 8206 ""; srv 8208 ""; srv 8209 ""; srv 8210 ""; srv 8211 ""
 sleep 2.5
 run() { timeout 500 node "$@" > r12/$1.log 2>&1; echo "$1 exit $?  $(tail -1 r12/$1.log)"; }
 run test19.js http://localhost:8208/ $SD/r12
@@ -26,6 +26,7 @@ run test10.js $SD/r12
 run test9.js $SD/r12
 run test6.js $SD/r12
 run test3.js $SD/r12
+run test26.js http://localhost:8211/ $SD/r12
 pkill -f "sonora-studio/server/server.js"; pkill -f "node server/server.js"; sleep 0.5
 (PORT=8098 SONORA_DATA=$SD/y1-$T SONORA_DEMUCS_CMD="node $SD/fake-demucs.js" SONORA_SEPARATOR_CMD="node $SD/fake-separator.js" node $S > y1.log 2>&1 &)
 (PORT=8099 SONORA_DATA=$SD/y2-$T node $S > y2.log 2>&1 &); sleep 2

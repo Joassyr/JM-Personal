@@ -34,6 +34,10 @@
   const bus = ctx.createGain(); bus.connect(SN.master.input);
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const dur = () => (st.stems ? Object.values(st.stems)[0].duration : st.original?.duration || 0);
+  // tempo en BPM: la velocidad se guarda como factor (BPM elegido / BPM original)
+  const baseBpm = () => st.baseBpm || Math.round(st.analysis?.bpm || 0);
+  const curBpm = () => Math.round(baseBpm() * st.tempo);
+  const tempoTxt = () => (baseBpm() ? `${curBpm()} BPM` : `tempo ${Math.round(st.tempo * 100)}%`);
 
   async function serverInfo() {
     if (st.server !== null) return st.server;
@@ -49,7 +53,7 @@
     st.busy = { p: 0, msg: 'Leyendo archivo…' }; render();
     try {
       const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-      Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
+      Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, baseBpm: 0, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
       st.busy = { p: 0, msg: 'Detectando tempo y tonalidad…' }; render();
       st.analysis = await SonoraDSP.analyze(buf, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
       st.busy = null; render();
@@ -66,7 +70,7 @@
     st.busy = { p: 0, msg: 'Separando pistas…' }; render();
     try {
       const r = await SonoraDSP.separate(st.original, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
-      setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
+      await setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
       st.doneMsg = `Listo: ${Object.keys(r.stems).length} pistas separadas`; toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : '✓ ' + st.doneMsg);
     } catch (e) { toast('Error al separar: ' + e.message); }
     st.busy = null; render();
@@ -95,7 +99,7 @@
         const res = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token() } });
         stems[k] = await ctx.decodeAudioData(await res.arrayBuffer());
       }
-      setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
+      await setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
       toast(`✓ ${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
       st.note = job.note || '';
     } catch (e) { toast('Separación IA: ' + e.message); }
@@ -105,7 +109,7 @@
     st.base = stems; st.stems = { ...stems };
     st.rows = {};
     Object.keys(stems).forEach((k) => { st.rows[k] = { vol: 1, mute: false, solo: false, pan: 0 }; });
-    if (st.semitones || st.tempo !== 1) applyPitch();
+    if (st.semitones || st.tempo !== 1) return applyPitch(); // se espera: el tono/tempo elegido ya queda aplicado a las pistas nuevas
   }
   async function applyPitch() {
     stop();
@@ -117,11 +121,11 @@
       st.busy = { p: i / keys.length, msg: `Ajustando tono y tempo (${i + 1}/${keys.length})…` }; render();
       // las voces conservan sus formantes (timbre natural); los instrumentos se transponen tal cual
       const voice = STEMS.find((x) => x.id === keys[i])?.voice || (keys[i] === 'mix' && st.formants);
-      out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy.msg }; updateBusy(); }, { formants: st.formants && !!voice });
+      out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy?.msg || 'Ajustando tono y tempo…' }; updateBusy(); }, { formants: st.formants && !!voice });
     }
     if (st.base) st.stems = out; else st.mixShifted = out.mix;
     st.busy = null; render();
-    toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · tempo ${Math.round(st.tempo * 100)}%`);
+    toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · ${tempoTxt()}`);
   }
 
   /* ---------- reproducción sincronizada ---------- */
@@ -163,11 +167,33 @@
     }
     return out;
   }
-  const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? ` ${Math.round(st.tempo * 100)}%` : '');
-  function downloadAll() {
-    if (!st.stems) return SN.download(Engine.encodeWav(mixdown()), `${st.name}${suffix()}.wav`);
-    present().forEach((s) => SN.download(Engine.encodeWav(st.stems[s.id], 24), `${st.name} - ${s.name}${suffix()}.wav`));
-    toast(`Descargando ${present().length} pistas WAV`);
+  const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? (baseBpm() ? ` ${curBpm()}bpm` : ` ${Math.round(st.tempo * 100)}%`) : '');
+  const fileName = (s) => `${st.name} - ${s.name}${suffix()}.wav`.replace(/[\\/:*?"<>|]+/g, '_');
+  // una sola pista (la que ocupas)
+  function downloadOne(id) {
+    if (id === 'mix' || !st.stems) return SN.download(Engine.encodeWav(st.mixShifted || st.original, 24), `${st.name}${suffix()}.wav`);
+    const s = STEMS.find((x) => x.id === id); if (!s || !st.stems[id]) return;
+    SN.download(Engine.encodeWav(st.stems[id], 24), fileName(s));
+    toast(`Descargando «${s.name}» (WAV)`);
+  }
+  // todas: en un ZIP (una sola descarga) o como archivos sueltos
+  async function downloadAll(asZip = true) {
+    if (!st.stems) return downloadOne('mix');
+    const list = present();
+    if (!asZip || !window.SonoraConvert?.zipper) {
+      list.forEach((s, i) => setTimeout(() => SN.download(Engine.encodeWav(st.stems[s.id], 24), fileName(s)), i * 400));
+      return toast(`Descargando ${list.length} pistas WAV (si el navegador pregunta, permite varias descargas)`);
+    }
+    st.busy = { p: 0, msg: 'Preparando el ZIP…' }; render();
+    try {
+      const z = SonoraConvert.zipper();
+      for (let i = 0; i < list.length; i++) {
+        await z.add(fileName(list[i]), Engine.encodeWav(st.stems[list[i].id], 24));
+        st.busy = { p: (i + 1) / list.length, msg: `Preparando el ZIP (${i + 1}/${list.length})…` }; updateBusy();
+      }
+      SN.download(z.blob(), `${st.name} - pistas${suffix()}.zip`.replace(/[\\/:*?"<>|]+/g, '_'));
+      st.busy = null; render(); toast(`✓ ZIP con ${list.length} pistas WAV`);
+    } catch (e) { st.busy = null; render(); toast('No se pudo crear el ZIP: ' + e.message + '. Prueba «archivos sueltos».'); }
   }
   function addToLibrary() {
     const ids = {};
@@ -193,7 +219,7 @@
     if (!window.SonoraLive) return;
     const ids = addToLibrary();
     const tracks = Object.entries(ids).map(([k, id]) => ({ name: (STEMS.find((s) => s.id === k) || { name: 'Mezcla' }).name, bufferId: id, out: 'seq', vol: st.rows[k]?.vol ?? 1, mute: !!st.rows[k]?.mute }));
-    const bpm = Math.round((st.analysis?.bpm || 100) * st.tempo);
+    const bpm = baseBpm() ? curBpm() : Math.round(100 * st.tempo);
     SonoraLive.addSong({ name: st.name + suffix(), bpm, key: SonoraDSP.transposeKey(st.analysis?.key, st.semitones), tracks });
     SN.setView('live');
   }
@@ -213,19 +239,49 @@
   let ptTimer = null;
   function nudge(kind, d) {
     if (kind === 'semi') st.semitones = Math.max(-12, Math.min(12, st.semitones + d));
+    else if (kind === 'bpm' && baseBpm()) return setBpm(curBpm() + d);
+    else if (kind === 'bpm') st.tempo = Math.max(0.5, Math.min(1.5, Math.round(st.tempo * 100 + d) / 100)); // sin BPM detectado: pasos de 1 % / 5 %
     else st.tempo = Math.max(0.5, Math.min(1.5, Math.round((st.tempo + d) * 100) / 100));
     render();
     clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
   }
+  // fija el tempo en un BPM entero (entre la mitad y 1,5 veces el original)
+  function setBpm(v) {
+    const b = baseBpm(); v = Math.round(+v); if (!b || !Number.isFinite(v)) return;
+    const t = Math.max(Math.ceil(b * 0.5), Math.min(Math.floor(b * 1.5), v));
+    st.tempo = t / b; render();
+    clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
+  }
+  // corrige el BPM original si la detección se equivocó (p. ej. el doble o la mitad); el audio no cambia
+  function fixBase() {
+    const v = Math.round(+prompt('BPM original de la canción', baseBpm() || ''));
+    if (!(v >= 30 && v <= 300)) return;
+    st.baseBpm = v; render();
+  }
+  function tempoStepper() {
+    const b = baseBpm(), u = b ? 'BPM' : '%';
+    const step = (d) => el('button', { class: Math.abs(d) === 5 ? 'x5' : '', title: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${u}`, 'aria-label': `${d > 0 ? 'Subir' : 'Bajar'} ${Math.abs(d)} ${u}`, onclick: () => nudge('bpm', d) }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`);
+    let mid;
+    if (b) {
+      const inp = el('input', { type: 'number', class: 'mo-bpm', min: Math.ceil(b * 0.5), max: Math.floor(b * 1.5), step: 1, value: curBpm(), 'aria-label': 'Tempo en BPM' });
+      inp.onchange = () => setBpm(inp.value);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+      mid = el('b', {}, inp, el('span', {}, ' BPM'), el('button', { class: 'mo-orig', title: 'BPM original detectado. Clic para corregirlo si la detección se equivocó (el doble o la mitad).', onclick: fixBase }, `orig. ${b}`));
+    } else mid = el('b', {}, Math.round(st.tempo * 100) + '%', el('button', { class: 'mo-orig', title: 'No se detectó el tempo. Escribe el BPM original para ajustar en BPM.', onclick: fixBase }, 'Poner BPM'));
+    return el('div', { class: 'mo-stepper mo-tempo', title: 'Tempo: más lento o más rápido sin cambiar el tono (de 1 en 1 o de 5 en 5 BPM)' }, el('small', {}, 'Tempo'), step(-5), step(-1), mid, step(1), step(5));
+  }
   function exportMenu() {
     const sel = el('select', { class: 'mo-export', title: 'Exportar o usar el resultado' },
       el('option', { value: '' }, '⤓ Exportar…'),
-      el('option', { value: 'stems' }, st.stems ? `Descargar ${present().length} pistas (WAV)` : 'Descargar WAV'),
+      st.stems ? el('optgroup', { label: 'Todas las pistas' },
+        el('option', { value: 'zip' }, `Descargar las ${present().length} pistas (un ZIP)`),
+        el('option', { value: 'loose' }, `Descargar las ${present().length} pistas (archivos sueltos)`)) : el('option', { value: 'one:mix' }, 'Descargar WAV'),
+      st.stems ? el('optgroup', { label: 'Solo una pista' }, ...present().map((x) => el('option', { value: 'one:' + x.id }, `Descargar «${x.name}» (WAV)`))) : null,
       el('option', { value: 'mix' }, 'Descargar la mezcla con mis niveles'),
       el('option', { value: 'live' }, '→ Crear canción en Live'),
       el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
       el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
-    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
+    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'zip') downloadAll(true); if (v === 'loose') downloadAll(false); if (v.startsWith('one:')) downloadOne(v.slice(4)); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
     return sel;
   }
   function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
@@ -275,7 +331,7 @@
     box.append(el('header', { class: 'mo-head' },
       el('div', { class: 'mo-title' }, el('h1', {}, st.name),
         el('div', { class: 'mo-chips' },
-          el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), a?.bpm ? String(Math.round(a.bpm * st.tempo)) : '—'),
+          el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), baseBpm() ? String(curBpm()) : '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
@@ -301,7 +357,8 @@
         el('div', { class: 'mo-name' }, el('span', { class: 'dot' }), el('b', {}, x.name)),
         x.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M', 'Silenciar'), btn('solo', 'S', 'Escuchar solo esta')) : el('div'),
         wave,
-        el('div', { class: 'mo-vol' }, vol, pct, pan)));
+        el('div', { class: 'mo-vol' }, vol, pct, pan),
+        el('button', { class: 'icon-btn mo-dl', title: `Descargar solo «${x.name}» (WAV)`, 'aria-label': `Descargar ${x.name}`, disabled: !!st.busy, onclick: () => downloadOne(x.id) }, '⤓')));
       requestAnimationFrame(() => drawWave(cv, buf, x.color));
     }
     box.append(rows);
@@ -316,8 +373,7 @@
       scrub,
       el('div', { class: 'mo-stepper', title: 'Tono: sube o baja en semitonos sin cambiar la velocidad' },
         el('small', {}, 'Tono'), el('button', { onclick: () => nudge('semi', -1) }, '−'), el('b', {}, `${st.semitones > 0 ? '+' : ''}${st.semitones}`, el('span', {}, keyNow ? ' · ' + keyNow : '')), el('button', { onclick: () => nudge('semi', 1) }, '+')),
-      el('div', { class: 'mo-stepper', title: 'Velocidad: más lento o más rápido sin cambiar el tono' },
-        el('small', {}, 'Velocidad'), el('button', { onclick: () => nudge('tempo', -0.05) }, '−'), el('b', {}, Math.round(st.tempo * 100) + '%', el('span', {}, a?.bpm ? ` · ${Math.round(a.bpm * st.tempo)} BPM` : '')), el('button', { onclick: () => nudge('tempo', 0.05) }, '+')),
+      tempoStepper(),
       formants,
       (st.semitones || st.tempo !== 1) ? el('button', { class: 'btn small ghost', title: 'Volver al tono y la velocidad originales', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Original') : null));
   }
@@ -332,5 +388,5 @@
     if (pos() >= dur() - 0.02) { stop(); st.offset = 0; render(); }
   }, 150);
   SN.Views.stems = { onKey(e) { if (e.key === ' ' && st.original) { e.preventDefault(); if (st.playing) stop(); else play(); return true; } return false; }, render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
-  window.SonoraStems = { loadFile, separate, state: st, nudge, play, stop };
+  window.SonoraStems = { loadFile, separate, state: st, nudge, setBpm, downloadOne, downloadAll, play, stop };
 })();
