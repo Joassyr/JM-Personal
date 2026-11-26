@@ -1,18 +1,18 @@
-SOLI 0.15 · CÓDIGO · VOLUMEN 04 de 07 · ESCENARIO, INSTRUMENTO Y CONTROL: Live, pads, MIDI, instrumento, sampler, plugins externos, Separar, MP3→WAV, banco de pruebas
+SOLI 0.15.2 · CÓDIGO · VOLUMEN 04 de 07 · ESCENARIO, INSTRUMENTO Y CONTROL: Live, pads, MIDI, instrumento, sampler, plugins externos, Separar, MP3→WAV, banco de pruebas
 Formato: cada archivo va entre <file path=… lines=… bytes=… sha256=…> y </file>. Cada línea lleva su número seguido de «│ »;
 ESE PREFIJO NO ES PARTE DEL CÓDIGO. Cita siempre «ruta:línea». Léase junto a CODIGO_00_INDICE.txt y SOLI_ESPECIFICACION.md.
 Archivos de este volumen (12):
   - js/convert.js	196 líneas	16047 bytes	sha256:24540abac33e168c
   - js/extplug.js	435 líneas	36136 bytes	sha256:b7176ae1a9ba861a
-  - js/instrument.js	365 líneas	33550 bytes	sha256:d56c0aa1317010b8
+  - js/instrument.js	366 líneas	33777 bytes	sha256:5769c488e7fdf9d4
   - js/keypads.js	253 líneas	22521 bytes	sha256:3768cc337830e1a8
   - js/kits.js	157 líneas	16484 bytes	sha256:8ba8352f1382fa57
   - js/live.js	1085 líneas	96930 bytes	sha256:683e235302393429
   - js/midi.js	196 líneas	14318 bytes	sha256:5df6f2e82b53ca85
   - js/pads.js	239 líneas	22497 bytes	sha256:3d5c4968c99ec0c3
   - js/sampler.js	103 líneas	7878 bytes	sha256:23afb105d0a2b405
-  - js/stems.js	336 líneas	24025 bytes	sha256:a46671cf3a40f191
-  - lab/live-bench.html	206 líneas	21908 bytes	sha256:b9c51088475b629a
+  - js/stems.js	392 líneas	28334 bytes	sha256:31462111fb0fef3b
+  - lab/live-bench.html	206 líneas	22114 bytes	sha256:59d143e72bb6e9c3
   - plugins/ejemplo-eco-pingpong.js	42 líneas	2054 bytes	sha256:60d278a678ade98c
 ====================================================================================================
 
@@ -653,7 +653,7 @@ Archivos de este volumen (12):
 0435│ window.SonoraExt = SonoraExt;
 </file>
 
-<file path="js/instrument.js" lines="365" bytes="33550" sha256="d56c0aa1317010b80c5bf80bddd939f996e83e84ecdeb5ce74bbc0cef5fd4df3">
+<file path="js/instrument.js" lines="366" bytes="33777" sha256="5769c488e7fdf9d4d72aaa2cd4d2434740b6a4ce8fe2e9ac2ab3eb3d5bdcb2ad">
 0001│ 'use strict';
 0002│ /* =========================================================================
 0003│  * SOLI — Instrumento: sintetizador polifónico + arpegiador
@@ -857,168 +857,169 @@ Archivos de este volumen (12):
 0201│   let workletReady = null;
 0202│   function ensureWorklet() {
 0203│     if (workletReady) return workletReady;
-0204│     const code = `class Rec extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage(c.map(x=>x.slice()));}return true}}registerProcessor('sonora-rec',Rec);`;
-0205│     workletReady = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-0206│     return workletReady;
-0207│   }
-0208│   async function toggleRec() {
-0209│     if (ins.rec) return stopRec();
-0210│     const t = SN.getTrack(ins.dest) || SN.getTrack(S.selTrack);
-0211│     if (!t) return toast('Elige una pista destino');
-0212│     if (!SN.Hooks.canEdit(t)) return toast('No tienes permiso para editar esa pista');
-0213│     try { await ensureWorklet(); } catch (e) { return toast('Este navegador no permite grabar el instrumento'); }
-0214│     const node = new AudioWorkletNode(ctx, 'sonora-rec', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
-0215│     const chunks = [[], []];
-0216│     node.port.onmessage = (e) => { const c = e.data; chunks[0].push(c[0]); chunks[1].push(c[1] || c[0]); };
-0217│     ins.recTap = node; out.connect(node);
-0218│     if (!S.playing) SN.play();
-0219│     ins.rec = { node, chunks, track: t, start: SN.curBeat(), t0: ctx.currentTime, notes: [], bpm: S.bpm, preset: ins.plugin ? null : ins.preset };
-0220│     render(); toast('Grabando el instrumento en ' + t.name);
-0221│   }
-0222│   function stopRec() {
-0223│     const r = ins.rec; if (!r) return;
-0224│     try { out.disconnect(r.node); } catch (e) { /* */ }
-0225│     r.node.port.onmessage = null; ins.recTap = null; ins.rec = null;
-0226│     if (r.notes.length) { const end = ctx.currentTime; r.notes.forEach((x) => { if (x.t1 == null) x.t1 = end; }); ins.takes.unshift({ at: new Date(), bpm: r.bpm, start: r.start, t0: r.t0, preset: r.preset, notes: r.notes, name: (r.preset ? PRESETS[r.preset].name : 'Instrumento') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }); ins.takes.length = Math.min(ins.takes.length, 8); }
-0227│     const len = r.chunks[0].reduce((a, b) => a + b.length, 0);
-0228│     if (len < 128) { render(); return; }
-0229│     // plugin externo: descuenta la latencia medida de ida y vuelta para que la toma quede en su lugar
-0230│     const skip = Math.min(len - 128, Math.round((ins.pluginInst?.latency || 0) * ctx.sampleRate));
-0231│     const buf = ctx.createBuffer(2, len - skip, ctx.sampleRate);
-0232│     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let o = -skip; for (const x of r.chunks[c]) { if (o >= 0) d.set(x, o); else if (o + x.length > 0) d.set(x.subarray(-o), 0); o += x.length; } }
-0233│     // recorta el silencio final
-0234│     const srcName = ins.plugin === 'library' ? (window.SonoraExt?.lib.cur?.name || 'Librería') : ins.plugin === 'external' ? 'Plugin externo' : ins.plugin ? (SonoraPlugins.get(ins.plugin)?.name || 'Instrumento') : (PRESETS[ins.preset]?.name || 'Instrumento');
-0235│     const id = SN.addBuffer(`${srcName} ${new Date().toLocaleTimeString()}`, buf, 'Grabaciones');
-0236│     SN.commit(); r.track.clips.push(SN.makeClip(id, r.start)); SN.renderAll(); SN.renderLibrary(); render();
-0237│     toast('✓ Toma del instrumento añadida a ' + r.track.name);
-0238│   }
-0239│ 
-0240│   /* ---------------- exportar las notas de una toma a MIDI (.mid) ---------------- */
-0241│   /** Archivo MIDI estándar (formato 0, 480 ticks por negra) con tempo, compás, programa GM y las notas; transpose en semitonos. */
-0242│   function takeToMidi(tk, transpose = 0) {
-0243│     const PPQ = 480, b = [], vlq = (n) => { const o = [n & 0x7f]; while ((n >>= 7)) o.unshift((n & 0x7f) | 0x80); return o; };
-0244│     const str = (x) => [...new TextEncoder().encode(x)];
-0245│     const evs = [];
-0246│     const beatOf = (t) => tk.start + (t - tk.t0) * tk.bpm / 60;
-0247│     tk.notes.forEach((x) => { const n = Math.max(0, Math.min(127, x.n + transpose)), on = Math.max(0, Math.round(beatOf(x.t0) * PPQ)), off = Math.max(on + 1, Math.round(beatOf(x.t1) * PPQ)); evs.push([on, 1, [0x90, n, Math.max(1, Math.round(x.v * 127))]], [off, 0, [0x80, n, 0]]); });
-0248│     evs.sort((a, z) => a[0] - z[0] || a[1] - z[1]);
-0249│     const p = tk.preset ? PRESETS[tk.preset] : null, us = Math.round(60e6 / tk.bpm);
-0250│     const name = str(tk.name);
-0251│     b.push(0, 0xff, 0x03, ...vlq(name.length), ...name);
-0252│     b.push(0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255);
-0253│     b.push(0, 0xff, 0x58, 4, S.sig || 4, 2, 24, 8);
-0254│     b.push(0, 0xc0, p?.gm ?? 0);
-0255│     let last = 0; evs.forEach(([t, , e]) => { b.push(...vlq(t - last), ...e); last = t; });
-0256│     b.push(0, 0xff, 0x2f, 0);
-0257│     const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, PPQ >> 8, PPQ & 255], len = b.length;
-0258│     return new Blob([new Uint8Array([...head, 0x4d, 0x54, 0x72, 0x6b, (len >>> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...b])], { type: 'audio/midi' });
-0259│   }
-0260│   function downloadTake(tk, transpose) {
-0261│     const a = document.createElement('a'); a.href = URL.createObjectURL(takeToMidi(tk, transpose));
-0262│     a.download = tk.name.replace(/[^\wáéíóúñ\- ]+/gi, '').trim().replace(/\s+/g, '_') + (transpose ? '_escrito' : '') + '.mid';
-0263│     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-0264│   }
-0265│   /** Tarjeta de arreglo: registro del instrumento, nota escrita y tomas grabadas para exportar. */
-0266│   function brassCard() {
-0267│     const p = ins.plugin ? null : PRESETS[ins.preset];
-0268│     const takes = ins.takes.map((tk) => { const tp = tk.preset ? PRESETS[tk.preset] : null; return el('div', { class: 'take-row' }, el('span', {}, `${tk.name} · ${tk.notes.length} notas`), el('span', { class: 'grow' }),
-0269│       el('button', { class: 'btn small', title: 'Notas tal como suenan (para MuseScore, Sibelius o cualquier DAW)', onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, 0), { done: 'Descargado', toast: 'Listo: MIDI en Descargas' }) }, '⤓ MIDI'),
-0270│       tp?.written ? el('button', { class: 'btn small', title: `Notas transportadas para leer directamente (${tp.inst})`, onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, tp.written), { done: 'Descargado', toast: 'Listo: MIDI escrito en Descargas' }) }, `⤓ MIDI escrito (${tp.inst.split(' ').pop()})`) : null); });
-0271│     if (!p?.range && !takes.length) return null;
-0272│     return el('section', { class: 'stems-card brass-card' }, el('h3', {}, p?.range ? 'Arreglo para ' + p.name.toLowerCase() : 'Notas grabadas'),
-0273│       p?.range ? [el('p', { class: 'hint' }, `Registro real: ${noteES(p.range[0])} – ${noteES(p.range[1])} · cómodo: ${noteES(p.comfy[0])} – ${noteES(p.comfy[1])}. En el teclado, las teclas fuera del registro se ven apagadas.` + (p.written ? ` Se escribe ${p.written === 2 ? 'un tono' : p.written === 7 ? 'una quinta' : p.written + ' semitonos'} por encima de lo que suena (${p.inst}).` : '')),
-0274│         el('div', { class: 'brass-note', id: 'brass-note', 'data-s': 'ok' }, 'Toca una nota…')] : null,
-0275│       el('p', { class: 'hint' }, 'Fuerza = brillo (toca suave o fuerte). Rueda de modulación del MPK = más vibrato. Con «● Grabar en la pista» también se guardan las notas: expórtalas a MIDI para hacer la partitura.'),
-0276│       takes.length ? el('div', { class: 'take-list' }, takes) : null);
-0277│   }
-0278│ 
-0279│   /* ---------------- interfaz ---------------- */
-0280│   const KEYMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, 'ñ': 16 };
-0281│   const $$k = () => [...document.querySelectorAll('.pkey')];
-0282│   const base = () => 48 + ins.octave * 12;
-0283│   function keyState(n, down) { const k = document.querySelector(`.pkey[data-n="${n}"]`); if (k) k.classList.toggle('down', down); }
-0284│   function flashKey(n, t, d) { setTimeout(() => keyState(n, true), Math.max(0, (t - ctx.currentTime) * 1000)); setTimeout(() => keyState(n, false), Math.max(0, (t + d - ctx.currentTime) * 1000)); }
-0285│   function keyboard() {
-0286│     const kb = el('div', { class: 'piano' }), lo = base(), hi = lo + 36;
-0287│     let wi = 0;
-0288│     for (let n = lo; n < hi; n++) {
-0289│       const black = [1, 3, 6, 8, 10].includes(n % 12);
-0290│       const rg = !ins.plugin && PRESETS[ins.preset]?.range, outR = rg && (n < rg[0] || n > rg[1]);
-0291│       const k = el('div', { class: 'pkey ' + (black ? 'black' : 'white') + (outR ? ' out' : ''), 'data-n': n, style: black ? `left:calc(${wi} * var(--kw) - var(--kw) * .3)` : '' }, !black && n % 12 === 0 ? el('span', {}, noteName(n)) : null);
-0292│       if (!black) wi++;
-0293│       k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.setPointerCapture(e.pointerId); const r = k.getBoundingClientRect(); noteOn(n, Math.min(1, 0.4 + (e.clientY - r.top) / r.height * 0.6)); });
-0294│       k.addEventListener('pointerup', () => noteOff(n)); k.addEventListener('pointercancel', () => noteOff(n));
-0295│       kb.append(k);
-0296│     }
-0297│     kb.style.setProperty('--white', wi);
-0298│     return kb;
-0299│   }
-0300│   function render() {
-0301│     const box = $('#view-instrument'); if (!box || S.view !== 'instrument') return;
-0302│     box.innerHTML = '';
-0303│     const p = P();
-0304│     // un solo desplegable: sonidos de Soli + instrumentos de plugins (incluido «Mis sonidos»)
-0305│     const presetSel = el('select', { class: 'preset-select' },
-0306│       el('optgroup', { label: 'Sonidos de Soli' }, Object.entries(PRESETS).filter(([, x]) => !x.group).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
-0307│       el('optgroup', { label: 'Metales (tócalos desde el piano)' }, Object.entries(PRESETS).filter(([, x]) => x.group === 'Metales').map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
-0308│       el('optgroup', { label: 'Plugins de instrumento' }, SonoraPlugins.list('instrument').map((pl) => el('option', { value: 'i:' + pl.id, selected: ins.plugin === pl.id }, '🔌 ' + pl.name))));
-0309│     presetSel.onchange = () => {
-0310│       allOff(); const [k, id] = [presetSel.value.slice(0, 1), presetSel.value.slice(2)];
-0311│       if (k === 'p') { ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst?.dispose?.(); ins.pluginInst = null; }
-0312│       else { ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = SonoraPlugins.get(id).create(ctx, out); }
-0313│       render();
-0314│     };
-0315│     const pluginUI = ins.plugin && ins.pluginInst?.ui ? ins.pluginInst.ui() : null;
-0316│     const presetBtns = el('div', { class: 'preset-row' }, presetSel,
-0317│       el('button', { class: 'btn small ghost', title: 'Sonido anterior', onclick: () => stepPreset(-1) }, '‹'), el('button', { class: 'btn small ghost', title: 'Sonido siguiente', onclick: () => stepPreset(1) }, '›'));
-0318│     const K = (label, k, min, max, o = {}) => SN.knob({ label, min, max, value: p[k], def: PRESETS[ins.preset][k], onInput: (v) => { ins.over[k] = v; }, ...o });
-0319│     const dest = el('select', {}, S.tracks.map((t) => el('option', { value: t.id, selected: (ins.dest || S.selTrack) === t.id }, t.name)));
-0320│     dest.onchange = () => { ins.dest = dest.value; route(); };
-0321│     const sel = (label, val, opts, onch) => { const s = el('select', {}, opts.map(([v, n]) => el('option', { value: v, selected: String(val) === String(v) }, n))); s.onchange = () => onch(s.value); return el('label', { class: 'field' }, el('span', {}, label), s); };
-0322│     const arpCard = el('section', { class: 'stems-card arp' + (arp.on ? ' on' : '') },
-0323│       el('header', { class: 'arp-head' }, el('h3', {}, 'Arpegiador'), el('button', { class: 'btn' + (arp.on ? ' on' : ''), onclick: () => { arp.on = !arp.on; arp.held = []; allOff(); render(); } }, arp.on ? 'Encendido' : 'Apagado'),
-0324│         el('button', { class: 'btn' + (arp.latch ? ' on' : ''), title: 'Mantiene el arpegio al soltar las teclas', onclick: () => { arp.latch = !arp.latch; if (!arp.latch) arp.held = arp.held.filter((h) => h.down); render(); } }, 'Latch')),
-0325│       el('div', { class: 'grid4' },
-0326│         sel('Modo', arp.mode, [['up', 'Ascendente'], ['down', 'Descendente'], ['updown', 'Sube y baja'], ['random', 'Aleatorio'], ['played', 'Orden tocado'], ['chord', 'Acorde']], (v) => { arp.mode = v; }),
-0327│         sel('Velocidad', arp.rate, [[1, '1/4'], [0.5, '1/8'], [1 / 3, '1/8 tresillo'], [0.25, '1/16'], [1 / 6, '1/16 tresillo'], [0.125, '1/32']], (v) => { arp.rate = +v; }),
-0328│         sel('Octavas', arp.octaves, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], (v) => { arp.octaves = +v; })),
-0329│       el('div', { class: 'kn' }, SN.knob({ label: 'Duración', min: 0.05, max: 1, value: arp.gate, def: 0.6, fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => { arp.gate = v; } }), SN.knob({ label: 'Swing', min: 0, max: 0.5, value: arp.swing, def: 0, fmt: (v) => Math.round(v * 200) + '%', onInput: (v) => { arp.swing = v; } })),
-0330│       el('p', { class: 'hint' }, `Sincronizado a ${S.bpm} BPM. Con el transporte en marcha se alinea al compás.`));
-0331│     box.append(
-0332│       el('header', { class: 'stems-head' }, el('div', {}, el('div', { class: 'eyebrow' }, 'Instrumento'), el('h1', {}, ins.plugin ? SonoraPlugins.get(ins.plugin)?.name : PRESETS[ins.preset].name),
-0333│         el('p', { class: 'concept' }, 'Toca con el teclado en pantalla, con las teclas A W S E D F T G Y H U J K del computador (Z / X cambian de octava) o con tu controlador MIDI. Lo que tocas pasa por la pista destino: su cadena de efectos y su bus.')),
-0334│         el('div', { class: 'ins-dest' }, el('label', { class: 'field' }, el('span', {}, 'Pista destino'), dest),
-0335│           el('button', { class: 'btn rec-btn' + (ins.rec ? ' on' : ''), onclick: toggleRec }, ins.rec ? '■ Detener grabación' : '● Grabar en la pista'),
-0336│           el('button', { class: 'btn', onclick: () => window.SonoraMIDI?.openSettings() }, '🎹 MIDI'))),
-0337│       el('div', { class: 'ins-grid' },
-0338│         el('section', { class: 'stems-card' }, el('h3', {}, 'Sonido'), presetBtns, pluginUI,
-0339│           ins.plugin ? null : el('div', { class: 'kn' }, K('Filtro', 'cutoff', 200, 16000, { log: true, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)) }), K('Resonancia', 'res', 0.1, 12, { log: true }), K('Ataque', 'a', 0.001, 3, { log: true, fmt: (v) => (v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(1) + 's') }), K('Caída', 'd', 0.05, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Sostén', 's', 0, 1, { fmt: (v) => Math.round(v * 100) + '%' }), K('Relajación', 'r', 0.02, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Volumen', 'gain', 0.02, 0.6, { fmt: (v) => Math.round(v * 100) }))),
-0340│         arpCard, brassCard()),
-0341│       window.SonoraPads ? el('section', { class: 'stems-card ins-pads' }, el('h3', {}, 'Pads · percusión y efectos (AKAI MPK mini)'), SonoraPads.panel()) : null,
-0342│       el('div', { class: 'piano-wrap' }, el('div', { class: 'oct' }, el('button', { class: 'btn small', onclick: () => { ins.octave = Math.max(-3, ins.octave - 1); render(); } }, '− Octava'), el('b', { class: 'mono' }, noteName(base()) + ' – ' + noteName(base() + 35)), el('button', { class: 'btn small', onclick: () => { ins.octave = Math.min(3, ins.octave + 1); render(); } }, '+ Octava'),
-0343│         el('button', { class: 'btn small ghost', onclick: allOff }, 'Silenciar notas')), keyboard()));
-0344│   }
-0345│   const downKeys = new Set();
-0346│   SN.Views.instrument = {
-0347│     render: () => { route(); render(); },
-0348│     onKey(e) {
-0349│       const k = e.key.toLowerCase();
-0350│       if (k in KEYMAP) { e.preventDefault(); if (!downKeys.has(k)) { downKeys.add(k); noteOn(base() + KEYMAP[k]); } return true; }
-0351│       if (k === 'z') { ins.octave = Math.max(-3, ins.octave - 1); render(); return true; }
-0352│       if (k === 'x') { ins.octave = Math.min(3, ins.octave + 1); render(); return true; }
-0353│       return false;
-0354│     },
-0355│   };
-0356│   document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (downKeys.has(k)) { downKeys.delete(k); noteOff(base() + KEYMAP[k]); } });
-0357│   /* ---------------- control desde MIDI / pads / celular ---------------- */
-0358│   const presetIds = () => Object.keys(PRESETS);
-0359│   function setPreset(id) { if (!PRESETS[id]) return; allOff(); ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst = null; render(); toast('Sonido: ' + PRESETS[id].name); }
-0360│   function stepPreset(d) { const ids = presetIds(), i = ids.indexOf(ins.preset); setPreset(ids[(i + d + ids.length) % ids.length]); }
-0361│   function usePlugin(id) { const pl = SonoraPlugins.get(id); if (!pl) return; allOff(); ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = pl.create(ctx, out); render(); }
-0362│   function shiftOctave(d) { ins.octave = Math.max(-3, Math.min(3, ins.octave + d)); render(); toast('Octava ' + (ins.octave > 0 ? '+' : '') + ins.octave); }
-0363│   function toggleArp() { arp.on = !arp.on; arp.held = []; allOff(); render(); toast('Arpegiador ' + (arp.on ? 'encendido' : 'apagado')); }
-0364│   window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route, setBend, setMod, takeToMidi, usePlugin, setPreset, stepPreset, shiftOctave, toggleArp, toggleRec, ensureWorklet, render };
-0365│ })();
+0204│     if (!ctx.audioWorklet) return Promise.reject(new Error('inseguro'));
+0205│     const code = `class Rec extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage(c.map(x=>x.slice()));}return true}}registerProcessor('sonora-rec',Rec);`;
+0206│     workletReady = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+0207│     return workletReady;
+0208│   }
+0209│   async function toggleRec() {
+0210│     if (ins.rec) return stopRec();
+0211│     const t = SN.getTrack(ins.dest) || SN.getTrack(S.selTrack);
+0212│     if (!t) return toast('Elige una pista destino');
+0213│     if (!SN.Hooks.canEdit(t)) return toast('No tienes permiso para editar esa pista');
+0214│     try { await ensureWorklet(); } catch (e) { return toast(!window.isSecureContext ? 'Grabar necesita abrir Soli en esta PC (http://localhost) o por HTTPS: el navegador lo bloquea al entrar por la IP de la red' : 'Este navegador no permite grabar el instrumento'); }
+0215│     const node = new AudioWorkletNode(ctx, 'sonora-rec', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
+0216│     const chunks = [[], []];
+0217│     node.port.onmessage = (e) => { const c = e.data; chunks[0].push(c[0]); chunks[1].push(c[1] || c[0]); };
+0218│     ins.recTap = node; out.connect(node);
+0219│     if (!S.playing) SN.play();
+0220│     ins.rec = { node, chunks, track: t, start: SN.curBeat(), t0: ctx.currentTime, notes: [], bpm: S.bpm, preset: ins.plugin ? null : ins.preset };
+0221│     render(); toast('Grabando el instrumento en ' + t.name);
+0222│   }
+0223│   function stopRec() {
+0224│     const r = ins.rec; if (!r) return;
+0225│     try { out.disconnect(r.node); } catch (e) { /* */ }
+0226│     r.node.port.onmessage = null; ins.recTap = null; ins.rec = null;
+0227│     if (r.notes.length) { const end = ctx.currentTime; r.notes.forEach((x) => { if (x.t1 == null) x.t1 = end; }); ins.takes.unshift({ at: new Date(), bpm: r.bpm, start: r.start, t0: r.t0, preset: r.preset, notes: r.notes, name: (r.preset ? PRESETS[r.preset].name : 'Instrumento') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }); ins.takes.length = Math.min(ins.takes.length, 8); }
+0228│     const len = r.chunks[0].reduce((a, b) => a + b.length, 0);
+0229│     if (len < 128) { render(); return; }
+0230│     // plugin externo: descuenta la latencia medida de ida y vuelta para que la toma quede en su lugar
+0231│     const skip = Math.min(len - 128, Math.round((ins.pluginInst?.latency || 0) * ctx.sampleRate));
+0232│     const buf = ctx.createBuffer(2, len - skip, ctx.sampleRate);
+0233│     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let o = -skip; for (const x of r.chunks[c]) { if (o >= 0) d.set(x, o); else if (o + x.length > 0) d.set(x.subarray(-o), 0); o += x.length; } }
+0234│     // recorta el silencio final
+0235│     const srcName = ins.plugin === 'library' ? (window.SonoraExt?.lib.cur?.name || 'Librería') : ins.plugin === 'external' ? 'Plugin externo' : ins.plugin ? (SonoraPlugins.get(ins.plugin)?.name || 'Instrumento') : (PRESETS[ins.preset]?.name || 'Instrumento');
+0236│     const id = SN.addBuffer(`${srcName} ${new Date().toLocaleTimeString()}`, buf, 'Grabaciones');
+0237│     SN.commit(); r.track.clips.push(SN.makeClip(id, r.start)); SN.renderAll(); SN.renderLibrary(); render();
+0238│     toast('✓ Toma del instrumento añadida a ' + r.track.name);
+0239│   }
+0240│ 
+0241│   /* ---------------- exportar las notas de una toma a MIDI (.mid) ---------------- */
+0242│   /** Archivo MIDI estándar (formato 0, 480 ticks por negra) con tempo, compás, programa GM y las notas; transpose en semitonos. */
+0243│   function takeToMidi(tk, transpose = 0) {
+0244│     const PPQ = 480, b = [], vlq = (n) => { const o = [n & 0x7f]; while ((n >>= 7)) o.unshift((n & 0x7f) | 0x80); return o; };
+0245│     const str = (x) => [...new TextEncoder().encode(x)];
+0246│     const evs = [];
+0247│     const beatOf = (t) => tk.start + (t - tk.t0) * tk.bpm / 60;
+0248│     tk.notes.forEach((x) => { const n = Math.max(0, Math.min(127, x.n + transpose)), on = Math.max(0, Math.round(beatOf(x.t0) * PPQ)), off = Math.max(on + 1, Math.round(beatOf(x.t1) * PPQ)); evs.push([on, 1, [0x90, n, Math.max(1, Math.round(x.v * 127))]], [off, 0, [0x80, n, 0]]); });
+0249│     evs.sort((a, z) => a[0] - z[0] || a[1] - z[1]);
+0250│     const p = tk.preset ? PRESETS[tk.preset] : null, us = Math.round(60e6 / tk.bpm);
+0251│     const name = str(tk.name);
+0252│     b.push(0, 0xff, 0x03, ...vlq(name.length), ...name);
+0253│     b.push(0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255);
+0254│     b.push(0, 0xff, 0x58, 4, S.sig || 4, 2, 24, 8);
+0255│     b.push(0, 0xc0, p?.gm ?? 0);
+0256│     let last = 0; evs.forEach(([t, , e]) => { b.push(...vlq(t - last), ...e); last = t; });
+0257│     b.push(0, 0xff, 0x2f, 0);
+0258│     const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, PPQ >> 8, PPQ & 255], len = b.length;
+0259│     return new Blob([new Uint8Array([...head, 0x4d, 0x54, 0x72, 0x6b, (len >>> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...b])], { type: 'audio/midi' });
+0260│   }
+0261│   function downloadTake(tk, transpose) {
+0262│     const a = document.createElement('a'); a.href = URL.createObjectURL(takeToMidi(tk, transpose));
+0263│     a.download = tk.name.replace(/[^\wáéíóúñ\- ]+/gi, '').trim().replace(/\s+/g, '_') + (transpose ? '_escrito' : '') + '.mid';
+0264│     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+0265│   }
+0266│   /** Tarjeta de arreglo: registro del instrumento, nota escrita y tomas grabadas para exportar. */
+0267│   function brassCard() {
+0268│     const p = ins.plugin ? null : PRESETS[ins.preset];
+0269│     const takes = ins.takes.map((tk) => { const tp = tk.preset ? PRESETS[tk.preset] : null; return el('div', { class: 'take-row' }, el('span', {}, `${tk.name} · ${tk.notes.length} notas`), el('span', { class: 'grow' }),
+0270│       el('button', { class: 'btn small', title: 'Notas tal como suenan (para MuseScore, Sibelius o cualquier DAW)', onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, 0), { done: 'Descargado', toast: 'Listo: MIDI en Descargas' }) }, '⤓ MIDI'),
+0271│       tp?.written ? el('button', { class: 'btn small', title: `Notas transportadas para leer directamente (${tp.inst})`, onclick: (e) => window.SoliUI.run(e.currentTarget, async () => downloadTake(tk, tp.written), { done: 'Descargado', toast: 'Listo: MIDI escrito en Descargas' }) }, `⤓ MIDI escrito (${tp.inst.split(' ').pop()})`) : null); });
+0272│     if (!p?.range && !takes.length) return null;
+0273│     return el('section', { class: 'stems-card brass-card' }, el('h3', {}, p?.range ? 'Arreglo para ' + p.name.toLowerCase() : 'Notas grabadas'),
+0274│       p?.range ? [el('p', { class: 'hint' }, `Registro real: ${noteES(p.range[0])} – ${noteES(p.range[1])} · cómodo: ${noteES(p.comfy[0])} – ${noteES(p.comfy[1])}. En el teclado, las teclas fuera del registro se ven apagadas.` + (p.written ? ` Se escribe ${p.written === 2 ? 'un tono' : p.written === 7 ? 'una quinta' : p.written + ' semitonos'} por encima de lo que suena (${p.inst}).` : '')),
+0275│         el('div', { class: 'brass-note', id: 'brass-note', 'data-s': 'ok' }, 'Toca una nota…')] : null,
+0276│       el('p', { class: 'hint' }, 'Fuerza = brillo (toca suave o fuerte). Rueda de modulación del MPK = más vibrato. Con «● Grabar en la pista» también se guardan las notas: expórtalas a MIDI para hacer la partitura.'),
+0277│       takes.length ? el('div', { class: 'take-list' }, takes) : null);
+0278│   }
+0279│ 
+0280│   /* ---------------- interfaz ---------------- */
+0281│   const KEYMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, 'ñ': 16 };
+0282│   const $$k = () => [...document.querySelectorAll('.pkey')];
+0283│   const base = () => 48 + ins.octave * 12;
+0284│   function keyState(n, down) { const k = document.querySelector(`.pkey[data-n="${n}"]`); if (k) k.classList.toggle('down', down); }
+0285│   function flashKey(n, t, d) { setTimeout(() => keyState(n, true), Math.max(0, (t - ctx.currentTime) * 1000)); setTimeout(() => keyState(n, false), Math.max(0, (t + d - ctx.currentTime) * 1000)); }
+0286│   function keyboard() {
+0287│     const kb = el('div', { class: 'piano' }), lo = base(), hi = lo + 36;
+0288│     let wi = 0;
+0289│     for (let n = lo; n < hi; n++) {
+0290│       const black = [1, 3, 6, 8, 10].includes(n % 12);
+0291│       const rg = !ins.plugin && PRESETS[ins.preset]?.range, outR = rg && (n < rg[0] || n > rg[1]);
+0292│       const k = el('div', { class: 'pkey ' + (black ? 'black' : 'white') + (outR ? ' out' : ''), 'data-n': n, style: black ? `left:calc(${wi} * var(--kw) - var(--kw) * .3)` : '' }, !black && n % 12 === 0 ? el('span', {}, noteName(n)) : null);
+0293│       if (!black) wi++;
+0294│       k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.setPointerCapture(e.pointerId); const r = k.getBoundingClientRect(); noteOn(n, Math.min(1, 0.4 + (e.clientY - r.top) / r.height * 0.6)); });
+0295│       k.addEventListener('pointerup', () => noteOff(n)); k.addEventListener('pointercancel', () => noteOff(n));
+0296│       kb.append(k);
+0297│     }
+0298│     kb.style.setProperty('--white', wi);
+0299│     return kb;
+0300│   }
+0301│   function render() {
+0302│     const box = $('#view-instrument'); if (!box || S.view !== 'instrument') return;
+0303│     box.innerHTML = '';
+0304│     const p = P();
+0305│     // un solo desplegable: sonidos de Soli + instrumentos de plugins (incluido «Mis sonidos»)
+0306│     const presetSel = el('select', { class: 'preset-select' },
+0307│       el('optgroup', { label: 'Sonidos de Soli' }, Object.entries(PRESETS).filter(([, x]) => !x.group).map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+0308│       el('optgroup', { label: 'Metales (tócalos desde el piano)' }, Object.entries(PRESETS).filter(([, x]) => x.group === 'Metales').map(([id, x]) => el('option', { value: 'p:' + id, selected: !ins.plugin && ins.preset === id }, x.name))),
+0309│       el('optgroup', { label: 'Plugins de instrumento' }, SonoraPlugins.list('instrument').map((pl) => el('option', { value: 'i:' + pl.id, selected: ins.plugin === pl.id }, '🔌 ' + pl.name))));
+0310│     presetSel.onchange = () => {
+0311│       allOff(); const [k, id] = [presetSel.value.slice(0, 1), presetSel.value.slice(2)];
+0312│       if (k === 'p') { ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst?.dispose?.(); ins.pluginInst = null; }
+0313│       else { ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = SonoraPlugins.get(id).create(ctx, out); }
+0314│       render();
+0315│     };
+0316│     const pluginUI = ins.plugin && ins.pluginInst?.ui ? ins.pluginInst.ui() : null;
+0317│     const presetBtns = el('div', { class: 'preset-row' }, presetSel,
+0318│       el('button', { class: 'btn small ghost', title: 'Sonido anterior', onclick: () => stepPreset(-1) }, '‹'), el('button', { class: 'btn small ghost', title: 'Sonido siguiente', onclick: () => stepPreset(1) }, '›'));
+0319│     const K = (label, k, min, max, o = {}) => SN.knob({ label, min, max, value: p[k], def: PRESETS[ins.preset][k], onInput: (v) => { ins.over[k] = v; }, ...o });
+0320│     const dest = el('select', {}, S.tracks.map((t) => el('option', { value: t.id, selected: (ins.dest || S.selTrack) === t.id }, t.name)));
+0321│     dest.onchange = () => { ins.dest = dest.value; route(); };
+0322│     const sel = (label, val, opts, onch) => { const s = el('select', {}, opts.map(([v, n]) => el('option', { value: v, selected: String(val) === String(v) }, n))); s.onchange = () => onch(s.value); return el('label', { class: 'field' }, el('span', {}, label), s); };
+0323│     const arpCard = el('section', { class: 'stems-card arp' + (arp.on ? ' on' : '') },
+0324│       el('header', { class: 'arp-head' }, el('h3', {}, 'Arpegiador'), el('button', { class: 'btn' + (arp.on ? ' on' : ''), onclick: () => { arp.on = !arp.on; arp.held = []; allOff(); render(); } }, arp.on ? 'Encendido' : 'Apagado'),
+0325│         el('button', { class: 'btn' + (arp.latch ? ' on' : ''), title: 'Mantiene el arpegio al soltar las teclas', onclick: () => { arp.latch = !arp.latch; if (!arp.latch) arp.held = arp.held.filter((h) => h.down); render(); } }, 'Latch')),
+0326│       el('div', { class: 'grid4' },
+0327│         sel('Modo', arp.mode, [['up', 'Ascendente'], ['down', 'Descendente'], ['updown', 'Sube y baja'], ['random', 'Aleatorio'], ['played', 'Orden tocado'], ['chord', 'Acorde']], (v) => { arp.mode = v; }),
+0328│         sel('Velocidad', arp.rate, [[1, '1/4'], [0.5, '1/8'], [1 / 3, '1/8 tresillo'], [0.25, '1/16'], [1 / 6, '1/16 tresillo'], [0.125, '1/32']], (v) => { arp.rate = +v; }),
+0329│         sel('Octavas', arp.octaves, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], (v) => { arp.octaves = +v; })),
+0330│       el('div', { class: 'kn' }, SN.knob({ label: 'Duración', min: 0.05, max: 1, value: arp.gate, def: 0.6, fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => { arp.gate = v; } }), SN.knob({ label: 'Swing', min: 0, max: 0.5, value: arp.swing, def: 0, fmt: (v) => Math.round(v * 200) + '%', onInput: (v) => { arp.swing = v; } })),
+0331│       el('p', { class: 'hint' }, `Sincronizado a ${S.bpm} BPM. Con el transporte en marcha se alinea al compás.`));
+0332│     box.append(
+0333│       el('header', { class: 'stems-head' }, el('div', {}, el('div', { class: 'eyebrow' }, 'Instrumento'), el('h1', {}, ins.plugin ? SonoraPlugins.get(ins.plugin)?.name : PRESETS[ins.preset].name),
+0334│         el('p', { class: 'concept' }, 'Toca con el teclado en pantalla, con las teclas A W S E D F T G Y H U J K del computador (Z / X cambian de octava) o con tu controlador MIDI. Lo que tocas pasa por la pista destino: su cadena de efectos y su bus.')),
+0335│         el('div', { class: 'ins-dest' }, el('label', { class: 'field' }, el('span', {}, 'Pista destino'), dest),
+0336│           el('button', { class: 'btn rec-btn' + (ins.rec ? ' on' : ''), onclick: toggleRec }, ins.rec ? '■ Detener grabación' : '● Grabar en la pista'),
+0337│           el('button', { class: 'btn', onclick: () => window.SonoraMIDI?.openSettings() }, '🎹 MIDI'))),
+0338│       el('div', { class: 'ins-grid' },
+0339│         el('section', { class: 'stems-card' }, el('h3', {}, 'Sonido'), presetBtns, pluginUI,
+0340│           ins.plugin ? null : el('div', { class: 'kn' }, K('Filtro', 'cutoff', 200, 16000, { log: true, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)) }), K('Resonancia', 'res', 0.1, 12, { log: true }), K('Ataque', 'a', 0.001, 3, { log: true, fmt: (v) => (v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(1) + 's') }), K('Caída', 'd', 0.05, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Sostén', 's', 0, 1, { fmt: (v) => Math.round(v * 100) + '%' }), K('Relajación', 'r', 0.02, 5, { log: true, fmt: (v) => v.toFixed(2) + 's' }), K('Volumen', 'gain', 0.02, 0.6, { fmt: (v) => Math.round(v * 100) }))),
+0341│         arpCard, brassCard()),
+0342│       window.SonoraPads ? el('section', { class: 'stems-card ins-pads' }, el('h3', {}, 'Pads · percusión y efectos (AKAI MPK mini)'), SonoraPads.panel()) : null,
+0343│       el('div', { class: 'piano-wrap' }, el('div', { class: 'oct' }, el('button', { class: 'btn small', onclick: () => { ins.octave = Math.max(-3, ins.octave - 1); render(); } }, '− Octava'), el('b', { class: 'mono' }, noteName(base()) + ' – ' + noteName(base() + 35)), el('button', { class: 'btn small', onclick: () => { ins.octave = Math.min(3, ins.octave + 1); render(); } }, '+ Octava'),
+0344│         el('button', { class: 'btn small ghost', onclick: allOff }, 'Silenciar notas')), keyboard()));
+0345│   }
+0346│   const downKeys = new Set();
+0347│   SN.Views.instrument = {
+0348│     render: () => { route(); render(); },
+0349│     onKey(e) {
+0350│       const k = e.key.toLowerCase();
+0351│       if (k in KEYMAP) { e.preventDefault(); if (!downKeys.has(k)) { downKeys.add(k); noteOn(base() + KEYMAP[k]); } return true; }
+0352│       if (k === 'z') { ins.octave = Math.max(-3, ins.octave - 1); render(); return true; }
+0353│       if (k === 'x') { ins.octave = Math.min(3, ins.octave + 1); render(); return true; }
+0354│       return false;
+0355│     },
+0356│   };
+0357│   document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (downKeys.has(k)) { downKeys.delete(k); noteOff(base() + KEYMAP[k]); } });
+0358│   /* ---------------- control desde MIDI / pads / celular ---------------- */
+0359│   const presetIds = () => Object.keys(PRESETS);
+0360│   function setPreset(id) { if (!PRESETS[id]) return; allOff(); ins.preset = id; ins.over = {}; ins.plugin = null; ins.pluginInst = null; render(); toast('Sonido: ' + PRESETS[id].name); }
+0361│   function stepPreset(d) { const ids = presetIds(), i = ids.indexOf(ins.preset); setPreset(ids[(i + d + ids.length) % ids.length]); }
+0362│   function usePlugin(id) { const pl = SonoraPlugins.get(id); if (!pl) return; allOff(); ins.pluginInst?.dispose?.(); ins.plugin = id; ins.pluginInst = pl.create(ctx, out); render(); }
+0363│   function shiftOctave(d) { ins.octave = Math.max(-3, Math.min(3, ins.octave + d)); render(); toast('Octava ' + (ins.octave > 0 ? '+' : '') + ins.octave); }
+0364│   function toggleArp() { arp.on = !arp.on; arp.held = []; allOff(); render(); toast('Arpegiador ' + (arp.on ? 'encendido' : 'apagado')); }
+0365│   window.SonoraInstrument = { noteOn, noteOff, setSustain, allOff, PRESETS, state: ins, arp, route, setBend, setMod, takeToMidi, usePlugin, setPreset, stepPreset, shiftOctave, toggleArp, toggleRec, ensureWorklet, render };
+0366│ })();
 </file>
 
 <file path="js/keypads.js" lines="253" bytes="22521" sha256="3768cc337830e1a8d780d10f3fd62a0753fa266e0242ae29314695a9b52e5134">
@@ -3072,7 +3073,7 @@ Archivos de este volumen (12):
 0103│ })();
 </file>
 
-<file path="js/stems.js" lines="336" bytes="24025" sha256="a46671cf3a40f1917f9f0d92d23d5a2d2ef8fdb9450288519178caa447154de7">
+<file path="js/stems.js" lines="392" bytes="28334" sha256="31462111fb0fef3b8b2c15cd391b34cac6d4233efbb88845b8fb14aae7ae8338">
 0001│ 'use strict';
 0002│ /* =========================================================================
 0003│  * SOLI — Separar (stems), tono y tempo
@@ -3109,309 +3110,365 @@ Archivos de este volumen (12):
 0034│   const bus = ctx.createGain(); bus.connect(SN.master.input);
 0035│   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 0036│   const dur = () => (st.stems ? Object.values(st.stems)[0].duration : st.original?.duration || 0);
-0037│ 
-0038│   async function serverInfo() {
-0039│     if (st.server !== null) return st.server;
-0040│     if (!/^https?:/.test(location.protocol)) return (st.server = {});
-0041│     try { st.server = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { st.server = {}; }
-0042│     // el servidor revisa la IA en segundo plano al arrancar: se vuelve a preguntar hasta que termine
-0043│     if (st.server.aiChecking) setTimeout(() => { st.server = null; serverInfo().then(() => { if (SN.S.view === 'stems') render(); }); }, 4000);
-0044│     return st.server;
-0045│   }
-0046│   async function loadFile(f) {
-0047│     if (!f) return;
-0048│     stop();
-0049│     st.busy = { p: 0, msg: 'Leyendo archivo…' }; render();
-0050│     try {
-0051│       const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-0052│       Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
-0053│       st.busy = { p: 0, msg: 'Detectando tempo y tonalidad…' }; render();
-0054│       st.analysis = await SonoraDSP.analyze(buf, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
-0055│       st.busy = null; render();
-0056│       toast(`${st.name}: ${st.analysis.bpm ? '≈' + Math.round(st.analysis.bpm) + ' BPM · ' : ''}${st.analysis.key?.name || ''}`);
-0057│     } catch (e) {
-0058│       st.busy = null; render();
-0059│       toast(/mp4|m4v|mov/i.test(f.name) ? 'No se pudo leer el audio del video. Prueba exportándolo como mp3 o wav.' : 'No se pudo leer el archivo: ' + e.message);
-0060│     }
-0061│   }
-0062│   async function separate() {
-0063│     if (!st.original) return;
-0064│     stop();
-0065│     if (st.method !== 'dsp') return separateAI();
-0066│     st.busy = { p: 0, msg: 'Separando pistas…' }; render();
-0067│     try {
-0068│       const r = await SonoraDSP.separate(st.original, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
-0069│       setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
-0070│       st.doneMsg = `Listo: ${Object.keys(r.stems).length} pistas separadas`; toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : '✓ ' + st.doneMsg);
-0071│     } catch (e) { toast('Error al separar: ' + e.message); }
-0072│     st.busy = null; render();
-0073│   }
-0074│   async function separateAI() {
-0075│     const C = window.SonoraCollab;
-0076│     if (!C?.online?.()) return toast('La separación con IA necesita el servidor de Soli (ábrelo con «ABRIR SOLI»)');
-0077│     const mode = st.method === 'ai' ? '4' : st.method;
-0078│     st.busy = { p: 0.01, msg: 'Preparando el audio…' }; render();
-0079│     try {
-0080│       // se envía el audio ya decodificado en WAV: sirve igual para mp3, m4a o el audio de un mp4
-0081│       const wav = Engine.encodeWav(st.original);
-0082│       st.busy = { p: 0.02, msg: 'Enviando al motor de IA…' }; updateBusy();
-0083│       const r = await C.api(`/api/separate?mode=${mode}&name=${encodeURIComponent(st.name)}`, { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } });
-0084│       let job;
-0085│       for (;;) {
-0086│         await new Promise((ok) => setTimeout(ok, 1500));
-0087│         job = await C.api('/api/separate/' + r.job);
-0088│         st.busy = { p: 0.03 + job.progress * 0.9, msg: job.msg || 'Separando…' }; updateBusy();
-0089│         if (job.state === 'error') throw new Error(job.error);
-0090│         if (job.state === 'done') break;
-0091│       }
-0092│       st.busy = { p: 0.95, msg: 'Descargando pistas…' }; updateBusy();
-0093│       const stems = {};
-0094│       for (const [k, id] of Object.entries(job.stems)) {
-0095│         const res = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token() } });
-0096│         stems[k] = await ctx.decodeAudioData(await res.arrayBuffer());
-0097│       }
-0098│       setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
-0099│       toast(`✓ ${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
-0100│       st.note = job.note || '';
-0101│     } catch (e) { toast('Separación IA: ' + e.message); }
-0102│     st.busy = null; render();
-0103│   }
-0104│   function setStems(stems) {
-0105│     st.base = stems; st.stems = { ...stems };
-0106│     st.rows = {};
-0107│     Object.keys(stems).forEach((k) => { st.rows[k] = { vol: 1, mute: false, solo: false, pan: 0 }; });
-0108│     if (st.semitones || st.tempo !== 1) applyPitch();
-0109│   }
-0110│   async function applyPitch() {
-0111│     stop();
-0112│     const src = st.base || { mix: st.original };
-0113│     const keys = Object.keys(src);
-0114│     if (!st.semitones && st.tempo === 1) { if (st.base) st.stems = { ...st.base }; else st.mixShifted = null; render(); return; }
-0115│     const out = {};
-0116│     for (let i = 0; i < keys.length; i++) {
-0117│       st.busy = { p: i / keys.length, msg: `Ajustando tono y tempo (${i + 1}/${keys.length})…` }; render();
-0118│       // las voces conservan sus formantes (timbre natural); los instrumentos se transponen tal cual
-0119│       const voice = STEMS.find((x) => x.id === keys[i])?.voice || (keys[i] === 'mix' && st.formants);
-0120│       out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy.msg }; updateBusy(); }, { formants: st.formants && !!voice });
-0121│     }
-0122│     if (st.base) st.stems = out; else st.mixShifted = out.mix;
-0123│     st.busy = null; render();
-0124│     toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · tempo ${Math.round(st.tempo * 100)}%`);
-0125│   }
-0126│ 
-0127│   /* ---------- reproducción sincronizada ---------- */
-0128│   function gainFor(id) {
-0129│     const r = st.rows[id]; if (!r) return 1;
-0130│     const anySolo = Object.values(st.rows).some((x) => x.solo);
-0131│     return r.mute || (anySolo && !r.solo) ? 0 : r.vol;
-0132│   }
-0133│   function play() {
-0134│     ctx.resume(); stop(true);
-0135│     const when = ctx.currentTime + 0.05;
-0136│     const sources = st.stems ? Object.entries(st.stems) : [['mix', st.mixShifted || st.original]];
-0137│     if (!sources[0]?.[1]) return;
-0138│     for (const [id, b] of sources) {
-0139│       const s = ctx.createBufferSource(); s.buffer = b;
-0140│       const g = ctx.createGain(), p = ctx.createStereoPanner();
-0141│       g.gain.value = id === 'mix' ? 1 : gainFor(id); p.pan.value = st.rows[id]?.pan || 0;
-0142│       s.connect(g); g.connect(p); p.connect(bus); s.start(when, Math.min(st.offset, b.duration - 0.01));
-0143│       st.srcs.push({ id, s, g, p });
-0144│     }
-0145│     st.startAt = when - st.offset; st.playing = true; render();
-0146│   }
-0147│   function stop(keep) {
-0148│     if (st.playing) st.offset = Math.min(dur(), ctx.currentTime - st.startAt);
-0149│     st.srcs.forEach((x) => { try { x.s.stop(); } catch (e) { /* */ } x.g.disconnect(); }); st.srcs = [];
-0150│     st.playing = false;
-0151│     if (!keep) render();
-0152│   }
-0153│   const pos = () => (st.playing ? Math.min(dur(), ctx.currentTime - st.startAt) : st.offset);
-0154│   function refreshGains() { st.srcs.forEach((x) => { if (x.id !== 'mix') { x.g.gain.setTargetAtTime(gainFor(x.id), ctx.currentTime, 0.02); x.p.pan.setTargetAtTime(st.rows[x.id].pan, ctx.currentTime, 0.02); } }); }
-0155│ 
-0156│   /* ---------- salidas ---------- */
-0157│   function mixdown() {
-0158│     const list = st.stems ? Object.entries(st.stems) : [['mix', st.mixShifted || st.original]];
-0159│     const len = Math.max(...list.map(([, b]) => b.length)), out = ctx.createBuffer(2, len, list[0][1].sampleRate);
-0160│     for (const [id, b] of list) {
-0161│       const g = id === 'mix' ? 1 : gainFor(id), pn = st.rows[id]?.pan || 0, gl = g * Math.min(1, 1 - pn), gr = g * Math.min(1, 1 + pn);
-0162│       for (let c = 0; c < 2; c++) { const d = out.getChannelData(c), s = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), k = c ? gr : gl; for (let i = 0; i < s.length; i++) d[i] += s[i] * k; }
-0163│     }
-0164│     return out;
-0165│   }
-0166│   const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? ` ${Math.round(st.tempo * 100)}%` : '');
-0167│   function downloadAll() {
-0168│     if (!st.stems) return SN.download(Engine.encodeWav(mixdown()), `${st.name}${suffix()}.wav`);
-0169│     present().forEach((s) => SN.download(Engine.encodeWav(st.stems[s.id], 24), `${st.name} - ${s.name}${suffix()}.wav`));
-0170│     toast(`Descargando ${present().length} pistas WAV`);
-0171│   }
-0172│   function addToLibrary() {
-0173│     const ids = {};
-0174│     if (st.stems) present().forEach((s) => { ids[s.id] = SN.addBuffer(`${st.name} · ${s.name}${suffix()}`, st.stems[s.id], 'Stems'); });
-0175│     else ids.mix = SN.addBuffer(`${st.name}${suffix()}`, st.mixShifted || st.original, 'Stems');
-0176│     SN.renderLibrary();
-0177│     return ids;
+0037│   // tempo en BPM: la velocidad se guarda como factor (BPM elegido / BPM original)
+0038│   const baseBpm = () => st.baseBpm || Math.round(st.analysis?.bpm || 0);
+0039│   const curBpm = () => Math.round(baseBpm() * st.tempo);
+0040│   const tempoTxt = () => (baseBpm() ? `${curBpm()} BPM` : `tempo ${Math.round(st.tempo * 100)}%`);
+0041│ 
+0042│   async function serverInfo() {
+0043│     if (st.server !== null) return st.server;
+0044│     if (!/^https?:/.test(location.protocol)) return (st.server = {});
+0045│     try { st.server = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { st.server = {}; }
+0046│     // el servidor revisa la IA en segundo plano al arrancar: se vuelve a preguntar hasta que termine
+0047│     if (st.server.aiChecking) setTimeout(() => { st.server = null; serverInfo().then(() => { if (SN.S.view === 'stems') render(); }); }, 4000);
+0048│     return st.server;
+0049│   }
+0050│   async function loadFile(f) {
+0051│     if (!f) return;
+0052│     stop();
+0053│     st.busy = { p: 0, msg: 'Leyendo archivo…' }; render();
+0054│     try {
+0055│       const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+0056│       Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, baseBpm: 0, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
+0057│       st.busy = { p: 0, msg: 'Detectando tempo y tonalidad…' }; render();
+0058│       st.analysis = await SonoraDSP.analyze(buf, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
+0059│       st.busy = null; render();
+0060│       toast(`${st.name}: ${st.analysis.bpm ? '≈' + Math.round(st.analysis.bpm) + ' BPM · ' : ''}${st.analysis.key?.name || ''}`);
+0061│     } catch (e) {
+0062│       st.busy = null; render();
+0063│       toast(/mp4|m4v|mov/i.test(f.name) ? 'No se pudo leer el audio del video. Prueba exportándolo como mp3 o wav.' : 'No se pudo leer el archivo: ' + e.message);
+0064│     }
+0065│   }
+0066│   async function separate() {
+0067│     if (!st.original) return;
+0068│     stop();
+0069│     if (st.method !== 'dsp') return separateAI();
+0070│     st.busy = { p: 0, msg: 'Separando pistas…' }; render();
+0071│     try {
+0072│       const r = await SonoraDSP.separate(st.original, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
+0073│       await setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
+0074│       st.doneMsg = `Listo: ${Object.keys(r.stems).length} pistas separadas`; toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : '✓ ' + st.doneMsg);
+0075│     } catch (e) { toast('Error al separar: ' + e.message); }
+0076│     st.busy = null; render();
+0077│   }
+0078│   async function separateAI() {
+0079│     const C = window.SonoraCollab;
+0080│     if (!C?.online?.()) return toast('La separación con IA necesita el servidor de Soli (ábrelo con «ABRIR SOLI»)');
+0081│     const mode = st.method === 'ai' ? '4' : st.method;
+0082│     st.busy = { p: 0.01, msg: 'Preparando el audio…' }; render();
+0083│     try {
+0084│       // se envía el audio ya decodificado en WAV: sirve igual para mp3, m4a o el audio de un mp4
+0085│       const wav = Engine.encodeWav(st.original);
+0086│       st.busy = { p: 0.02, msg: 'Enviando al motor de IA…' }; updateBusy();
+0087│       const r = await C.api(`/api/separate?mode=${mode}&name=${encodeURIComponent(st.name)}`, { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } });
+0088│       let job;
+0089│       for (;;) {
+0090│         await new Promise((ok) => setTimeout(ok, 1500));
+0091│         job = await C.api('/api/separate/' + r.job);
+0092│         st.busy = { p: 0.03 + job.progress * 0.9, msg: job.msg || 'Separando…' }; updateBusy();
+0093│         if (job.state === 'error') throw new Error(job.error);
+0094│         if (job.state === 'done') break;
+0095│       }
+0096│       st.busy = { p: 0.95, msg: 'Descargando pistas…' }; updateBusy();
+0097│       const stems = {};
+0098│       for (const [k, id] of Object.entries(job.stems)) {
+0099│         const res = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token() } });
+0100│         stems[k] = await ctx.decodeAudioData(await res.arrayBuffer());
+0101│       }
+0102│       await setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
+0103│       toast(`✓ ${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
+0104│       st.note = job.note || '';
+0105│     } catch (e) { toast('Separación IA: ' + e.message); }
+0106│     st.busy = null; render();
+0107│   }
+0108│   function setStems(stems) {
+0109│     st.base = stems; st.stems = { ...stems };
+0110│     st.rows = {};
+0111│     Object.keys(stems).forEach((k) => { st.rows[k] = { vol: 1, mute: false, solo: false, pan: 0 }; });
+0112│     if (st.semitones || st.tempo !== 1) return applyPitch(); // se espera: el tono/tempo elegido ya queda aplicado a las pistas nuevas
+0113│   }
+0114│   async function applyPitch() {
+0115│     stop();
+0116│     const src = st.base || { mix: st.original };
+0117│     const keys = Object.keys(src);
+0118│     if (!st.semitones && st.tempo === 1) { if (st.base) st.stems = { ...st.base }; else st.mixShifted = null; render(); return; }
+0119│     const out = {};
+0120│     for (let i = 0; i < keys.length; i++) {
+0121│       st.busy = { p: i / keys.length, msg: `Ajustando tono y tempo (${i + 1}/${keys.length})…` }; render();
+0122│       // las voces conservan sus formantes (timbre natural); los instrumentos se transponen tal cual
+0123│       const voice = STEMS.find((x) => x.id === keys[i])?.voice || (keys[i] === 'mix' && st.formants);
+0124│       out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy?.msg || 'Ajustando tono y tempo…' }; updateBusy(); }, { formants: st.formants && !!voice });
+0125│     }
+0126│     if (st.base) st.stems = out; else st.mixShifted = out.mix;
+0127│     st.busy = null; render();
+0128│     toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · ${tempoTxt()}`);
+0129│   }
+0130│ 
+0131│   /* ---------- reproducción sincronizada ---------- */
+0132│   function gainFor(id) {
+0133│     const r = st.rows[id]; if (!r) return 1;
+0134│     const anySolo = Object.values(st.rows).some((x) => x.solo);
+0135│     return r.mute || (anySolo && !r.solo) ? 0 : r.vol;
+0136│   }
+0137│   function play() {
+0138│     ctx.resume(); stop(true);
+0139│     const when = ctx.currentTime + 0.05;
+0140│     const sources = st.stems ? Object.entries(st.stems) : [['mix', st.mixShifted || st.original]];
+0141│     if (!sources[0]?.[1]) return;
+0142│     for (const [id, b] of sources) {
+0143│       const s = ctx.createBufferSource(); s.buffer = b;
+0144│       const g = ctx.createGain(), p = ctx.createStereoPanner();
+0145│       g.gain.value = id === 'mix' ? 1 : gainFor(id); p.pan.value = st.rows[id]?.pan || 0;
+0146│       s.connect(g); g.connect(p); p.connect(bus); s.start(when, Math.min(st.offset, b.duration - 0.01));
+0147│       st.srcs.push({ id, s, g, p });
+0148│     }
+0149│     st.startAt = when - st.offset; st.playing = true; render();
+0150│   }
+0151│   function stop(keep) {
+0152│     if (st.playing) st.offset = Math.min(dur(), ctx.currentTime - st.startAt);
+0153│     st.srcs.forEach((x) => { try { x.s.stop(); } catch (e) { /* */ } x.g.disconnect(); }); st.srcs = [];
+0154│     st.playing = false;
+0155│     if (!keep) render();
+0156│   }
+0157│   const pos = () => (st.playing ? Math.min(dur(), ctx.currentTime - st.startAt) : st.offset);
+0158│   function refreshGains() { st.srcs.forEach((x) => { if (x.id !== 'mix') { x.g.gain.setTargetAtTime(gainFor(x.id), ctx.currentTime, 0.02); x.p.pan.setTargetAtTime(st.rows[x.id].pan, ctx.currentTime, 0.02); } }); }
+0159│ 
+0160│   /* ---------- salidas ---------- */
+0161│   function mixdown() {
+0162│     const list = st.stems ? Object.entries(st.stems) : [['mix', st.mixShifted || st.original]];
+0163│     const len = Math.max(...list.map(([, b]) => b.length)), out = ctx.createBuffer(2, len, list[0][1].sampleRate);
+0164│     for (const [id, b] of list) {
+0165│       const g = id === 'mix' ? 1 : gainFor(id), pn = st.rows[id]?.pan || 0, gl = g * Math.min(1, 1 - pn), gr = g * Math.min(1, 1 + pn);
+0166│       for (let c = 0; c < 2; c++) { const d = out.getChannelData(c), s = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), k = c ? gr : gl; for (let i = 0; i < s.length; i++) d[i] += s[i] * k; }
+0167│     }
+0168│     return out;
+0169│   }
+0170│   const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? (baseBpm() ? ` ${curBpm()}bpm` : ` ${Math.round(st.tempo * 100)}%`) : '');
+0171│   const fileName = (s) => `${st.name} - ${s.name}${suffix()}.wav`.replace(/[\\/:*?"<>|]+/g, '_');
+0172│   // una sola pista (la que ocupas)
+0173│   function downloadOne(id) {
+0174│     if (id === 'mix' || !st.stems) return SN.download(Engine.encodeWav(st.mixShifted || st.original, 24), `${st.name}${suffix()}.wav`);
+0175│     const s = STEMS.find((x) => x.id === id); if (!s || !st.stems[id]) return;
+0176│     SN.download(Engine.encodeWav(st.stems[id], 24), fileName(s));
+0177│     toast(`Descargando «${s.name}» (WAV)`);
 0178│   }
-0179│   function toArrangement() {
-0180│     if (!SN.Hooks.canCreate()) return toast('No tienes permiso para crear pistas');
-0181│     const ids = addToLibrary();
-0182│     SN.commit();
-0183│     const beat = SN.curBeat();
-0184│     for (const [k, id] of Object.entries(ids)) {
-0185│       const meta = STEMS.find((s) => s.id === k) || { name: 'Mezcla', color: '#6c8cff' };
-0186│       const t = SN.createTrack(`${st.name} · ${meta.name}`, { role: meta.voice ? 'voz' : 'soundtrack', color: meta.color, volDb: 0 });
-0187│       if (st.rows[k]) { t.volDb = st.rows[k].vol > 0 ? 20 * Math.log10(st.rows[k].vol) : -60; t.mute = st.rows[k].mute; t.pan = st.rows[k].pan; }
-0188│       t.clips.push(SN.makeClip(id, beat));
-0189│     }
-0190│     SN.applyAll(); SN.renderAll(); SN.setView('arrange'); toast('✓ Pistas añadidas al arreglo');
-0191│   }
-0192│   function toLive() {
-0193│     if (!window.SonoraLive) return;
-0194│     const ids = addToLibrary();
-0195│     const tracks = Object.entries(ids).map(([k, id]) => ({ name: (STEMS.find((s) => s.id === k) || { name: 'Mezcla' }).name, bufferId: id, out: 'seq', vol: st.rows[k]?.vol ?? 1, mute: !!st.rows[k]?.mute }));
-0196│     const bpm = Math.round((st.analysis?.bpm || 100) * st.tempo);
-0197│     SonoraLive.addSong({ name: st.name + suffix(), bpm, key: SonoraDSP.transposeKey(st.analysis?.key, st.semitones), tracks });
-0198│     SN.setView('live');
-0199│   }
-0200│ 
-0201│   /* ---------- interfaz ---------- */
-0202│   function drawWave(cv, b, color) {
-0203│     const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); cv.width = Math.max(10, r.width * d); cv.height = Math.max(10, r.height * d);
-0204│     const g = cv.getContext('2d'), w = cv.width, h = cv.height, data = b.getChannelData(0), spp = data.length / w;
-0205│     g.clearRect(0, 0, w, h); g.fillStyle = color;
-0206│     for (let x = 0; x < w; x++) { let mx = 0; const s0 = Math.floor(x * spp), s1 = Math.floor((x + 1) * spp); for (let i = s0; i < s1; i += Math.max(1, (s1 - s0) >> 5)) { const v = Math.abs(data[i]); if (v > mx) mx = v; } const y = mx * h * 0.48; g.fillRect(x, h / 2 - y, 1, Math.max(1, 2 * y)); }
-0207│   }
-0208│   function updateBusy() {
-0209│     const b = $('#stems-busy'); if (!b || !st.busy) return;
-0210│     b.querySelector('i').style.width = Math.round(st.busy.p * 100) + '%'; b.querySelector('span').textContent = `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`;
-0211│   }
-0212│   // tono y velocidad se aplican solos (como en un reproductor de práctica), con una pequeña espera
-0213│   let ptTimer = null;
-0214│   function nudge(kind, d) {
-0215│     if (kind === 'semi') st.semitones = Math.max(-12, Math.min(12, st.semitones + d));
-0216│     else st.tempo = Math.max(0.5, Math.min(1.5, Math.round((st.tempo + d) * 100) / 100));
-0217│     render();
-0218│     clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
-0219│   }
-0220│   function exportMenu() {
-0221│     const sel = el('select', { class: 'mo-export', title: 'Exportar o usar el resultado' },
-0222│       el('option', { value: '' }, '⤓ Exportar…'),
-0223│       el('option', { value: 'stems' }, st.stems ? `Descargar ${present().length} pistas (WAV)` : 'Descargar WAV'),
-0224│       el('option', { value: 'mix' }, 'Descargar la mezcla con mis niveles'),
-0225│       el('option', { value: 'live' }, '→ Crear canción en Live'),
-0226│       el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
-0227│       el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
-0228│     sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
-0229│     return sel;
-0230│   }
-0231│   function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
-0232│   function paintPos() {
-0233│     const f = pos() / Math.max(0.01, dur());
-0234│     document.querySelectorAll('.mo-cover').forEach((c) => { c.style.width = f * 100 + '%'; });
-0235│     const t = $('.stems-time'); if (t) t.textContent = `${fmt(pos())} / ${fmt(dur())}`;
-0236│     const i = $('.mo-scrub i'); if (i) i.style.width = f * 100 + '%';
+0179│   // todas: en un ZIP (una sola descarga) o como archivos sueltos
+0180│   async function downloadAll(asZip = true) {
+0181│     if (!st.stems) return downloadOne('mix');
+0182│     const list = present();
+0183│     if (!asZip || !window.SonoraConvert?.zipper) {
+0184│       list.forEach((s, i) => setTimeout(() => SN.download(Engine.encodeWav(st.stems[s.id], 24), fileName(s)), i * 400));
+0185│       return toast(`Descargando ${list.length} pistas WAV (si el navegador pregunta, permite varias descargas)`);
+0186│     }
+0187│     st.busy = { p: 0, msg: 'Preparando el ZIP…' }; render();
+0188│     try {
+0189│       const z = SonoraConvert.zipper();
+0190│       for (let i = 0; i < list.length; i++) {
+0191│         await z.add(fileName(list[i]), Engine.encodeWav(st.stems[list[i].id], 24));
+0192│         st.busy = { p: (i + 1) / list.length, msg: `Preparando el ZIP (${i + 1}/${list.length})…` }; updateBusy();
+0193│       }
+0194│       SN.download(z.blob(), `${st.name} - pistas${suffix()}.zip`.replace(/[\\/:*?"<>|]+/g, '_'));
+0195│       st.busy = null; render(); toast(`✓ ZIP con ${list.length} pistas WAV`);
+0196│     } catch (e) { st.busy = null; render(); toast('No se pudo crear el ZIP: ' + e.message + '. Prueba «archivos sueltos».'); }
+0197│   }
+0198│   function addToLibrary() {
+0199│     const ids = {};
+0200│     if (st.stems) present().forEach((s) => { ids[s.id] = SN.addBuffer(`${st.name} · ${s.name}${suffix()}`, st.stems[s.id], 'Stems'); });
+0201│     else ids.mix = SN.addBuffer(`${st.name}${suffix()}`, st.mixShifted || st.original, 'Stems');
+0202│     SN.renderLibrary();
+0203│     return ids;
+0204│   }
+0205│   function toArrangement() {
+0206│     if (!SN.Hooks.canCreate()) return toast('No tienes permiso para crear pistas');
+0207│     const ids = addToLibrary();
+0208│     SN.commit();
+0209│     const beat = SN.curBeat();
+0210│     for (const [k, id] of Object.entries(ids)) {
+0211│       const meta = STEMS.find((s) => s.id === k) || { name: 'Mezcla', color: '#6c8cff' };
+0212│       const t = SN.createTrack(`${st.name} · ${meta.name}`, { role: meta.voice ? 'voz' : 'soundtrack', color: meta.color, volDb: 0 });
+0213│       if (st.rows[k]) { t.volDb = st.rows[k].vol > 0 ? 20 * Math.log10(st.rows[k].vol) : -60; t.mute = st.rows[k].mute; t.pan = st.rows[k].pan; }
+0214│       t.clips.push(SN.makeClip(id, beat));
+0215│     }
+0216│     SN.applyAll(); SN.renderAll(); SN.setView('arrange'); toast('✓ Pistas añadidas al arreglo');
+0217│   }
+0218│   function toLive() {
+0219│     if (!window.SonoraLive) return;
+0220│     const ids = addToLibrary();
+0221│     const tracks = Object.entries(ids).map(([k, id]) => ({ name: (STEMS.find((s) => s.id === k) || { name: 'Mezcla' }).name, bufferId: id, out: 'seq', vol: st.rows[k]?.vol ?? 1, mute: !!st.rows[k]?.mute }));
+0222│     const bpm = baseBpm() ? curBpm() : Math.round(100 * st.tempo);
+0223│     SonoraLive.addSong({ name: st.name + suffix(), bpm, key: SonoraDSP.transposeKey(st.analysis?.key, st.semitones), tracks });
+0224│     SN.setView('live');
+0225│   }
+0226│ 
+0227│   /* ---------- interfaz ---------- */
+0228│   function drawWave(cv, b, color) {
+0229│     const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); cv.width = Math.max(10, r.width * d); cv.height = Math.max(10, r.height * d);
+0230│     const g = cv.getContext('2d'), w = cv.width, h = cv.height, data = b.getChannelData(0), spp = data.length / w;
+0231│     g.clearRect(0, 0, w, h); g.fillStyle = color;
+0232│     for (let x = 0; x < w; x++) { let mx = 0; const s0 = Math.floor(x * spp), s1 = Math.floor((x + 1) * spp); for (let i = s0; i < s1; i += Math.max(1, (s1 - s0) >> 5)) { const v = Math.abs(data[i]); if (v > mx) mx = v; } const y = mx * h * 0.48; g.fillRect(x, h / 2 - y, 1, Math.max(1, 2 * y)); }
+0233│   }
+0234│   function updateBusy() {
+0235│     const b = $('#stems-busy'); if (!b || !st.busy) return;
+0236│     b.querySelector('i').style.width = Math.round(st.busy.p * 100) + '%'; b.querySelector('span').textContent = `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`;
 0237│   }
-0238│   function render() {
-0239│     const box = $('#view-stems'); if (!box || SN.S.view !== 'stems') return;
-0240│     box.innerHTML = '';
-0241│     const input = el('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.mp4,.flac,.ogg', hidden: true, onchange: (e) => loadFile(e.target.files[0]) });
-0242│     const dropZone = (small) => {
-0243│       const d = el('label', { class: 'stems-drop' + (small ? ' small' : '') }, input, el('b', {}, small ? 'Otra canción' : 'Arrastra aquí una canción o un video'), small ? null : el('span', {}, 'mp3 · wav · m4a · flac · ogg · mp4 (se usa el audio del video)'));
-0244│       d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('dragover'); });
-0245│       d.addEventListener('dragleave', () => d.classList.remove('dragover'));
-0246│       d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
-0247│       return d;
-0248│     };
-0249│     const modes = st.server?.sepModes || [];
-0250│     const methodSel = el('select', { class: 'mo-method', title: 'Tipo de separación' }, METHODS.map((m) => {
-0251│       const ok = !m.need || modes.includes(m.need);
-0252│       return el('option', { value: m.id, selected: st.method === m.id, disabled: !ok }, `${m.name} · ${m.sub}${ok ? '' : ' (instalar IA)'}`);
-0253│     }));
-0254│     methodSel.onchange = () => { st.method = methodSel.value; render(); };
-0255│     const HINTS = {
-0256│       dsp: 'Rápida: análisis de señal en tu navegador (voz, batería, bajo, otros). Sin instalar nada, pero deja restos; sirve para ensayar.',
-0257│       4: 'IA (Demucs): voz, batería, bajo y otros, limpia. Tarda unos minutos.',
-0258│       6: 'IA (Demucs 6): voz, batería, bajo, guitarras, piano y otros.',
-0259│       full: 'IA completa: voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. La más lenta.',
-0260│     };
-0261│     if (!st.original) {
-0262│       box.append(el('div', { class: 'mo-empty' },
-0263│         el('div', { class: 'eyebrow' }, 'Separar'), el('h1', {}, 'Separa una canción en pistas'),
-0264│         el('p', { class: 'concept' }, 'Aísla voz, coros, batería, bajo, guitarras, piano y vientos para ensayar, hacer pistas de acompañamiento o rearmar un arreglo. Cambia el tono y la velocidad sin deformar.'),
-0265│         dropZone(false),
-0266│         el('div', { class: 'mo-tools' }, el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV, en tu computador', onclick: () => window.SonoraConvert?.open() }, 'Convertir MP3 a WAV…')),
-0267│         el('div', { class: 'mo-method-row' }, el('span', { class: 'dim' }, 'Tipo de separación'), methodSel), el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
-0268│         !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada…' : 'La separación con IA se activa ejecutando una vez «instalar-separacion-ia» en la PC del servidor.') : null,
-0269│         explainer()));
-0270│       return;
-0271│     }
-0272│     const a = st.analysis;
-0273│     const keyNow = SonoraDSP.transposeKey(a?.key, st.semitones);
-0274│     // cabecera: canción, datos detectados, separación y exportar
-0275│     box.append(el('header', { class: 'mo-head' },
-0276│       el('div', { class: 'mo-title' }, el('h1', {}, st.name),
-0277│         el('div', { class: 'mo-chips' },
-0278│           el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), a?.bpm ? String(Math.round(a.bpm * st.tempo)) : '—'),
-0279│           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
-0280│           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
-0281│           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
-0282│       el('div', { class: 'mo-actions' }, methodSel, st.stems && !st.busy ? el('span', { class: 'done-chip', role: 'status' }, '✓ ' + (st.doneMsg || 'Pistas separadas')) : null, el('button', { class: 'btn' + (st.stems ? '' : ' primary'), disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.busy ? 'Separando…' : st.stems ? 'Separar otra vez' : 'Separar'), exportMenu(), el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV', onclick: () => window.SonoraConvert?.open() }, 'MP3 → WAV'), dropZone(true))));
-0283│     if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
-0284│     if (st.note) box.append(el('p', { class: 'hint' }, st.note));
-0285│     // pistas: nombre · M/S · onda con lo reproducido iluminado · volumen
-0286│     const list = st.stems ? present().map((x) => [x, st.stems[x.id]]) : [[{ id: 'mix', name: 'Mezcla original', color: '#6c8cff' }, st.mixShifted || st.original]];
-0287│     const rows = el('div', { class: 'mo-tracks' });
-0288│     for (const [x, buf] of list) {
-0289│       const r = st.rows[x.id] || (st.rows[x.id] = { vol: 1, mute: false, solo: false, pan: 0 });
-0290│       const cv = el('canvas', { class: 'stem-wave' });
-0291│       const wave = el('div', { class: 'mo-wave' }, cv, el('div', { class: 'mo-cover', style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
-0292│       wave.onclick = (e) => seekFrom(e, wave);
-0293│       const vol = el('input', { type: 'range', min: 0, max: 1.5, step: 0.01, value: r.vol, title: 'Volumen' });
-0294│       const pct = el('span', { class: 'mono' }, Math.round(r.vol * 100) + '%');
-0295│       vol.oninput = () => { r.vol = +vol.value; pct.textContent = Math.round(r.vol * 100) + '%'; refreshGains(); };
-0296│       const pan = el('input', { type: 'range', min: -1, max: 1, step: 0.05, value: r.pan, title: 'Panorama (izquierda / derecha)', class: 'mo-pan' });
-0297│       pan.oninput = () => { r.pan = +pan.value; refreshGains(); };
-0298│       const btn = (k, l, tip) => el('button', { class: `mbtn ${k === 'mute' ? 'm' : 's'}${r[k] ? ' on' : ''}`, title: tip, onclick: () => { r[k] = !r[k]; refreshGains(); render(); } }, l);
-0299│       const muted = x.id !== 'mix' && gainFor(x.id) === 0;
-0300│       rows.append(el('div', { class: 'mo-row' + (muted ? ' muted' : ''), style: `--rc:${x.color}` },
-0301│         el('div', { class: 'mo-name' }, el('span', { class: 'dot' }), el('b', {}, x.name)),
-0302│         x.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M', 'Silenciar'), btn('solo', 'S', 'Escuchar solo esta')) : el('div'),
-0303│         wave,
-0304│         el('div', { class: 'mo-vol' }, vol, pct, pan)));
-0305│       requestAnimationFrame(() => drawWave(cv, buf, x.color));
-0306│     }
-0307│     box.append(rows);
-0308│     // barra inferior fija: transporte, línea de tiempo, tono y velocidad
-0309│     const scrub = el('div', { class: 'mo-scrub' }, el('i', { style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
-0310│     scrub.onclick = (e) => seekFrom(e, scrub);
-0311│     const formants = el('label', { class: 'ai-check', title: 'La voz cambia de nota sin cambiar su timbre (no suena a ardilla ni a monstruo)' }, (() => { const c = el('input', { type: 'checkbox' }); c.checked = st.formants; c.onchange = () => { st.formants = c.checked; if (st.semitones) nudge('semi', 0); }; return c; })(), 'Voz natural');
-0312│     box.append(el('div', { class: 'mo-bar' },
-0313│       el('button', { class: 'icon-btn mo-skip', title: 'Al inicio', onclick: () => { stop(); st.offset = 0; render(); } }, '⏮'),
-0314│       el('button', { class: 'mo-play', title: 'Reproducir / pausa (Espacio)', onclick: () => (st.playing ? stop() : play()) }, st.playing ? '❚❚' : '▶'),
-0315│       el('span', { class: 'mono stems-time' }, `${fmt(pos())} / ${fmt(dur())}`),
-0316│       scrub,
-0317│       el('div', { class: 'mo-stepper', title: 'Tono: sube o baja en semitonos sin cambiar la velocidad' },
-0318│         el('small', {}, 'Tono'), el('button', { onclick: () => nudge('semi', -1) }, '−'), el('b', {}, `${st.semitones > 0 ? '+' : ''}${st.semitones}`, el('span', {}, keyNow ? ' · ' + keyNow : '')), el('button', { onclick: () => nudge('semi', 1) }, '+')),
-0319│       el('div', { class: 'mo-stepper', title: 'Velocidad: más lento o más rápido sin cambiar el tono' },
-0320│         el('small', {}, 'Velocidad'), el('button', { onclick: () => nudge('tempo', -0.05) }, '−'), el('b', {}, Math.round(st.tempo * 100) + '%', el('span', {}, a?.bpm ? ` · ${Math.round(a.bpm * st.tempo)} BPM` : '')), el('button', { onclick: () => nudge('tempo', 0.05) }, '+')),
-0321│       formants,
-0322│       (st.semitones || st.tempo !== 1) ? el('button', { class: 'btn small ghost', title: 'Volver al tono y la velocidad originales', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Original') : null));
-0323│   }
-0324│   function explainer() {
-0325│     return el('div', { class: 'stems-explain' },
-0326│       ...[['1', 'Carga', 'Un mp3, wav o el video mp4 del ensayo.'], ['2', 'Separa', 'Voz, coros, batería, bajo, guitarras, piano, vientos y otros, cada uno en su pista (con IA).'], ['3', 'Ajusta', 'Silencia lo que vas a tocar en vivo, cambia el tono a la voz del cantante o baja el tempo para ensayar.'], ['4', 'Usa', 'Envíalo a Live como secuencia, o al Arreglo para editarlo.']]
-0327│         .map(([n, t, d]) => el('div', {}, el('span', { class: 'pn' }, n), el('b', {}, t), el('p', {}, d))));
-0328│   }
-0329│   setInterval(() => {
-0330│     if (SN.S.view !== 'stems' || !st.playing) return;
-0331│     paintPos();
-0332│     if (pos() >= dur() - 0.02) { stop(); st.offset = 0; render(); }
-0333│   }, 150);
-0334│   SN.Views.stems = { onKey(e) { if (e.key === ' ' && st.original) { e.preventDefault(); if (st.playing) stop(); else play(); return true; } return false; }, render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
-0335│   window.SonoraStems = { loadFile, separate, state: st, nudge, play, stop };
-0336│ })();
+0238│   // tono y velocidad se aplican solos (como en un reproductor de práctica), con una pequeña espera
+0239│   let ptTimer = null;
+0240│   function nudge(kind, d) {
+0241│     if (kind === 'semi') st.semitones = Math.max(-12, Math.min(12, st.semitones + d));
+0242│     else if (kind === 'bpm' && baseBpm()) return setBpm(curBpm() + d);
+0243│     else if (kind === 'bpm') st.tempo = Math.max(0.5, Math.min(1.5, Math.round(st.tempo * 100 + d) / 100)); // sin BPM detectado: pasos de 1 % / 5 %
+0244│     else st.tempo = Math.max(0.5, Math.min(1.5, Math.round((st.tempo + d) * 100) / 100));
+0245│     render();
+0246│     clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
+0247│   }
+0248│   // fija el tempo en un BPM entero (entre la mitad y 1,5 veces el original)
+0249│   function setBpm(v) {
+0250│     const b = baseBpm(); v = Math.round(+v); if (!b || !Number.isFinite(v)) return;
+0251│     const t = Math.max(Math.ceil(b * 0.5), Math.min(Math.floor(b * 1.5), v));
+0252│     st.tempo = t / b; render();
+0253│     clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
+0254│   }
+0255│   // corrige el BPM original si la detección se equivocó (p. ej. el doble o la mitad); el audio no cambia
+0256│   function fixBase() {
+0257│     const v = Math.round(+prompt('BPM original de la canción', baseBpm() || ''));
+0258│     if (!(v >= 30 && v <= 300)) return;
+0259│     st.baseBpm = v; render();
+0260│   }
+0261│   function tempoStepper() {
+0262│     const b = baseBpm(), u = b ? 'BPM' : '%';
+0263│     const step = (d) => el('button', { class: Math.abs(d) === 5 ? 'x5' : '', title: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${u}`, 'aria-label': `${d > 0 ? 'Subir' : 'Bajar'} ${Math.abs(d)} ${u}`, onclick: () => nudge('bpm', d) }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`);
+0264│     let mid;
+0265│     if (b) {
+0266│       const inp = el('input', { type: 'number', class: 'mo-bpm', min: Math.ceil(b * 0.5), max: Math.floor(b * 1.5), step: 1, value: curBpm(), 'aria-label': 'Tempo en BPM' });
+0267│       inp.onchange = () => setBpm(inp.value);
+0268│       inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+0269│       mid = el('b', {}, inp, el('span', {}, ' BPM'), el('button', { class: 'mo-orig', title: 'BPM original detectado. Clic para corregirlo si la detección se equivocó (el doble o la mitad).', onclick: fixBase }, `orig. ${b}`));
+0270│     } else mid = el('b', {}, Math.round(st.tempo * 100) + '%', el('button', { class: 'mo-orig', title: 'No se detectó el tempo. Escribe el BPM original para ajustar en BPM.', onclick: fixBase }, 'Poner BPM'));
+0271│     return el('div', { class: 'mo-stepper mo-tempo', title: 'Tempo: más lento o más rápido sin cambiar el tono (de 1 en 1 o de 5 en 5 BPM)' }, el('small', {}, 'Tempo'), step(-5), step(-1), mid, step(1), step(5));
+0272│   }
+0273│   function exportMenu() {
+0274│     const sel = el('select', { class: 'mo-export', title: 'Exportar o usar el resultado' },
+0275│       el('option', { value: '' }, '⤓ Exportar…'),
+0276│       st.stems ? el('optgroup', { label: 'Todas las pistas' },
+0277│         el('option', { value: 'zip' }, `Descargar las ${present().length} pistas (un ZIP)`),
+0278│         el('option', { value: 'loose' }, `Descargar las ${present().length} pistas (archivos sueltos)`)) : el('option', { value: 'one:mix' }, 'Descargar WAV'),
+0279│       st.stems ? el('optgroup', { label: 'Solo una pista' }, ...present().map((x) => el('option', { value: 'one:' + x.id }, `Descargar «${x.name}» (WAV)`))) : null,
+0280│       el('option', { value: 'mix' }, 'Descargar la mezcla con mis niveles'),
+0281│       el('option', { value: 'live' }, '→ Crear canción en Live'),
+0282│       el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
+0283│       el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
+0284│     sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'zip') downloadAll(true); if (v === 'loose') downloadAll(false); if (v.startsWith('one:')) downloadOne(v.slice(4)); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
+0285│     return sel;
+0286│   }
+0287│   function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
+0288│   function paintPos() {
+0289│     const f = pos() / Math.max(0.01, dur());
+0290│     document.querySelectorAll('.mo-cover').forEach((c) => { c.style.width = f * 100 + '%'; });
+0291│     const t = $('.stems-time'); if (t) t.textContent = `${fmt(pos())} / ${fmt(dur())}`;
+0292│     const i = $('.mo-scrub i'); if (i) i.style.width = f * 100 + '%';
+0293│   }
+0294│   function render() {
+0295│     const box = $('#view-stems'); if (!box || SN.S.view !== 'stems') return;
+0296│     box.innerHTML = '';
+0297│     const input = el('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.mp4,.flac,.ogg', hidden: true, onchange: (e) => loadFile(e.target.files[0]) });
+0298│     const dropZone = (small) => {
+0299│       const d = el('label', { class: 'stems-drop' + (small ? ' small' : '') }, input, el('b', {}, small ? 'Otra canción' : 'Arrastra aquí una canción o un video'), small ? null : el('span', {}, 'mp3 · wav · m4a · flac · ogg · mp4 (se usa el audio del video)'));
+0300│       d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('dragover'); });
+0301│       d.addEventListener('dragleave', () => d.classList.remove('dragover'));
+0302│       d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+0303│       return d;
+0304│     };
+0305│     const modes = st.server?.sepModes || [];
+0306│     const methodSel = el('select', { class: 'mo-method', title: 'Tipo de separación' }, METHODS.map((m) => {
+0307│       const ok = !m.need || modes.includes(m.need);
+0308│       return el('option', { value: m.id, selected: st.method === m.id, disabled: !ok }, `${m.name} · ${m.sub}${ok ? '' : ' (instalar IA)'}`);
+0309│     }));
+0310│     methodSel.onchange = () => { st.method = methodSel.value; render(); };
+0311│     const HINTS = {
+0312│       dsp: 'Rápida: análisis de señal en tu navegador (voz, batería, bajo, otros). Sin instalar nada, pero deja restos; sirve para ensayar.',
+0313│       4: 'IA (Demucs): voz, batería, bajo y otros, limpia. Tarda unos minutos.',
+0314│       6: 'IA (Demucs 6): voz, batería, bajo, guitarras, piano y otros.',
+0315│       full: 'IA completa: voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. La más lenta.',
+0316│     };
+0317│     if (!st.original) {
+0318│       box.append(el('div', { class: 'mo-empty' },
+0319│         el('div', { class: 'eyebrow' }, 'Separar'), el('h1', {}, 'Separa una canción en pistas'),
+0320│         el('p', { class: 'concept' }, 'Aísla voz, coros, batería, bajo, guitarras, piano y vientos para ensayar, hacer pistas de acompañamiento o rearmar un arreglo. Cambia el tono y la velocidad sin deformar.'),
+0321│         dropZone(false),
+0322│         el('div', { class: 'mo-tools' }, el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV, en tu computador', onclick: () => window.SonoraConvert?.open() }, 'Convertir MP3 a WAV…')),
+0323│         el('div', { class: 'mo-method-row' }, el('span', { class: 'dim' }, 'Tipo de separación'), methodSel), el('p', { class: 'hint' }, HINTS[st.method] || HINTS.dsp),
+0324│         !modes.length ? el('p', { class: 'hint' }, st.server?.aiChecking ? 'Revisando si la separación con IA está instalada…' : 'La separación con IA se activa ejecutando una vez «instalar-separacion-ia» en la PC del servidor.') : null,
+0325│         explainer()));
+0326│       return;
+0327│     }
+0328│     const a = st.analysis;
+0329│     const keyNow = SonoraDSP.transposeKey(a?.key, st.semitones);
+0330│     // cabecera: canción, datos detectados, separación y exportar
+0331│     box.append(el('header', { class: 'mo-head' },
+0332│       el('div', { class: 'mo-title' }, el('h1', {}, st.name),
+0333│         el('div', { class: 'mo-chips' },
+0334│           el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), baseBpm() ? String(curBpm()) : '—'),
+0335│           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
+0336│           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
+0337│           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
+0338│       el('div', { class: 'mo-actions' }, methodSel, st.stems && !st.busy ? el('span', { class: 'done-chip', role: 'status' }, '✓ ' + (st.doneMsg || 'Pistas separadas')) : null, el('button', { class: 'btn' + (st.stems ? '' : ' primary'), disabled: !!st.busy, onclick: separate, title: HINTS[st.method] }, st.busy ? 'Separando…' : st.stems ? 'Separar otra vez' : 'Separar'), exportMenu(), el('button', { class: 'btn', title: 'Convierte archivos MP3 sueltos o carpetas enteras a WAV', onclick: () => window.SonoraConvert?.open() }, 'MP3 → WAV'), dropZone(true))));
+0339│     if (st.busy) box.append(el('div', { class: 'stems-busy', id: 'stems-busy' }, el('div', { class: 'pbar big' }, el('i', { style: `width:${Math.round(st.busy.p * 100)}%` })), el('span', {}, `${st.busy.msg} ${Math.round(st.busy.p * 100)}%`)));
+0340│     if (st.note) box.append(el('p', { class: 'hint' }, st.note));
+0341│     // pistas: nombre · M/S · onda con lo reproducido iluminado · volumen
+0342│     const list = st.stems ? present().map((x) => [x, st.stems[x.id]]) : [[{ id: 'mix', name: 'Mezcla original', color: '#6c8cff' }, st.mixShifted || st.original]];
+0343│     const rows = el('div', { class: 'mo-tracks' });
+0344│     for (const [x, buf] of list) {
+0345│       const r = st.rows[x.id] || (st.rows[x.id] = { vol: 1, mute: false, solo: false, pan: 0 });
+0346│       const cv = el('canvas', { class: 'stem-wave' });
+0347│       const wave = el('div', { class: 'mo-wave' }, cv, el('div', { class: 'mo-cover', style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
+0348│       wave.onclick = (e) => seekFrom(e, wave);
+0349│       const vol = el('input', { type: 'range', min: 0, max: 1.5, step: 0.01, value: r.vol, title: 'Volumen' });
+0350│       const pct = el('span', { class: 'mono' }, Math.round(r.vol * 100) + '%');
+0351│       vol.oninput = () => { r.vol = +vol.value; pct.textContent = Math.round(r.vol * 100) + '%'; refreshGains(); };
+0352│       const pan = el('input', { type: 'range', min: -1, max: 1, step: 0.05, value: r.pan, title: 'Panorama (izquierda / derecha)', class: 'mo-pan' });
+0353│       pan.oninput = () => { r.pan = +pan.value; refreshGains(); };
+0354│       const btn = (k, l, tip) => el('button', { class: `mbtn ${k === 'mute' ? 'm' : 's'}${r[k] ? ' on' : ''}`, title: tip, onclick: () => { r[k] = !r[k]; refreshGains(); render(); } }, l);
+0355│       const muted = x.id !== 'mix' && gainFor(x.id) === 0;
+0356│       rows.append(el('div', { class: 'mo-row' + (muted ? ' muted' : ''), style: `--rc:${x.color}` },
+0357│         el('div', { class: 'mo-name' }, el('span', { class: 'dot' }), el('b', {}, x.name)),
+0358│         x.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M', 'Silenciar'), btn('solo', 'S', 'Escuchar solo esta')) : el('div'),
+0359│         wave,
+0360│         el('div', { class: 'mo-vol' }, vol, pct, pan),
+0361│         el('button', { class: 'icon-btn mo-dl', title: `Descargar solo «${x.name}» (WAV)`, 'aria-label': `Descargar ${x.name}`, disabled: !!st.busy, onclick: () => downloadOne(x.id) }, '⤓')));
+0362│       requestAnimationFrame(() => drawWave(cv, buf, x.color));
+0363│     }
+0364│     box.append(rows);
+0365│     // barra inferior fija: transporte, línea de tiempo, tono y velocidad
+0366│     const scrub = el('div', { class: 'mo-scrub' }, el('i', { style: `width:${(pos() / Math.max(0.01, dur())) * 100}%` }));
+0367│     scrub.onclick = (e) => seekFrom(e, scrub);
+0368│     const formants = el('label', { class: 'ai-check', title: 'La voz cambia de nota sin cambiar su timbre (no suena a ardilla ni a monstruo)' }, (() => { const c = el('input', { type: 'checkbox' }); c.checked = st.formants; c.onchange = () => { st.formants = c.checked; if (st.semitones) nudge('semi', 0); }; return c; })(), 'Voz natural');
+0369│     box.append(el('div', { class: 'mo-bar' },
+0370│       el('button', { class: 'icon-btn mo-skip', title: 'Al inicio', onclick: () => { stop(); st.offset = 0; render(); } }, '⏮'),
+0371│       el('button', { class: 'mo-play', title: 'Reproducir / pausa (Espacio)', onclick: () => (st.playing ? stop() : play()) }, st.playing ? '❚❚' : '▶'),
+0372│       el('span', { class: 'mono stems-time' }, `${fmt(pos())} / ${fmt(dur())}`),
+0373│       scrub,
+0374│       el('div', { class: 'mo-stepper', title: 'Tono: sube o baja en semitonos sin cambiar la velocidad' },
+0375│         el('small', {}, 'Tono'), el('button', { onclick: () => nudge('semi', -1) }, '−'), el('b', {}, `${st.semitones > 0 ? '+' : ''}${st.semitones}`, el('span', {}, keyNow ? ' · ' + keyNow : '')), el('button', { onclick: () => nudge('semi', 1) }, '+')),
+0376│       tempoStepper(),
+0377│       formants,
+0378│       (st.semitones || st.tempo !== 1) ? el('button', { class: 'btn small ghost', title: 'Volver al tono y la velocidad originales', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Original') : null));
+0379│   }
+0380│   function explainer() {
+0381│     return el('div', { class: 'stems-explain' },
+0382│       ...[['1', 'Carga', 'Un mp3, wav o el video mp4 del ensayo.'], ['2', 'Separa', 'Voz, coros, batería, bajo, guitarras, piano, vientos y otros, cada uno en su pista (con IA).'], ['3', 'Ajusta', 'Silencia lo que vas a tocar en vivo, cambia el tono a la voz del cantante o baja el tempo para ensayar.'], ['4', 'Usa', 'Envíalo a Live como secuencia, o al Arreglo para editarlo.']]
+0383│         .map(([n, t, d]) => el('div', {}, el('span', { class: 'pn' }, n), el('b', {}, t), el('p', {}, d))));
+0384│   }
+0385│   setInterval(() => {
+0386│     if (SN.S.view !== 'stems' || !st.playing) return;
+0387│     paintPos();
+0388│     if (pos() >= dur() - 0.02) { stop(); st.offset = 0; render(); }
+0389│   }, 150);
+0390│   SN.Views.stems = { onKey(e) { if (e.key === ' ' && st.original) { e.preventDefault(); if (st.playing) stop(); else play(); return true; } return false; }, render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
+0391│   window.SonoraStems = { loadFile, separate, state: st, nudge, setBpm, downloadOne, downloadAll, play, stop };
+0392│ })();
 </file>
 
-<file path="lab/live-bench.html" lines="206" bytes="21908" sha256="b9c51088475b629a198ae7ddf65d44bc7d2968bcacc06dcc9a1f596c68de62f8">
+<file path="lab/live-bench.html" lines="206" bytes="22114" sha256="59d143e72bb6e9c354b0afb2a88b8898e7b98c782182e68178fa12882788aada">
 0001│ <!doctype html>
 0002│ <html lang="es">
 0003│ <head>
@@ -3592,7 +3649,7 @@ Archivos de este volumen (12):
 0178│     salidas: (await outputs()).map((d) => d.label || '(sin nombre)'),
 0179│     servidor: null,
 0180│   };
-0181│   try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
+0181│   try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); else inv.servidor = r.status === 401 || r.status === 403 ? 'inicia sesión en Soli como administrador (en otra pestaña) y vuelve a correr T7 para ver Node y Python' : 'el servidor respondió ' + r.status; } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
 0182│   const ok = inv.soporte.setSinkId && inv.soporte.webMIDI && inv.soporte.audioWorklet;
 0183│   set('T7', ok ? 'pasa' : 'falla', `${inv.navegador.slice(0, 80)} · ${typeof inv.audio === 'object' ? inv.audio.canalesSalida + ' canales' : ''} · Tono/tempo: ${inv.servidor?.recommendation || 'sin dato del servidor'}`, inv);
 0184│ }

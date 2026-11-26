@@ -35,12 +35,12 @@ run test27.js http://localhost:8213/ ${IP:+http://$IP:8213/}
 run test28.js http://localhost:8214/
 run test29.js http://localhost:8215/ "$SD/r12"
 parar
-(cd "$R" && PORT=8098 SONORA_DATA="$SD/y1-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" SONORA_SEPARATOR_CMD="node $P/fake-separator.js" node "$S" > y1.log 2>&1 &)
-(cd "$R" && PORT=8099 SONORA_DATA="$SD/y2-$T" node "$S" > y2.log 2>&1 &); sleep 2
+(cd "$R" && PORT=8098 SONORA_DATA="$SD/y1-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" SONORA_SEPARATOR_CMD="node $P/fake-separator.js" node "$S" > "$SD/y1.log" 2>&1 &)
+(cd "$R" && PORT=8099 SONORA_DATA="$SD/y2-$T" node "$S" > "$SD/y2.log" 2>&1 &); sleep 2
 run test8.js "$SD/r12"
 run test4.js "$SD/r12"
 parar
-(cd "$R" && PORT=8099 SONORA_DATA="$SD/y3-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" node "$S" > y3.log 2>&1 &); sleep 2
+(cd "$R" && PORT=8099 SONORA_DATA="$SD/y3-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" node "$S" > "$SD/y3.log" 2>&1 &); sleep 2
 run test7.js "$SD/r12"
 parar; pkill -f "$P/fake-eleven.js"; pkill -f "$P/fake-anthropic.js"
 bash "$P/run22.sh" > r12/test22.js.log 2>&1; echo "test22.js exit $?  $(tail -1 r12/test22.js.log)"

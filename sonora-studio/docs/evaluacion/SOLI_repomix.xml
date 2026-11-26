@@ -59,6 +59,7 @@ docs/
   Sonora_Header_rediseno.md
 js/
   app.js
+  arrexport.js
   assistant.js
   clipfx.js
   collab.js
@@ -66,6 +67,7 @@ js/
   cueengine.js
   dsp.js
   engine.js
+  errlog.js
   extplug.js
   icons.js
   instrument.js
@@ -112,12 +114,22 @@ pruebas/
     C1_destello.soli-pieza
     compleja.musicxml
     z.mxl
+  libs/
+    Cuerdas DS/
+      Cuerdas.dspreset
+    Mi piano/
+      leeme.txt
+      Mi piano.sfz
+  mp3in/
+    notas.txt
+  _comun.sh
   fake-anthropic.js
   fake-demucs.js
   fake-eleven.js
   fake-freesound.js
   fake-separator.js
   fake-wav.js
+  fx-mklibs.py
   LEEME.md
   m21.py
   onsets.py
@@ -146,6 +158,10 @@ pruebas/
   test23.js
   test24.js
   test25.js
+  test26.js
+  test27.js
+  test28.js
+  test29.js
   test3.js
   test4.js
   test6.js
@@ -491,6 +507,44 @@ select:focus, input:focus { border-color: var(--accent); }
 
 /* la barra superior conserva su foco hacia dentro */
 html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tabindex]):focus-visible { outline-offset: -2px; }
+
+/* ---------- Separar: descarga por pista y tempo en BPM (0.15.1) ---------- */
+.mo-row { grid-template-columns: 170px 62px 1fr 210px 32px; }
+.mo-dl { width: 30px; height: 30px; border-radius: 8px; font-size: 15px; }
+@media (max-width: 900px) { .mo-row { grid-template-columns: 1fr 62px 32px; } .mo-wave, .mo-vol { grid-column: 1 / -1; } }
+.mo-tempo button { width: auto; min-width: 30px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mo-tempo button.x5 { font-weight: 600; }
+.mo-tempo b { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.mo-tempo .mo-bpm { width: 56px; height: 26px; padding: 0 4px; text-align: center; font: 600 13px/1 var(--soli-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; }
+.mo-tempo .mo-orig { height: 22px; min-width: 0; padding: 0 6px; font-size: 10px; color: var(--muted); background: transparent; border: 1px dashed var(--line2); }
+.mo-tempo .mo-orig:hover { color: var(--text); }
+
+/* ---------- Diagnóstico y avisos (0.15.2) ---------- */
+.splash-errors { margin-top: 12px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--soli-warning, #f5b84b); }
+.insecure-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; max-width: min(880px, calc(100vw - 32px)); display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--panel, #171a20); border: 1px solid var(--soli-warning, #f5b84b); color: var(--text, #e8ebf0); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.insecure-bar b { color: var(--soli-warning, #f5b84b); white-space: nowrap; }
+.insecure-bar .icon-btn { flex: none; }
+.warn-osc { color: var(--soli-warning, #f5b84b); }
+
+/* ---------- Arreglo: exportar (0.15.2) ---------- */
+.th .tdl { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; }
+.th .tdl:hover { color: var(--text); border-color: var(--line2); background: var(--bg2); }
+.ax-card { width: min(620px, calc(100vw - 32px)); }
+.ax-card h4.mini { margin: 14px 0 6px; }
+.ax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ax-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ax-row[hidden] { display: none; }
+.ax-lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.ax-opt { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; min-width: 0; }
+.ax-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.ax-opt.off { opacity: .45; cursor: not-allowed; }
+.ax-opt input { margin-top: 2px; accent-color: var(--accent); }
+.ax-opt span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ax-opt b { font-size: 13px; font-weight: 600; }
+.ax-opt small { font-size: 11px; color: var(--muted); }
+.ax-opt select { max-width: 100%; }
+.ax-status { margin-top: 12px; }
+@media (max-width: 640px) { .ax-grid { grid-template-columns: 1fr; } }
 </file>
 
 <file path="css/style.css">
@@ -4615,10 +4669,10 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     for (const t of S.tracks) for (const c of t.clips) end = Math.max(end, c.start * spb() + c.duration);
     return end;
   }
-  async function renderOffline(onlyTrack, onlyRole) {
+  async function renderOffline(onlyTrack, onlyRole, opts = {}) {
     const end = arrangementEndSec();
     if (end <= 0) { toast('El arreglo está vacío'); return null; }
-    const sr = 44100, len = end + 3;
+    const sr = opts.sr || 44100, len = end + 3;
     const off = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
     const imp = Engine.makeImpulse(off, 3.2, 2.6);
     let dest = off.destination;
@@ -4848,7 +4902,8 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     const head = el('div', { class: 'th' + (locked ? ' locked' : '') + (t.mute ? ' off' : ''), style: `--c:${t.color}`, onpointerdown: (e) => { selectTrack(t.id); beginTrackDrag(e, t, head); } },
       grip, meter,
       el('div', { class: 'thc' },
-        el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null, trackMenu(t)),
+        el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null,
+          el('button', { class: 'tdl', title: `Exportar solo «${t.name}» (WAV)`, 'aria-label': `Exportar la pista ${t.name}`, onpointerdown: (e) => e.stopPropagation(), onclick: () => window.SonoraArrExport?.quick(t) }, '⤓'), trackMenu(t)),
         el('div', { class: 'tbtns' },
           activator, btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'), roleBadge, vol, dbv)),
       el('div', { class: 'tstrip' }));
@@ -4912,7 +4967,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
       if (v === 'up') moveTrack(t, i - 1); if (v === 'down') moveTrack(t, i + 1);
       if (v === 'top') moveTrack(t, 0); if (v === 'bottom') moveTrack(t, S.tracks.length - 1);
       if (v === 'edit') { if (t.clips[0]) openEditor(t.clips[0].id); else toast('La pista no tiene clips'); }
-      if (v === 'export') { const buf = await renderOffline(t); if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`); }
+      if (v === 'export') window.SonoraArrExport?.quick(t);
       if (v === 'remove' && confirm(`¿Eliminar la pista «${t.name}»? (Ctrl+Z la recupera)`)) deleteTrack(t);
     });
     return s;
@@ -5944,7 +5999,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   window.Sonora = {
     S, Hooks, Views, ROLES, roleOf, ctx, master, buses, channels, ch,
     el, $, $$, knob, toast, clamp, fmtDb, fmtSec, dbToGain, nid,
-    play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
+    ROLES, arrangementEndSec, play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
     commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
     renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
     toggleRecord, stopRecording, undo, redo, updateTransportUI, selectClip, moveTrack,
@@ -5955,6 +6010,122 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     const lib = await Engine.generateLibrary(bpm);
     lib.forEach((x) => addBuffer(x.name, x.buffer, x.cat, bpm !== S.bpm, `lib:${x.name}@${bpm}`));
   }
+})();
+</file>
+
+<file path="js/arrexport.js">
+/* =========================================================================
+ * SOLI — Exportar desde el Arreglo (0.15.2, T2-11)
+ * Qué: el arreglo completo (mezcla con el máster), todas las pistas por
+ *      separado, solo una pista o por categoría (stems SC, ST, AMB…).
+ * Rango: todo el arreglo o solo la región del bucle.
+ * Formato: 44,1 o 48 kHz · 16 bits (con dither TPDF), 24 bits o 32 flotante.
+ * Varias pistas: un ZIP (una sola descarga) o archivos sueltos.
+ * Las pistas salen sin el máster (para mezclar en otro lado); el arreglo
+ * completo sale con el máster, igual que «Exportar WAV».
+ * Los audios originales nunca se modifican.
+ * ========================================================================= */
+(() => {
+  const SN = window.Sonora;
+  const { S, el, $, toast } = SN;
+  const KEY = 'soli_arrexport';
+  const DEF = { what: 'mix', range: 'all', sr: 48000, bits: 24, pack: 'zip' };
+  const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return { ...DEF }; } };
+  const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* */ } };
+  const safe = (s) => String(s).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'pista';
+  const projName = () => safe(S.production?.title || 'Soli');
+  const tracksWithClips = () => S.tracks.filter((t) => t.clips.length);
+  const rolesWithClips = () => SN.ROLES.filter((r) => S.tracks.some((t) => (t.role || 'score') === r.id && t.clips.length));
+  const hasLoop = () => S.loop && S.loop.end > S.loop.start;
+  const fmtLabel = (o) => `${o.sr === 44100 ? '44,1' : '48'} kHz · ${o.bits === 32 ? '32 flotante' : o.bits + ' bits'}`;
+
+  /** Recorta a la región del bucle (en segundos exactos), sin la cola del render. */
+  function crop(buf, o) {
+    if (o.range !== 'loop' || !hasLoop()) return buf;
+    const spb = SN.spb(), a = Math.floor(S.loop.start * spb * buf.sampleRate), b = Math.min(buf.length, Math.ceil(S.loop.end * spb * buf.sampleRate));
+    if (b <= a) return buf;
+    const out = new AudioBuffer({ numberOfChannels: buf.numberOfChannels, length: b - a, sampleRate: buf.sampleRate });
+    for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(a, b), c);
+    return out;
+  }
+  const suffix = (o) => (o.range === 'loop' && hasLoop() ? ' (bucle)' : '');
+  async function renderOne(kind, item, o) {
+    const buf = kind === 'mix' ? await SN.renderOffline(null, null, { sr: o.sr }) : kind === 'track' ? await SN.renderOffline(item, null, { sr: o.sr }) : await SN.renderOffline(null, item.id, { sr: o.sr });
+    if (!buf) return null;
+    return window.Engine.encodeWav(crop(buf, o), o.bits);
+  }
+
+  /** Exporta según las opciones. Devuelve un texto de resumen (lo muestra el botón). */
+  async function run(o, progress = () => {}) {
+    if (!S.tracks.some((t) => t.clips.length)) throw new Error('el arreglo está vacío');
+    const jobs = [];
+    if (o.what === 'mix') jobs.push(['mix', null, `${projName()} - mezcla${suffix(o)}.wav`]);
+    if (o.what === 'tracks') tracksWithClips().forEach((t, i) => jobs.push(['track', t, `${String(i + 1).padStart(2, '0')} ${safe(t.name)}${suffix(o)}.wav`]));
+    if (o.what === 'one') { const t = S.tracks.find((x) => x.id === (o.track || S.selTrack)); if (!t) throw new Error('elige una pista'); if (!t.clips.length) throw new Error('la pista no tiene clips'); jobs.push(['track', t, `${safe(t.name)}${suffix(o)}.wav`]); }
+    if (o.what === 'roles') rolesWithClips().forEach((r) => jobs.push(['role', r, `${r.code} ${safe(r.name.split('·')[0])}${suffix(o)}.wav`]));
+    if (!jobs.length) throw new Error('no hay pistas con clips');
+    const zip = jobs.length > 1 && o.pack === 'zip' ? window.SonoraConvert?.zipper?.() : null;
+    let n = 0;
+    for (const [kind, item, name] of jobs) {
+      progress(`Exportando ${n + 1} de ${jobs.length}: ${name}`);
+      const blob = await renderOne(kind, item, o); if (!blob) continue;
+      if (zip) await zip.add(name, blob); else { SN.download(blob, name); if (jobs.length > 1) await new Promise((r) => setTimeout(r, 350)); }
+      n++;
+    }
+    if (zip) SN.download(zip.blob(), `${projName()} - ${o.what === 'roles' ? 'stems por categoría' : 'pistas'}${suffix(o)}.zip`);
+    return `${n === 1 ? '1 archivo' : n + ' archivos'}${zip ? ' en un ZIP' : ''} · WAV ${fmtLabel(o)}`;
+  }
+
+  /** ⤓ de una pista: exporta solo esa, con el último formato elegido. */
+  async function quick(t) {
+    if (!t.clips.length) return toast('La pista no tiene clips');
+    const o = { ...load(), what: 'one', track: t.id, range: 'all' };
+    toast(`Exportando «${t.name}»…`);
+    try { const r = await run(o); toast('✓ ' + r); } catch (e) { toast('No se pudo exportar: ' + e.message); }
+  }
+
+  function open() {
+    const o = load(); if (o.what === 'one') o.track = S.selTrack;
+    const m = el('div', { class: 'modal', id: 'arrexport' });
+    const radio = (name, val, label, hint, disabled) => { const i = el('input', { type: 'radio', name, value: val, disabled: !!disabled }); i.checked = o[name] == val; i.onchange = () => { o[name] = name === 'sr' || name === 'bits' ? +val : val; paint(); }; return el('label', { class: 'ax-opt' + (disabled ? ' off' : '') }, i, el('span', {}, el('b', {}, label), hint ? el('small', {}, hint) : null)); };
+    const trackSel = el('select', { 'aria-label': 'Pista a exportar' }, ...S.tracks.map((t) => el('option', { value: t.id }, `${t.name}${t.clips.length ? '' : ' (sin clips)'}`)));
+    trackSel.value = o.track || (S.tracks.find((t) => t.id === S.selTrack && t.clips.length) || tracksWithClips()[0] || S.tracks[0])?.id || ''; trackSel.onchange = () => { o.track = trackSel.value; o.what = 'one'; paint(); };
+    const nT = tracksWithClips().length, nR = rolesWithClips().length;
+    const status = el('p', { class: 'hint ax-status', role: 'status' });
+    const go = el('button', { class: 'btn primary' }, '⤓ Exportar');
+    const packRow = el('div', { class: 'ax-row' });
+    function paint() {
+      packRow.hidden = !(o.what === 'tracks' || o.what === 'roles');
+      const n = o.what === 'tracks' ? nT : o.what === 'roles' ? nR : 1;
+      status.textContent = `${n === 1 ? '1 archivo' : n + ' archivos'} · WAV ${fmtLabel(o)}${o.range === 'loop' && hasLoop() ? ' · solo la región del bucle' : ''}${o.what !== 'mix' ? ' · sin el máster' : ' · con el máster'}`;
+    }
+    go.onclick = async () => {
+      save({ ...o, track: undefined }); go.disabled = true; const old = go.textContent;
+      try { const r = await run(o, (t) => { status.textContent = t; }); status.textContent = '✓ Listo: ' + r; go.textContent = '✓ Exportado'; toast('✓ ' + r); setTimeout(() => { go.textContent = old; go.disabled = false; }, 1600); } catch (e) { status.textContent = 'No se pudo exportar: ' + e.message; go.textContent = old; go.disabled = false; }
+    };
+    m.append(el('div', { class: 'modal-card ax-card' },
+      el('header', { class: 'modal-head' }, el('h2', {}, 'Exportar desde el Arreglo'), el('button', { class: 'icon-btn', 'aria-label': 'Cerrar', onclick: () => m.remove() }, '✕')),
+      el('h4', { class: 'mini' }, 'Qué'),
+      el('div', { class: 'ax-grid' },
+        radio('what', 'mix', 'Arreglo completo', 'La mezcla con el máster, como la escuchas'),
+        radio('what', 'tracks', 'Todas las pistas por separado', `${nT} pista${nT === 1 ? '' : 's'} con clips · cada una en su archivo`, !nT),
+        el('label', { class: 'ax-opt' }, (() => { const i = el('input', { type: 'radio', name: 'what', value: 'one' }); i.checked = o.what === 'one'; i.onchange = () => { o.what = 'one'; o.track = trackSel.value; paint(); }; return i; })(), el('span', {}, el('b', {}, 'Solo una pista'), trackSel)),
+        radio('what', 'roles', 'Por categoría', nR ? `${nR} stem${nR === 1 ? '' : 's'}: ${rolesWithClips().map((r) => r.code).join(', ')}` : 'ninguna categoría con clips', !nR)),
+      el('h4', { class: 'mini' }, 'Rango'),
+      el('div', { class: 'ax-row' }, radio('range', 'all', 'Todo el arreglo'), radio('range', 'loop', 'Solo la región del bucle', hasLoop() ? '' : 'marca un bucle con L', !hasLoop())),
+      el('h4', { class: 'mini' }, 'Formato WAV'),
+      el('div', { class: 'ax-row' }, radio('sr', 44100, '44,1 kHz'), radio('sr', 48000, '48 kHz')),
+      el('div', { class: 'ax-row' }, radio('bits', 16, '16 bits', 'con dither'), radio('bits', 24, '24 bits'), radio('bits', 32, '32 flotante')),
+      packRow,
+      status,
+      el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, 'Cerrar'), go)));
+    packRow.append(el('span', { class: 'ax-lbl' }, 'Varias pistas:'), radio('pack', 'zip', 'Un ZIP', 'una sola descarga'), radio('pack', 'loose', 'Archivos sueltos'));
+    m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
+    m.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') m.remove(); });
+    document.body.append(m); paint(); go.focus();
+  }
+  $('#arr-export')?.addEventListener('click', open);
+  window.SonoraArrExport = { open, run, quick };
 })();
 </file>
 
@@ -6382,7 +6553,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     if (fetching.has(id)) return fetching.get(id);
     const pr = (async () => {
       try {
-        const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token } });
+        const r = await fetch(`/api/audio/${encodeURIComponent(id)}`, { credentials: 'same-origin' });
         if (!r.ok) throw new Error(r.status);
         const name = decodeURIComponent(r.headers.get('X-Soli-Name') || id), cat = decodeURIComponent(r.headers.get('X-Soli-Cat') || 'Equipo');
         const buf = await SN.ctx.decodeAudioData(await r.arrayBuffer());
@@ -6397,11 +6568,12 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     fetching.set(id, pr);
     return pr;
   }
-  function referencedBuffers(doc) {
+  function referencedBuffers(doc) { // una pista borrada llega como null: se salta
     const ids = new Set();
-    Object.values(doc.tracks || {}).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
+    Object.values(doc.tracks || {}).filter(Boolean).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
     const p = doc.production;
-    if (p) { [...p.assets, ...p.cues].forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
+    if (p) (p.cues || []).filter(Boolean).forEach((c) => (c.subs || []).forEach((s) => s && s.bufferId && ids.add(s.bufferId))); // audios de las sub-cues (T2-09)
+    if (p) { [...(p.assets || []), ...(p.cues || [])].filter(Boolean).forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
     return [...ids].filter(Boolean);
   }
   async function ensureAll(doc) {
@@ -6422,7 +6594,22 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     if (order) { const pos = new Map(order.map((id, i) => [id, i])); S.tracks.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9)); C.last.order = S.tracks.map((t) => t.id).join(','); }
     SN.applyAll();
   }
+  /* H-03: un dato con forma inválida (de otro equipo o de una copia dañada) se ignora con aviso visible
+   * y se conserva el último estado válido: Live y Función nunca reciben, por ejemplo, un número en lugar de un objeto. */
+  const OBJ_KEYS = ['master', 'buses', 'production', 'live', 'pads', 'sampler', 'funcion', 'partitura'];
+  const NAMES = { master: 'Máster', buses: 'buses', production: 'Producción', live: 'Live', pads: 'pads', sampler: 'sampler', funcion: 'Función', partitura: 'Partitura', bpm: 'tempo', sig: 'compás' };
+  function cleanDoc(doc, where) {
+    if (!doc || typeof doc !== 'object') return {};
+    const out = { ...doc }, bad = [];
+    for (const k of OBJ_KEYS) if (k in out && out[k] !== null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) { bad.push(k); delete out[k]; }
+    if ('bpm' in out && !(typeof out.bpm === 'number' && out.bpm >= 20 && out.bpm <= 999)) { bad.push('bpm'); delete out.bpm; }
+    if ('sig' in out && !(Number.isInteger(out.sig) && out.sig >= 1 && out.sig <= 32)) { bad.push('sig'); delete out.sig; }
+    if (out.tracks && typeof out.tracks === 'object') { const tr = {}; for (const [id, t] of Object.entries(out.tracks)) { if (t === null || (t && typeof t === 'object' && !Array.isArray(t) && (t.clips === undefined || Array.isArray(t.clips)))) tr[id] = t; else bad.push('pista ' + id); } out.tracks = tr; }
+    if (bad.length) { const msg = `Se ignoraron datos dañados (${where}): ${bad.map((k) => NAMES[k] || k).join(', ')}. Se conserva lo anterior.`; console.warn(msg); toast(msg); window.SonoraLog?.add?.('datos', msg); }
+    return out;
+  }
   async function applyOps(ops, fromName) {
+    ops = cleanDoc(ops, fromName ? 'cambio de ' + fromName : 'servidor');
     C.applying = true;
     try {
       if (ops.bpm && ops.bpm !== S.bpm) { S.bpm = ops.bpm; $('#bpm').value = S.bpm; C.last.bpm = S.bpm; }
@@ -6481,7 +6668,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   /* =================== WebSocket =================== */
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws?token=${C.token}`);
+    const ws = new WebSocket(`${proto}://${location.host}/ws`); // la sesión viaja en la cookie HttpOnly
     C.ws = ws;
     ws.onopen = () => setSync('ok');
     ws.onclose = () => { setSync('off'); if (C.online) setTimeout(connect, 2000); };
@@ -6514,7 +6701,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   /* =================== proyecto remoto =================== */
   async function fetchProject() { C.remote = await api('/api/project'); C.chat = C.remote.chat || []; }
   async function loadRemoteProject() {
-    const doc = C.remote.doc;
+    const doc = cleanDoc(C.remote.doc, 'proyecto del servidor');
     C.applying = true;
     S.bpm = doc.bpm || 100; S.sig = doc.sig || 4; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
     if (S.bpm !== 100) await SN.loadLibraryAt(S.bpm);
@@ -6552,7 +6739,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
       const fd = Object.fromEntries(new FormData(form));
       try {
         const r = await api(setup ? '/api/setup' : '/api/login', { method: 'POST', body: JSON.stringify(fd) });
-        C.token = r.token; C.me = r.me; localStorage.setItem('sonora_token', r.token);
+        C.me = r.me; // la sesión queda en la cookie HttpOnly; el token no se guarda en el navegador (H-02)
         form.remove(); await enter();
       } catch (err) { $('#auth-err').textContent = err.message; }
     };
@@ -6560,12 +6747,13 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   }
   // si algo falla al entrar, se muestra el motivo y un botón para reintentar (nunca un «Conectando…» infinito)
   function enterFailed(e) {
-    console.error(e);
+    console.error(e); window.SonoraLog?.add('arranque', e?.message || e, e?.stack);
     progress('No se pudo abrir el proyecto: ' + (e?.message || e));
     const box = $('#splash-progress'); if (!box || box.querySelector('.retry')) return;
     box.append(el('div', { class: 'retry', style: 'margin-top:10px;display:flex;gap:8px;justify-content:center' },
       el('button', { class: 'btn primary', onclick: () => location.reload() }, 'Reintentar'),
-      el('button', { class: 'btn', onclick: () => { localStorage.removeItem('sonora_token'); location.reload(); } }, 'Entrar de nuevo')));
+      el('button', { class: 'btn', onclick: async (ev) => { const ok = await window.SonoraLog?.copy(); ev.target.textContent = ok ? '✓ Copiado' : '✓ Descargado'; } }, 'Copiar informe'),
+      el('button', { class: 'btn', onclick: async () => { try { localStorage.removeItem('sonora_token'); await fetch('/api/logout', { method: 'POST' }); } catch (e) { /* */ } location.reload(); } }, 'Entrar de nuevo')));
   }
   async function enter() {
     const watchdog = setTimeout(() => { if ($('#splash')) enterFailed(new Error('tarda demasiado. Revisa que la ventana negra de Soli siga abierta.')); }, 90000);
@@ -6590,10 +6778,11 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
     try { st = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch (e) { return offlineMode(); }
     if (!st?.ok) return offlineMode();
     $('#splash-actions').style.display = 'none';
-    const tok = localStorage.getItem('sonora_token');
-    if (tok && !st.setupNeeded) {
-      C.token = tok;
-      try { const r = await api('/api/me'); C.me = r.me; return enter(); } catch (e) { localStorage.removeItem('sonora_token'); C.token = null; }
+    if (!st.setupNeeded) {
+      // sesión recordada por la cookie HttpOnly; un token guardado por versiones anteriores se usa una sola vez para migrar y se borra
+      let legacy = null; try { legacy = localStorage.getItem('sonora_token'); localStorage.removeItem('sonora_token'); } catch (e) { /* */ }
+      C.token = legacy;
+      try { const r = await api('/api/me'); C.me = r.me; C.token = null; return enter(); } catch (e) { C.token = null; }
     }
     showAuth(st.setupNeeded);
   }
@@ -6749,6 +6938,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   }
 
   async function applyDoc(doc) {
+    doc = cleanDoc(doc, 'proyecto');
     S.tracks.forEach((t) => { SN.ch(t)?.disconnect(); SN.channels.delete(t.id); }); S.tracks = [];
     S.bpm = doc.bpm || 100; S.sig = doc.sig || 4; $('#bpm').value = S.bpm; $('#sig').value = S.sig;
     await ensureAll(doc); applyTracks(doc.tracks, doc.order);
@@ -6898,7 +7088,7 @@ Cada punto se comprueba con evidencia (script, captura o diff), no con "se ve bi
   setInterval(trapBack, 1000);
 
   window.SonoraCollab = {
-    api, token: () => C.token, send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); },
+    api, cleanDoc, token: () => '', send: (o) => { if (C.online && C.ws?.readyState === 1) C.ws.send(JSON.stringify(o)); },
     users: () => C.users, me: () => C.me, online: () => C.online,
     hasRemoteProject: () => C.online && C.remote && (Object.keys(C.remote.doc.tracks || {}).length > 0 || !!C.remote.doc.production),
     loadRemoteProject, publishInitial,
@@ -7305,6 +7495,14 @@ window.SonoraConvert = SonoraConvert;
     showT0: null, scene: null, sceneT0: null, tab: 'cues', side: 'insp', q: '', arm: null, memo: null, dialog: false,
     warn: { focus: false, device: '', peakAt: 0, stopped: false }, held: new Map(), lastGo: 0, seq: 0,
   };
+  /* T2-09: la cue «en espera» se guarda en el proyecto (showCfg.standby). Si la página se recarga o se cierra
+   * en plena función, al volver queda en espera la misma cue y NO se dispara nada solo. */
+  let cursorNow = 0;
+  Object.defineProperty(R, 'cursor', {
+    enumerable: true,
+    get: () => cursorNow,
+    set: (v) => { cursorNow = v; try { const c = cues()[v], g = cfg(); if (g && c && g.standby !== c.code) g.standby = c.code; } catch (e) { /* proyecto aún sin cargar */ } },
+  });
   const st = (code) => R.st[code] || (R.st[code] = {});
   function log(code, text, how = '', err = false) {
     const d = new Date();
@@ -7330,7 +7528,12 @@ window.SonoraConvert = SonoraConvert;
   function subBuf(c, sub) {
     if (sub.bufferId && S.buffers[sub.bufferId]) return S.buffers[sub.bufferId];
     if (sub.asset) return assetBuf(sub.asset, sub.variant || 0);
-    if (sub.file) return fileBuf(sub.file);
+    if (sub.file) {
+      const b = fileBuf(sub.file);
+      // T2-09: un audio enlazado por nombre queda fijado por su id: así se guarda con el proyecto y se descarga al recargar
+      if (b?.id && !String(b.id).startsWith('lib:') && sub.bufferId !== b.id) sub.bufferId = b.id;
+      return b;
+    }
     if (sub.src === 'own') return null;
     return window.SonoraProduction?.cueBuffer?.(c) || null;
   }
@@ -7820,7 +8023,7 @@ window.SonoraConvert = SonoraConvert;
     else list.forEach((c) => { const k = p.cues.findIndex((x) => x.code === c.code); if (k >= 0) { const old = p.cues[k]; c.asset = old.asset; c.bufferId = old.bufferId; c.status = old.status; c.owner = old.owner; c.recipe = old.recipe; p.cues[k] = c; } else p.cues.push(c); });
     if (data.zonas && typeof data.zonas === 'object') Object.entries(data.zonas).forEach(([z, ch]) => { if (cfg().zones[z]) cfg().zones[z].ch = String(Array.isArray(ch) ? ch.join('-') : ch); });
     R.cursor = nextManual(0); R.chk = null; route();
-    const missing = check().missing.length;
+    const missing = check().missing.length; // check() también fija el id de cada audio encontrado por nombre
     toast(`✓ Importadas ${list.length} cues${missing ? ` · ${missing} con archivo faltante` : ''}`);
     log('—', `Importadas ${list.length} cues`);
     render();
@@ -8432,6 +8635,11 @@ window.SonoraConvert = SonoraConvert;
   SN.Hooks.restored = ((prev) => () => {
     prev?.();
     R.inst.forEach((i) => { const c = byCode(i.code); if (c) { i.c = c; i.cue = c; } });
+    if (!R.recovered && P()) {
+      R.recovered = true;
+      const code = cfg()?.standby, k = code ? cues().findIndex((c) => c.code === code) : -1;
+      if (k > 0) { cursorNow = k; log(code, 'Recuperado tras recargar: en espera (no se disparó nada)', 'Sistema'); setTimeout(() => toast(`Función recuperada: en espera ${code}. No se disparó nada.`), 600); }
+    }
     if (R.cursor > cues().length) R.cursor = nextManual(0);
     if (built) route();
     if (S.view === 'show') { const a = document.activeElement; if (a && $('#view-show')?.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) R.redraw = true; else render(); }
@@ -9145,20 +9353,21 @@ const Engine = (() => {
 
   /* ---------- exportación WAV ---------- */
   /** WAV PCM de 16 bits (con dither) o 24 bits (grabaciones y exportación final). */
+  /** WAV PCM 16 bits (con dither TPDF), 24 bits, o 32 bits flotante (IEEE, formato 3). */
   function encodeWav(buf, bits = 16) {
-    const nch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length, B = bits === 24 ? 3 : 2;
+    const nch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length, B = bits === 32 ? 4 : bits === 24 ? 3 : 2;
     const bytes = len * nch * B;
     const ab = new ArrayBuffer(44 + bytes), dv = new DataView(ab);
     const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
     ws(0, 'RIFF'); dv.setUint32(4, 36 + bytes, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, nch, true);
+    dv.setUint32(16, 16, true); dv.setUint16(20, B === 4 ? 3 : 1, true); dv.setUint16(22, nch, true);
     dv.setUint32(24, sr, true); dv.setUint32(28, sr * nch * B, true); dv.setUint16(32, nch * B, true);
-    dv.setUint16(34, bits === 24 ? 24 : 16, true); ws(36, 'data'); dv.setUint32(40, bytes, true);
+    dv.setUint16(34, B * 8, true); ws(36, 'data'); dv.setUint32(40, bytes, true);
     const chs = []; for (let c = 0; c < nch; c++) chs.push(buf.getChannelData(c));
     let o = 44;
     for (let i = 0; i < len; i++) {
       for (let c = 0; c < nch; c++) {
-        if (B === 3) {
+        if (B === 4) { dv.setFloat32(o, chs[c][i], true); o += 4; } else if (B === 3) {
           const v = Math.max(-1, Math.min(1, chs[c][i])), x = Math.round(v < 0 ? v * 0x800000 : v * 0x7fffff);
           dv.setUint8(o, x & 0xff); dv.setUint8(o + 1, (x >> 8) & 0xff); dv.setUint8(o + 2, (x >> 16) & 0xff); o += 3;
         } else {
@@ -9176,6 +9385,72 @@ const Engine = (() => {
 })();
 
 window.Engine = Engine;
+</file>
+
+<file path="js/errlog.js">
+/* =========================================================================
+ * SOLI — Registro de errores (H-08)
+ * Se carga antes que todo lo demás. Guarda en este navegador los últimos 50
+ * errores (de código, promesas y archivos que no cargaron) para poder
+ * diagnosticar un arranque fallido. «Copiar informe» arma un texto para enviar.
+ * No guarda contraseñas, tokens ni contenido del proyecto.
+ * ========================================================================= */
+(() => {
+  const KEY = 'soli_errlog', MAX = 50;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const Log = { count: 0, boot: [] };
+  Log.add = (kind, msg, where) => {
+    const item = { at: new Date().toISOString(), kind, msg: String(msg || '').slice(0, 400), where: where ? String(where).slice(0, 600) : undefined, v: window.SonoraEdition?.version || '' };
+    const list = read(); list.push(item); while (list.length > MAX) list.shift();
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
+    Log.count++; if (document.getElementById('splash')) Log.boot.push(item);
+    try { window.dispatchEvent(new CustomEvent('soli-error', { detail: item })); } catch (e) { /* */ }
+  };
+  Log.list = read;
+  Log.clear = () => { try { localStorage.removeItem(KEY); } catch (e) { /* */ } Log.count = 0; Log.boot = []; };
+  Log.report = () => {
+    const ctx = window.Sonora?.ctx;
+    const lines = [
+      `Informe de Soli ${window.SonoraEdition?.version || ''} · ${new Date().toISOString()}`,
+      `Navegador: ${navigator.userAgent}`,
+      `Dirección: ${location.protocol}//${location.host}${location.pathname} · contexto seguro: ${window.isSecureContext ? 'sí' : 'no'}`,
+      `Audio: ${ctx ? ctx.state + ' · ' + ctx.sampleRate + ' Hz · salidas ' + ctx.destination.maxChannelCount : 'sin iniciar'} · service worker: ${navigator.serviceWorker?.controller ? 'activo' : 'no'}`,
+      `Pantalla: ${innerWidth}×${innerHeight} @${devicePixelRatio}`,
+      '', 'Errores (más reciente al final):',
+      ...read().map((e) => `${e.at} [${e.kind}] ${e.msg}${e.where ? ' — ' + e.where.split('\n').slice(0, 3).join(' | ') : ''}`),
+    ];
+    return lines.join('\n');
+  };
+  Log.copy = async () => {
+    const t = Log.report();
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      // sin portapapeles (contexto inseguro): se descarga como archivo de texto
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'soli-informe-de-errores.txt'; document.body.append(a); a.click(); a.remove();
+      return false;
+    }
+  };
+  addEventListener('error', (e) => {
+    const t = e.target;
+    if (t && t !== window && (t.src || t.href)) Log.add('archivo', 'No cargó: ' + (t.src || t.href));
+    else Log.add('error', e.message, e.error?.stack || (e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : ''));
+  }, true);
+  addEventListener('unhandledrejection', (e) => Log.add('promesa', e.reason?.message || e.reason, e.reason?.stack));
+  // en la pantalla de inicio, cualquier error queda a la vista con «Copiar informe» (nunca un arranque mudo)
+  function splashNote() {
+    const card = document.querySelector('#splash .splash-card'); if (!card) return;
+    let box = card.querySelector('.splash-errors');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'splash-errors'; box.setAttribute('role', 'alert');
+      const txt = document.createElement('span'), btn = document.createElement('button');
+      btn.className = 'btn small'; btn.type = 'button'; btn.textContent = 'Copiar informe';
+      btn.onclick = async () => { const ok = await Log.copy(); btn.textContent = ok ? '✓ Copiado' : '✓ Descargado'; };
+      box.append(txt, btn); card.append(box);
+    }
+    box.firstChild.textContent = `⚠ ${Log.boot.length} error${Log.boot.length === 1 ? '' : 'es'} al abrir. Si Soli no arranca, envía el informe.`;
+  }
+  addEventListener('soli-error', () => { if (Log.boot.length && document.querySelector('#splash')) splashNote(); });
+  window.SonoraLog = Log;
+})();
 </file>
 
 <file path="js/extplug.js">
@@ -9886,6 +10161,7 @@ SoliIcons.hydrate();
   let workletReady = null;
   function ensureWorklet() {
     if (workletReady) return workletReady;
+    if (!ctx.audioWorklet) return Promise.reject(new Error('inseguro'));
     const code = `class Rec extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage(c.map(x=>x.slice()));}return true}}registerProcessor('sonora-rec',Rec);`;
     workletReady = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
     return workletReady;
@@ -9895,7 +10171,7 @@ SoliIcons.hydrate();
     const t = SN.getTrack(ins.dest) || SN.getTrack(S.selTrack);
     if (!t) return toast('Elige una pista destino');
     if (!SN.Hooks.canEdit(t)) return toast('No tienes permiso para editar esa pista');
-    try { await ensureWorklet(); } catch (e) { return toast('Este navegador no permite grabar el instrumento'); }
+    try { await ensureWorklet(); } catch (e) { return toast(!window.isSecureContext ? 'Grabar necesita abrir Soli en esta PC (http://localhost) o por HTTPS: el navegador lo bloquea al entrar por la IP de la red' : 'Este navegador no permite grabar el instrumento'); }
     const node = new AudioWorkletNode(ctx, 'sonora-rec', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
     const chunks = [[], []];
     node.port.onmessage = (e) => { const c = e.data; chunks[0].push(c[0]); chunks[1].push(c[1] || c[0]); };
@@ -10664,7 +10940,7 @@ window.SonoraKits = SonoraKits;
 const SonoraEdition = (() => {
   const cfg = window.SONORA_CONFIG || {};
   const E = {
-    name: 'Soli', version: '0.15.0', edition: cfg.edition || 'community',
+    name: 'Soli', version: '0.15.2', edition: cfg.edition || 'community',
     support: { url: '', reminder: false, every: 15, message: '', ...(cfg.support || {}) },
     /** Punto de extensión: hoy siempre true. Una edición futura puede consultar aquí una licencia. */
     has(feature) { void feature; return true; },
@@ -10788,6 +11064,9 @@ const SonoraLayout = (() => {
       el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Apoyar el proyecto'),
         E.support.url ? [el('p', {}, E.support.message || 'Soli es gratuito y funciona completo. Si te sirve, puedes apoyar su desarrollo con una donación.'), el('a', { class: 'btn primary', href: E.support.url, target: '_blank', rel: 'noopener' }, '♥ Donar')]
           : el('p', { class: 'hint' }, 'Soli funciona completo y sin límites. Más adelante habrá una forma de apoyar el proyecto con donaciones.')),
+      el('div', { class: 'support' }, el('h4', { class: 'mini' }, 'Diagnóstico'),
+        el('p', { class: 'hint' }, `Errores registrados en este navegador: ${window.SonoraLog?.list().length || 0}. El informe incluye la versión, el navegador y los errores; no incluye contraseñas ni el proyecto.`),
+        el('button', { class: 'btn small', onclick: async (e) => { const ok = await window.SonoraLog?.copy(); e.target.textContent = ok ? '✓ Informe copiado' : '✓ Informe descargado'; } }, 'Copiar informe de errores')),
       el('div', { class: 'modal-actions' }, el('button', { class: 'btn', onclick: () => m.remove() }, reminder ? 'Seguir usando Soli' : 'Cerrar'))));
     m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
     document.body.append(m);
@@ -10883,7 +11162,19 @@ const SonoraLayout = (() => {
     const n = SonoraEdition.launches(), s = SonoraEdition.support;
     if (s.reminder && s.url && n > 1 && n % (s.every || 15) === 0) setTimeout(() => openAbout(true), 4000);
     if (/^https?:/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    insecureNotice();
     SonoraMIDI.init(false);
+  }
+  /* H-07: por http://IP (no localhost) el navegador apaga micrófono, grabación, MIDI, salida de audio,
+   * pantalla encendida y modo sin conexión. Se avisa una vez, con qué hacer. */
+  function insecureNotice() {
+    if (window.isSecureContext || !/^https?:/.test(location.protocol)) return;
+    const port = location.port ? ':' + location.port : '';
+    const bar = el('div', { class: 'insecure-bar', role: 'status' },
+      el('b', {}, '⚠ Abriste Soli por la red sin conexión segura.'),
+      el('span', {}, ` Aquí el navegador desactiva: micrófono y grabación, MIDI, elegir la salida de audio, pantalla siempre encendida y uso sin conexión. Para la función abre Soli en la PC del servidor con http://localhost${port}`),
+      el('button', { class: 'icon-btn', 'aria-label': 'Cerrar aviso', title: 'Cerrar aviso', onclick: () => bar.remove() }, '✕'));
+    document.body.append(bar);
   }
   return { panelGrid, openCustomize, openAbout, init, setSaveState, reload: () => { ui = load(); applyUI(); }, viewVisible: (v) => !ui.hidden.includes(v) };
 })();
@@ -14868,6 +15159,7 @@ window.SonoraReal = SonoraReal;
   let wl = null;
   function ensureWorklet() {
     if (wl) return wl;
+    if (!ctx.audioWorklet) return Promise.reject(new Error('inseguro'));
     const code = `class R2 extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage({t:currentTime,c:c.map(x=>x.slice())});}return true}}registerProcessor('sonora-rec2',R2);`;
     wl = ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
     return wl;
@@ -14887,7 +15179,7 @@ window.SonoraReal = SonoraReal;
     if (t && !SN.Hooks.canEdit(t)) return toast('No tienes permiso para grabar en ' + t.name);
     if (!t) { SN.commit(); t = SN.createTrack('Grabación ' + (S.tracks.length + 1), { color: '#ff4d7d', role: 'voz' }); t.arm = true; SN.selectTrack(t.id); SN.renderAll(); }
     if (!(await openInput())) return;
-    try { await ensureWorklet(); } catch (e) { return toast('Este navegador no permite grabar sin pérdida; usa Chrome o Edge'); }
+    try { await ensureWorklet(); } catch (e) { return toast(!window.isSecureContext ? 'Grabar necesita abrir Soli en esta PC (http://localhost) o por HTTPS: el navegador lo bloquea al entrar por la IP de la red' : 'Este navegador no permite grabar sin pérdida; usa Chrome o Edge'); }
     routeMonitor();
     const node = new AudioWorkletNode(ctx, 'sonora-rec2', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
     RT.chunks = [[], []]; RT.t0 = null;
@@ -15073,8 +15365,11 @@ window.SonoraReal = SonoraReal;
     const admin = C().me()?.role === 'admin';
     const oscOn = el('input', { type: 'checkbox', checked: !!settings.osc?.enabled, disabled: !admin });
     const oscPort = el('input', { type: 'number', min: 1024, max: 65535, value: settings.osc?.port || 9000, disabled: !admin, style: 'width:100px' });
-    const saveOsc = async () => { try { const r = await C().api('/api/settings', { method: 'POST', body: JSON.stringify({ osc: { enabled: oscOn.checked, port: +oscPort.value } }) }); toast(r.osc.enabled ? `OSC escuchando en el puerto ${r.osc.port}` : 'OSC desactivado'); } catch (e) { toast(e.message); } };
-    oscOn.onchange = saveOsc; oscPort.onchange = saveOsc;
+    const oscAllow = el('input', { type: 'text', value: (settings.osc?.allow || []).join(', '), disabled: !admin, placeholder: 'Ej.: 192.168.1.40, 192.168.1.41', style: 'width:260px', 'aria-label': 'IP permitidas para OSC' });
+    const oscWarn = el('p', { class: 'hint warn-osc' });
+    const paintWarn = () => { oscWarn.textContent = oscOn.checked && !oscAllow.value.trim() ? '⚠ Cualquier equipo de la red puede enviar GO, PÁNICO y saltos. Escribe las IP de tus controles para aceptar solo esas.' : ''; };
+    const saveOsc = async () => { try { const r = await C().api('/api/settings', { method: 'POST', body: JSON.stringify({ osc: { enabled: oscOn.checked, port: +oscPort.value, allow: oscAllow.value } }) }); oscAllow.value = (r.osc.allow || []).join(', '); paintWarn(); toast(r.osc.enabled ? `OSC escuchando en el puerto ${r.osc.port}${r.osc.allow?.length ? ' · solo ' + r.osc.allow.length + ' IP' : ' · desde cualquier IP'}` : 'OSC desactivado'); } catch (e) { toast(e.message); } };
+    oscOn.onchange = saveOsc; oscPort.onchange = saveOsc; oscAllow.onchange = saveOsc; paintWarn();
     body.append(
       el('label', { class: 'check big' }, chk, el('div', {}, el('b', {}, 'Este equipo recibe el control remoto'), el('p', { class: 'hint' }, 'Actívalo solo en la PC que reproduce la función (la que está conectada a la consola y a la pantalla). Los demás equipos ignoran las órdenes.'))),
       el('h4', { class: 'mini' }, '1 · Desde el celular (sin instalar nada)'),
@@ -15083,6 +15378,8 @@ window.SonoraReal = SonoraReal;
       el('p', { class: 'hint' }, 'Consejo: en el celular usa «Agregar a pantalla de inicio» para abrirlo como una app. Crea un usuario con rol «Operador de función» para quien maneje el control.'),
       el('h4', { class: 'mini' }, '2 · Con una app OSC (TouchOSC, OSC/PILOT, Open Stage Control)'),
       el('div', { class: 'row-form' }, el('label', { class: 'check' }, oscOn, 'Recibir OSC por UDP en el puerto'), oscPort, !admin ? el('span', { class: 'hint' }, 'Solo el administrador lo cambia') : null),
+      el('div', { class: 'row-form' }, el('span', {}, 'Solo desde estas IP'), oscAllow, el('span', { class: 'hint' }, 'vacío = cualquiera')),
+      oscWarn,
       el('p', {}, `En la app OSC pon como destino la IP de la PC del servidor (${location.hostname}) y el puerto indicado. Direcciones:`),
       el('table', { class: 'ptable osc' }, el('tbody', {}, [
         ['/sonora/go', 'GO de la Función'], ['/sonora/fade', 'Fundir todo'], ['/sonora/panic', 'Pánico'],
@@ -17564,6 +17861,10 @@ window.SonoraFX = SonoraFX;
   const bus = ctx.createGain(); bus.connect(SN.master.input);
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const dur = () => (st.stems ? Object.values(st.stems)[0].duration : st.original?.duration || 0);
+  // tempo en BPM: la velocidad se guarda como factor (BPM elegido / BPM original)
+  const baseBpm = () => st.baseBpm || Math.round(st.analysis?.bpm || 0);
+  const curBpm = () => Math.round(baseBpm() * st.tempo);
+  const tempoTxt = () => (baseBpm() ? `${curBpm()} BPM` : `tempo ${Math.round(st.tempo * 100)}%`);
 
   async function serverInfo() {
     if (st.server !== null) return st.server;
@@ -17579,7 +17880,7 @@ window.SonoraFX = SonoraFX;
     st.busy = { p: 0, msg: 'Leyendo archivo…' }; render();
     try {
       const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-      Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
+      Object.assign(st, { file: f, name: f.name.replace(/\.[^.]+$/, ''), original: buf, stems: null, base: null, analysis: null, baseBpm: 0, semitones: 0, tempo: 1, offset: 0, rows: {}, mono: buf.numberOfChannels < 2 });
       st.busy = { p: 0, msg: 'Detectando tempo y tonalidad…' }; render();
       st.analysis = await SonoraDSP.analyze(buf, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
       st.busy = null; render();
@@ -17596,7 +17897,7 @@ window.SonoraFX = SonoraFX;
     st.busy = { p: 0, msg: 'Separando pistas…' }; render();
     try {
       const r = await SonoraDSP.separate(st.original, (p, m) => { st.busy = { p, msg: m }; updateBusy(); });
-      setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
+      await setStems(r.stems); if (!st.analysis) st.analysis = r.analysis;
       st.doneMsg = `Listo: ${Object.keys(r.stems).length} pistas separadas`; toast(r.mono ? 'Archivo mono: la voz no se puede aislar por posición estéreo; revisa el resultado' : '✓ ' + st.doneMsg);
     } catch (e) { toast('Error al separar: ' + e.message); }
     st.busy = null; render();
@@ -17625,7 +17926,7 @@ window.SonoraFX = SonoraFX;
         const res = await fetch(`/api/audio/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + C.token() } });
         stems[k] = await ctx.decodeAudioData(await res.arrayBuffer());
       }
-      setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
+      await setStems(stems); st.doneMsg = `Listo: ${Object.keys(stems).length} pistas separadas con IA`;
       toast(`✓ ${Object.keys(stems).length} pistas separadas con IA` + (job.note ? ' · ' + job.note : ''));
       st.note = job.note || '';
     } catch (e) { toast('Separación IA: ' + e.message); }
@@ -17635,7 +17936,7 @@ window.SonoraFX = SonoraFX;
     st.base = stems; st.stems = { ...stems };
     st.rows = {};
     Object.keys(stems).forEach((k) => { st.rows[k] = { vol: 1, mute: false, solo: false, pan: 0 }; });
-    if (st.semitones || st.tempo !== 1) applyPitch();
+    if (st.semitones || st.tempo !== 1) return applyPitch(); // se espera: el tono/tempo elegido ya queda aplicado a las pistas nuevas
   }
   async function applyPitch() {
     stop();
@@ -17647,11 +17948,11 @@ window.SonoraFX = SonoraFX;
       st.busy = { p: i / keys.length, msg: `Ajustando tono y tempo (${i + 1}/${keys.length})…` }; render();
       // las voces conservan sus formantes (timbre natural); los instrumentos se transponen tal cual
       const voice = STEMS.find((x) => x.id === keys[i])?.voice || (keys[i] === 'mix' && st.formants);
-      out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy.msg }; updateBusy(); }, { formants: st.formants && !!voice });
+      out[keys[i]] = await SonoraDSP.pitchTempo(src[keys[i]], st.semitones, st.tempo, (p) => { st.busy = { p: (i + p) / keys.length, msg: st.busy?.msg || 'Ajustando tono y tempo…' }; updateBusy(); }, { formants: st.formants && !!voice });
     }
     if (st.base) st.stems = out; else st.mixShifted = out.mix;
     st.busy = null; render();
-    toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · tempo ${Math.round(st.tempo * 100)}%`);
+    toast(`Tono ${st.semitones > 0 ? '+' : ''}${st.semitones} · ${tempoTxt()}`);
   }
 
   /* ---------- reproducción sincronizada ---------- */
@@ -17693,11 +17994,33 @@ window.SonoraFX = SonoraFX;
     }
     return out;
   }
-  const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? ` ${Math.round(st.tempo * 100)}%` : '');
-  function downloadAll() {
-    if (!st.stems) return SN.download(Engine.encodeWav(mixdown()), `${st.name}${suffix()}.wav`);
-    present().forEach((s) => SN.download(Engine.encodeWav(st.stems[s.id], 24), `${st.name} - ${s.name}${suffix()}.wav`));
-    toast(`Descargando ${present().length} pistas WAV`);
+  const suffix = () => (st.semitones ? ` ${st.semitones > 0 ? '+' : ''}${st.semitones}st` : '') + (st.tempo !== 1 ? (baseBpm() ? ` ${curBpm()}bpm` : ` ${Math.round(st.tempo * 100)}%`) : '');
+  const fileName = (s) => `${st.name} - ${s.name}${suffix()}.wav`.replace(/[\\/:*?"<>|]+/g, '_');
+  // una sola pista (la que ocupas)
+  function downloadOne(id) {
+    if (id === 'mix' || !st.stems) return SN.download(Engine.encodeWav(st.mixShifted || st.original, 24), `${st.name}${suffix()}.wav`);
+    const s = STEMS.find((x) => x.id === id); if (!s || !st.stems[id]) return;
+    SN.download(Engine.encodeWav(st.stems[id], 24), fileName(s));
+    toast(`Descargando «${s.name}» (WAV)`);
+  }
+  // todas: en un ZIP (una sola descarga) o como archivos sueltos
+  async function downloadAll(asZip = true) {
+    if (!st.stems) return downloadOne('mix');
+    const list = present();
+    if (!asZip || !window.SonoraConvert?.zipper) {
+      list.forEach((s, i) => setTimeout(() => SN.download(Engine.encodeWav(st.stems[s.id], 24), fileName(s)), i * 400));
+      return toast(`Descargando ${list.length} pistas WAV (si el navegador pregunta, permite varias descargas)`);
+    }
+    st.busy = { p: 0, msg: 'Preparando el ZIP…' }; render();
+    try {
+      const z = SonoraConvert.zipper();
+      for (let i = 0; i < list.length; i++) {
+        await z.add(fileName(list[i]), Engine.encodeWav(st.stems[list[i].id], 24));
+        st.busy = { p: (i + 1) / list.length, msg: `Preparando el ZIP (${i + 1}/${list.length})…` }; updateBusy();
+      }
+      SN.download(z.blob(), `${st.name} - pistas${suffix()}.zip`.replace(/[\\/:*?"<>|]+/g, '_'));
+      st.busy = null; render(); toast(`✓ ZIP con ${list.length} pistas WAV`);
+    } catch (e) { st.busy = null; render(); toast('No se pudo crear el ZIP: ' + e.message + '. Prueba «archivos sueltos».'); }
   }
   function addToLibrary() {
     const ids = {};
@@ -17723,7 +18046,7 @@ window.SonoraFX = SonoraFX;
     if (!window.SonoraLive) return;
     const ids = addToLibrary();
     const tracks = Object.entries(ids).map(([k, id]) => ({ name: (STEMS.find((s) => s.id === k) || { name: 'Mezcla' }).name, bufferId: id, out: 'seq', vol: st.rows[k]?.vol ?? 1, mute: !!st.rows[k]?.mute }));
-    const bpm = Math.round((st.analysis?.bpm || 100) * st.tempo);
+    const bpm = baseBpm() ? curBpm() : Math.round(100 * st.tempo);
     SonoraLive.addSong({ name: st.name + suffix(), bpm, key: SonoraDSP.transposeKey(st.analysis?.key, st.semitones), tracks });
     SN.setView('live');
   }
@@ -17743,19 +18066,49 @@ window.SonoraFX = SonoraFX;
   let ptTimer = null;
   function nudge(kind, d) {
     if (kind === 'semi') st.semitones = Math.max(-12, Math.min(12, st.semitones + d));
+    else if (kind === 'bpm' && baseBpm()) return setBpm(curBpm() + d);
+    else if (kind === 'bpm') st.tempo = Math.max(0.5, Math.min(1.5, Math.round(st.tempo * 100 + d) / 100)); // sin BPM detectado: pasos de 1 % / 5 %
     else st.tempo = Math.max(0.5, Math.min(1.5, Math.round((st.tempo + d) * 100) / 100));
     render();
     clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
   }
+  // fija el tempo en un BPM entero (entre la mitad y 1,5 veces el original)
+  function setBpm(v) {
+    const b = baseBpm(); v = Math.round(+v); if (!b || !Number.isFinite(v)) return;
+    const t = Math.max(Math.ceil(b * 0.5), Math.min(Math.floor(b * 1.5), v));
+    st.tempo = t / b; render();
+    clearTimeout(ptTimer); ptTimer = setTimeout(() => applyPitch(), 700);
+  }
+  // corrige el BPM original si la detección se equivocó (p. ej. el doble o la mitad); el audio no cambia
+  function fixBase() {
+    const v = Math.round(+prompt('BPM original de la canción', baseBpm() || ''));
+    if (!(v >= 30 && v <= 300)) return;
+    st.baseBpm = v; render();
+  }
+  function tempoStepper() {
+    const b = baseBpm(), u = b ? 'BPM' : '%';
+    const step = (d) => el('button', { class: Math.abs(d) === 5 ? 'x5' : '', title: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${u}`, 'aria-label': `${d > 0 ? 'Subir' : 'Bajar'} ${Math.abs(d)} ${u}`, onclick: () => nudge('bpm', d) }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`);
+    let mid;
+    if (b) {
+      const inp = el('input', { type: 'number', class: 'mo-bpm', min: Math.ceil(b * 0.5), max: Math.floor(b * 1.5), step: 1, value: curBpm(), 'aria-label': 'Tempo en BPM' });
+      inp.onchange = () => setBpm(inp.value);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+      mid = el('b', {}, inp, el('span', {}, ' BPM'), el('button', { class: 'mo-orig', title: 'BPM original detectado. Clic para corregirlo si la detección se equivocó (el doble o la mitad).', onclick: fixBase }, `orig. ${b}`));
+    } else mid = el('b', {}, Math.round(st.tempo * 100) + '%', el('button', { class: 'mo-orig', title: 'No se detectó el tempo. Escribe el BPM original para ajustar en BPM.', onclick: fixBase }, 'Poner BPM'));
+    return el('div', { class: 'mo-stepper mo-tempo', title: 'Tempo: más lento o más rápido sin cambiar el tono (de 1 en 1 o de 5 en 5 BPM)' }, el('small', {}, 'Tempo'), step(-5), step(-1), mid, step(1), step(5));
+  }
   function exportMenu() {
     const sel = el('select', { class: 'mo-export', title: 'Exportar o usar el resultado' },
       el('option', { value: '' }, '⤓ Exportar…'),
-      el('option', { value: 'stems' }, st.stems ? `Descargar ${present().length} pistas (WAV)` : 'Descargar WAV'),
+      st.stems ? el('optgroup', { label: 'Todas las pistas' },
+        el('option', { value: 'zip' }, `Descargar las ${present().length} pistas (un ZIP)`),
+        el('option', { value: 'loose' }, `Descargar las ${present().length} pistas (archivos sueltos)`)) : el('option', { value: 'one:mix' }, 'Descargar WAV'),
+      st.stems ? el('optgroup', { label: 'Solo una pista' }, ...present().map((x) => el('option', { value: 'one:' + x.id }, `Descargar «${x.name}» (WAV)`))) : null,
       el('option', { value: 'mix' }, 'Descargar la mezcla con mis niveles'),
       el('option', { value: 'live' }, '→ Crear canción en Live'),
       el('option', { value: 'arr' }, '→ Pistas en el Arreglo (para editar)'),
       el('option', { value: 'lib' }, 'Guardar en la biblioteca'));
-    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'stems') downloadAll(); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
+    sel.onchange = () => { const v = sel.value; sel.value = ''; if (v === 'zip') downloadAll(true); if (v === 'loose') downloadAll(false); if (v.startsWith('one:')) downloadOne(v.slice(4)); if (v === 'mix') SN.download(Engine.encodeWav(mixdown()), `${st.name} - mezcla${suffix()}.wav`); if (v === 'live') toLive(); if (v === 'arr') toArrangement(); if (v === 'lib') { addToLibrary(); toast('✓ Guardado en la biblioteca (Stems)'); } };
     return sel;
   }
   function seekFrom(e, node) { const r = node.getBoundingClientRect(); st.offset = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); if (st.playing) play(); else paintPos(); }
@@ -17805,7 +18158,7 @@ window.SonoraFX = SonoraFX;
     box.append(el('header', { class: 'mo-head' },
       el('div', { class: 'mo-title' }, el('h1', {}, st.name),
         el('div', { class: 'mo-chips' },
-          el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), a?.bpm ? String(Math.round(a.bpm * st.tempo)) : '—'),
+          el('span', { class: 'mo-chip' }, el('small', {}, 'BPM'), baseBpm() ? String(curBpm()) : '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Tonalidad'), keyNow || '—'),
           el('span', { class: 'mo-chip' }, el('small', {}, 'Duración'), fmt(dur())),
           st.stems ? el('span', { class: 'mo-chip' }, el('small', {}, 'Pistas'), String(present().length)) : null)),
@@ -17831,7 +18184,8 @@ window.SonoraFX = SonoraFX;
         el('div', { class: 'mo-name' }, el('span', { class: 'dot' }), el('b', {}, x.name)),
         x.id !== 'mix' ? el('div', { class: 'stem-btns' }, btn('mute', 'M', 'Silenciar'), btn('solo', 'S', 'Escuchar solo esta')) : el('div'),
         wave,
-        el('div', { class: 'mo-vol' }, vol, pct, pan)));
+        el('div', { class: 'mo-vol' }, vol, pct, pan),
+        el('button', { class: 'icon-btn mo-dl', title: `Descargar solo «${x.name}» (WAV)`, 'aria-label': `Descargar ${x.name}`, disabled: !!st.busy, onclick: () => downloadOne(x.id) }, '⤓')));
       requestAnimationFrame(() => drawWave(cv, buf, x.color));
     }
     box.append(rows);
@@ -17846,8 +18200,7 @@ window.SonoraFX = SonoraFX;
       scrub,
       el('div', { class: 'mo-stepper', title: 'Tono: sube o baja en semitonos sin cambiar la velocidad' },
         el('small', {}, 'Tono'), el('button', { onclick: () => nudge('semi', -1) }, '−'), el('b', {}, `${st.semitones > 0 ? '+' : ''}${st.semitones}`, el('span', {}, keyNow ? ' · ' + keyNow : '')), el('button', { onclick: () => nudge('semi', 1) }, '+')),
-      el('div', { class: 'mo-stepper', title: 'Velocidad: más lento o más rápido sin cambiar el tono' },
-        el('small', {}, 'Velocidad'), el('button', { onclick: () => nudge('tempo', -0.05) }, '−'), el('b', {}, Math.round(st.tempo * 100) + '%', el('span', {}, a?.bpm ? ` · ${Math.round(a.bpm * st.tempo)} BPM` : '')), el('button', { onclick: () => nudge('tempo', 0.05) }, '+')),
+      tempoStepper(),
       formants,
       (st.semitones || st.tempo !== 1) ? el('button', { class: 'btn small ghost', title: 'Volver al tono y la velocidad originales', onclick: () => { st.semitones = 0; st.tempo = 1; applyPitch(); } }, 'Original') : null));
   }
@@ -17862,7 +18215,7 @@ window.SonoraFX = SonoraFX;
     if (pos() >= dur() - 0.02) { stop(); st.offset = 0; render(); }
   }, 150);
   SN.Views.stems = { onKey(e) { if (e.key === ' ' && st.original) { e.preventDefault(); if (st.playing) stop(); else play(); return true; } return false; }, render: () => { serverInfo().then(() => { if (SN.S.view === 'stems' && st.server && !render.done) { render.done = true; render(); } }); render(); } };
-  window.SonoraStems = { loadFile, separate, state: st, nudge, play, stop };
+  window.SonoraStems = { loadFile, separate, state: st, nudge, setBpm, downloadOne, downloadAll, play, stop };
 })();
 </file>
 
@@ -18178,7 +18531,7 @@ async function t7() {
     salidas: (await outputs()).map((d) => d.label || '(sin nombre)'),
     servidor: null,
   };
-  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
+  try { const r = await fetch('/api/lab/inventory', { cache: 'no-store' }); if (r.ok) inv.servidor = await r.json(); else inv.servidor = r.status === 401 || r.status === 403 ? 'inicia sesión en Soli como administrador (en otra pestaña) y vuelve a correr T7 para ver Node y Python' : 'el servidor respondió ' + r.status; } catch (e) { inv.servidor = 'abre esta página desde Soli (http://localhost:8080/lab/live-bench.html) para ver Node y Python'; }
   const ok = inv.soporte.setSinkId && inv.soporte.webMIDI && inv.soporte.audioWorklet;
   set('T7', ok ? 'pasa' : 'falla', `${inv.navegador.slice(0, 80)} · ${typeof inv.audio === 'object' ? inv.audio.canalesSalida + ' canales' : ''} · Tono/tempo: ${inv.servidor?.recommendation || 'sin dato del servidor'}`, inv);
 }
@@ -18452,6 +18805,47 @@ SonoraPlugins.register({
 </score-partwise>
 </file>
 
+<file path="pruebas/libs/Cuerdas DS/Cuerdas.dspreset">
+<?xml version="1.0"?>
+<DecentSampler minVersion="1.0.0" title="Cuerdas de prueba">
+  <groups attack="0.05" release="0.6" volume="-2dB">
+    <group>
+      <sample path="Samples/A3.wav" rootNote="57" loNote="0" hiNote="127" loVel="1" hiVel="127"/>
+    </group>
+  </groups>
+</DecentSampler>
+</file>
+
+<file path="pruebas/libs/Mi piano/leeme.txt">
+hola
+</file>
+
+<file path="pruebas/libs/Mi piano/Mi piano.sfz">
+// piano de prueba
+<control> default_path=samples/
+<global> ampeg_release=0.4
+<group> volume=-3
+<region> sample=C3.wav lokey=c0 hikey=b3 pitch_keycenter=c3
+<region> sample=C5.wav lokey=c4 hikey=127 pitch_keycenter=72 loop_mode=loop_continuous
+</file>
+
+<file path="pruebas/mp3in/notas.txt">
+hola
+</file>
+
+<file path="pruebas/_comun.sh">
+# Variables comunes de las pruebas (se carga con «. _comun.sh»).
+#   R  = carpeta de Soli (la que tiene index.html), calculada desde la ubicación de este script
+#   P  = carpeta de las pruebas
+#   SD = carpeta de trabajo temporal (o la que indiques en SOLI_PRUEBAS_TMP)
+P="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+R="$(cd "$P/.." && pwd)"
+SD="${SOLI_PRUEBAS_TMP:-${TMPDIR:-/tmp}/soli-pruebas}"; mkdir -p "$SD"
+S="$R/server/server.js"
+# detener solo los servidores de prueba lanzados desde esta copia (nunca otro Soli abierto)
+parar() { pkill -f "node $S" 2>/dev/null; sleep 0.5; }
+</file>
+
 <file path="pruebas/fake-anthropic.js">
 // Servidor falso de la API de Claude para probar el asistente sin gastar ni necesitar clave
 const http = require('http'); const fs = require('fs');
@@ -18564,28 +18958,98 @@ module.exports = (hz) => { const sr = 8000, n = sr, buf = Buffer.alloc(44 + n * 
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(2 * Math.PI * hz * i / sr) * 8000), 44 + i * 2); return buf; };
 </file>
 
+<file path="pruebas/fx-mklibs.py">
+# Librerías de prueba: SFZ, Decent Sampler y SF2 (con tonos de frecuencia conocida)
+import os, struct, math, wave, sys
+OUT = sys.argv[1]
+def tone(path, freq, secs=1.5, sr=44100, loop=None):
+    n = int(secs * sr)
+    data = b''.join(struct.pack('<h', int(12000 * math.sin(2 * math.pi * freq * i / sr))) for i in range(n))
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(data)
+    if loop:  # añade un chunk smpl con un lazo
+        raw = open(path, 'rb').read()
+        smpl = struct.pack('<9I', 0, 0, int(1e9 / sr), 60, 0, 0, 0, 1, 0) + struct.pack('<6I', 0, 0, loop[0], loop[1] - 1, 0, 0)
+        chunk = b'smpl' + struct.pack('<I', len(smpl)) + smpl
+        raw = raw[:4] + struct.pack('<I', len(raw) - 8 + len(chunk)) + raw[8:] + chunk
+        open(path, 'wb').write(raw)
+mtof = lambda m: 440 * 2 ** ((m - 69) / 12)
+# --- SFZ: Mi piano/samples/C3.wav (48), C5.wav (72); C5 con lazo en el WAV ---
+d = os.path.join(OUT, 'Mi piano'); os.makedirs(os.path.join(d, 'samples'), exist_ok=True)
+tone(os.path.join(d, 'samples', 'C3.wav'), mtof(48))
+tone(os.path.join(d, 'samples', 'C5.wav'), mtof(72), loop=(4410, 44100))
+open(os.path.join(d, 'Mi piano.sfz'), 'w').write("""// piano de prueba
+<control> default_path=samples/
+<global> ampeg_release=0.4
+<group> volume=-3
+<region> sample=C3.wav lokey=c0 hikey=b3 pitch_keycenter=c3
+<region> sample=C5.wav lokey=c4 hikey=127 pitch_keycenter=72 loop_mode=loop_continuous
+""")
+open(os.path.join(d, 'leeme.txt'), 'w').write('hola')
+# --- Decent Sampler ---
+d2 = os.path.join(OUT, 'Cuerdas DS'); os.makedirs(os.path.join(d2, 'Samples'), exist_ok=True)
+tone(os.path.join(d2, 'Samples', 'A3.wav'), mtof(57))
+open(os.path.join(d2, 'Cuerdas.dspreset'), 'w').write("""<?xml version="1.0"?>
+<DecentSampler minVersion="1.0.0" title="Cuerdas de prueba">
+  <groups attack="0.05" release="0.6" volume="-2dB">
+    <group>
+      <sample path="Samples/A3.wav" rootNote="57" loNote="0" hiNote="127" loVel="1" hiVel="127"/>
+    </group>
+  </groups>
+</DecentSampler>""")
+# --- SF2: un preset, un instrumento, dos zonas (agudo / grave) ---
+sr = 22050
+def sine(freq, n): return [int(10000 * math.sin(2 * math.pi * freq * i / sr)) for i in range(n)]
+s1, s2 = sine(mtof(60), sr), sine(mtof(36), sr)
+pad = [0] * 46
+smpl_data = s1 + pad + s2 + pad
+smpl = struct.pack('<%dh' % len(smpl_data), *smpl_data)
+def chunk(cid, data): return cid + struct.pack('<I', len(data)) + data + (b'\0' if len(data) % 2 else b'')
+def lst(kind, data): return chunk(b'LIST', kind + data)
+info = lst(b'INFO', chunk(b'ifil', struct.pack('<HH', 2, 1)) + chunk(b'INAM', b'Prueba SF2\0\0'))
+sdta = lst(b'sdta', chunk(b'smpl', smpl))
+name = lambda s: s.encode().ljust(20, b'\0')
+phdr = struct.pack('<20sHHHIII', name('Piano GM'), 0, 0, 0, 0, 0, 0) + struct.pack('<20sHHHIII', name('EOP'), 0, 0, 1, 0, 0, 0)
+pbag = struct.pack('<HH', 0, 0) + struct.pack('<HH', 1, 0)
+pmod = b'\0' * 10
+pgen = struct.pack('<Hh', 41, 0) + struct.pack('<Hh', 0, 0)
+inst = struct.pack('<20sH', name('Piano'), 0) + struct.pack('<20sH', name('EOI'), 2)
+ibag = struct.pack('<HH', 0, 0) + struct.pack('<HH', 3, 0) + struct.pack('<HH', 6, 0)
+imod = b'\0' * 10
+kr = lambda lo, hi: struct.pack('<HBB', 43, lo, hi)
+igen = kr(60, 127) + struct.pack('<HH', 54, 1) + struct.pack('<HH', 53, 0) + kr(0, 59) + struct.pack('<Hh', 48, 60) + struct.pack('<HH', 53, 1) + struct.pack('<Hh', 0, 0)
+L1 = len(s1); st2 = L1 + 46
+shdr = struct.pack('<20sIIIIIBbHH', name('agudo'), 0, L1, 1000, L1 - 1000, sr, 60, 0, 0, 1) + struct.pack('<20sIIIIIBbHH', name('grave'), st2, st2 + len(s2), st2 + 1000, st2 + len(s2) - 1000, sr, 36, 0, 0, 1) + struct.pack('<20sIIIIIBbHH', name('EOS'), 0, 0, 0, 0, 0, 0, 0, 0, 0)
+pdta = lst(b'pdta', chunk(b'phdr', phdr) + chunk(b'pbag', pbag) + chunk(b'pmod', pmod) + chunk(b'pgen', pgen) + chunk(b'inst', inst) + chunk(b'ibag', ibag) + chunk(b'imod', imod) + chunk(b'igen', igen) + chunk(b'shdr', shdr))
+body = b'sfbk' + info + sdta + pdta
+open(os.path.join(OUT, 'Prueba.sf2'), 'wb').write(b'RIFF' + struct.pack('<I', len(body)) + body)
+print('ok')
+</file>
+
 <file path="pruebas/LEEME.md">
 # Pruebas de Soli
 
-Estas pruebas se escribieron durante el desarrollo (0.3 → 0.15) y vivían fuera del repositorio. Aquí están para que se puedan ejecutar y evaluar. **No hay integración continua.**
+Estas pruebas se escribieron durante el desarrollo (0.3 → 0.15.2) y vivían fuera del repositorio. Aquí están para que se puedan ejecutar y evaluar. **No hay integración continua.**
 
 ## Requisitos
 - Node.js 20+ con **Playwright** (`npm i playwright` y `npx playwright install chromium`).
 - Python 3 con `numpy` y `music21` (solo `onsets.py`, `m21.py` y las pruebas de audio de Partitura).
 
 ## Cómo se usan
-- Cada `testNN.js` abre Soli en Chromium contra un servidor levantado aparte (`PORT=… SONORA_DATA=<carpeta vacía> node ../server/server.js`) y se le pasa la URL como argumento: `node test25.js http://localhost:8300 <carpeta de salida>`.
-- `suite.sh` levanta los servidores simulados (`fake-*.js`) y todos los servidores necesarios y corre la batería completa. `run22.sh`, `run23.sh`, `run24.sh` hacen lo mismo para una prueba.
-- `test_core.js` prueba `js/score-core.js` en Node, sin navegador.
-
-## Advertencia: rutas absolutas
-Varias pruebas y `suite.sh` tienen la ruta `/home/user/JM-Personal/sonora-studio` y una carpeta de trabajo temporal escritas en el código (`grep -l "JM-Personal\|scratchpad\|claude-0" *`). **Hay que ajustarlas** a tu carpeta antes de ejecutarlas. Mejora pendiente: usar `path.resolve(__dirname, '..')` y variables de entorno.
+- **Batería completa:** `bash pruebas/suite.sh` desde cualquier carpeta. Levanta los servidores simulados (`fake-*.js`) y un servidor de Soli por prueba, cada uno con datos vacíos. Resultados en `$SOLI_PRUEBAS_TMP/r12/` (por defecto `/tmp/soli-pruebas/r12/`).
+- **Una prueba:** levanta un servidor con datos vacíos (`PORT=8300 SONORA_DATA=$(mktemp -d) node server/server.js`) y pásale la URL: `node pruebas/test27.js http://localhost:8300/`. Las de `file://` (`test3`, `test6`, `test9`, `test10`, `test12`–`test14`) no necesitan servidor.
+- `run22.sh`, `run23.sh`, `run24.sh` levantan lo necesario para esas pruebas. `_comun.sh` define las rutas (desde la ubicación del script) y solo detiene servidores de esta copia.
+- `test_core.js` prueba `js/score-core.js` en Node, sin navegador. `test-formant.js js/dsp.js` es una medición (sin aserciones).
+- `test27` necesita una segunda dirección no local (la IP del equipo) para probar el aviso de contexto inseguro y `/api/setup` desde otra IP; `suite.sh` la toma de `hostname -I`.
 
 ## Qué cubre cada una
 Ver §10 de `docs/evaluacion/SOLI_ESPECIFICACION.md`.
 
 ## `fx/`
 Archivos de prueba de Partitura (MIDI, MusicXML, MXL, `.soli-pieza`).
+
+## `mp3in/` y `libs/`
+Archivos sintéticos (tonos de frecuencia conocida, un MP3 dañado a propósito) para `test21` (MP3 → WAV) y `test22` (librerías SFZ, Decent Sampler y SF2). `libs/` se genera con `python3 fx-mklibs.py libs`.
 </file>
 
 <file path="pruebas/m21.py">
@@ -18626,36 +19090,36 @@ print(json.dumps({'sr': sr, 'n1': first(A, sr, 1e-4), 'n2': first(A[:n] - B[:n],
 
 <file path="pruebas/run22.sh">
 #!/bin/bash
-SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-pkill -f "node server/server.js"; pkill -f fake-freesound.js; pkill -f "fake-eleven.js $SP/el22"; sleep 0.6
-T=$(date +%s); DATA=$(mktemp -d "$SP/srvdata.XXXX"); : > fs22-$T.log; : > el22-$T.log
-(node fake-freesound.js $SP/fs22-$T.log 8197 > /dev/null 2>&1 &); (node fake-eleven.js $SP/el22-$T.log 8196 > /dev/null 2>&1 &)
-(cd /home/user/JM-Personal/sonora-studio && PORT=8277 SONORA_DATA=$DATA SONORA_FREESOUND_URL=http://localhost:8197 SONORA_ELEVENLABS_URL=http://localhost:8196 nohup node server/server.js > "$DATA.log" 2>&1 &)
+. "$(dirname "$0")/_comun.sh"; cd "$SD"
+parar; pkill -f "$P/fake-freesound.js"; pkill -f "$P/fake-eleven.js $SD/el22"; sleep 0.6
+T=$(date +%s); DATA=$(mktemp -d "$SD/srvdata.XXXX"); : > fs22-$T.log; : > el22-$T.log
+(node "$P/fake-freesound.js" "$SD/fs22-$T.log" 8197 > /dev/null 2>&1 &); (node "$P/fake-eleven.js" "$SD/el22-$T.log" 8196 > /dev/null 2>&1 &)
+(cd "$R" && PORT=8277 SONORA_DATA=$DATA SONORA_FREESOUND_URL=http://localhost:8197 SONORA_ELEVENLABS_URL=http://localhost:8196 nohup node "$S" > "$DATA.log" 2>&1 &)
 sleep 1.5; mkdir -p h22
-timeout 600 node test22.js http://localhost:8277 h22 $SP/fs22-$T.log $SP/el22-$T.log
-R=$?; pkill -f fake-freesound.js; exit $R
+timeout 600 node "$P/test22.js" http://localhost:8277 h22 "$SD/fs22-$T.log" "$SD/el22-$T.log"
+R2=$?; pkill -f "$P/fake-freesound.js"; exit $R2
 </file>
 
 <file path="pruebas/run23.sh">
 #!/bin/bash
-SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-pkill -f "node server/server.js"; sleep 0.5
-DATA=$(mktemp -d "$SP/srvdata.XXXX")
-(cd /home/user/JM-Personal/sonora-studio && PORT=8278 SONORA_DATA=$DATA nohup node server/server.js > "$DATA.log" 2>&1 &)
+. "$(dirname "$0")/_comun.sh"; cd "$SD"
+parar
+DATA=$(mktemp -d "$SD/srvdata.XXXX")
+(cd "$R" && PORT=8278 SONORA_DATA=$DATA nohup node "$S" > "$DATA.log" 2>&1 &)
 sleep 1.5; mkdir -p h23
-timeout 600 node test23.js http://localhost:8278 h23
-R=$?; pkill -f "node server/server.js"; exit $R
+timeout 600 node "$P/test23.js" http://localhost:8278 h23
+R2=$?; parar; exit $R2
 </file>
 
 <file path="pruebas/run24.sh">
 #!/bin/bash
-SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-pkill -f "node server/server.js"; sleep 0.5
-DATA=$(mktemp -d "$SP/srvdata.XXXX")
-(cd /home/user/JM-Personal/sonora-studio && PORT=8278 SONORA_DATA=$DATA nohup node server/server.js > "$DATA.log" 2>&1 &)
+. "$(dirname "$0")/_comun.sh"; cd "$SD"
+parar
+DATA=$(mktemp -d "$SD/srvdata.XXXX")
+(cd "$R" && PORT=8278 SONORA_DATA=$DATA nohup node "$S" > "$DATA.log" 2>&1 &)
 sleep 1.5; mkdir -p h24
-timeout 600 node test24.js http://localhost:8278 h24
-R=$?; pkill -f "node server/server.js"; exit $R
+timeout 600 node "$P/test24.js" http://localhost:8278 h24
+R2=$?; parar; exit $R2
 </file>
 
 <file path="pruebas/shots.js">
@@ -18683,53 +19147,62 @@ const [URL, OUT, W, H] = process.argv.slice(2);
 
 <file path="pruebas/suite.sh">
 #!/bin/bash
-# Batería completa de pruebas de Soli (servidores simulados para IA, Demucs, ElevenLabs)
-pkill -f "sonora-studio/server/server.js"; pkill -f "node server/server.js"; sleep 0.5
-SD=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SD; S=/home/user/JM-Personal/sonora-studio/server/server.js; T=$(date +%s); mkdir -p r12
-for f in /home/user/JM-Personal/sonora-studio/js/*.js /home/user/JM-Personal/sonora-studio/server/*.js /home/user/JM-Personal/sonora-studio/sw.js; do node --check $f || echo BAD $f; done; echo SYNTAX DONE
+# Batería completa de pruebas de Soli (servidores simulados para IA, Demucs, ElevenLabs, Freesound).
+# Funciona desde cualquier carpeta clonada. Carpeta de trabajo: $SOLI_PRUEBAS_TMP o /tmp/soli-pruebas.
+# Requisitos: Node 20+ con Playwright (Chromium) y Python 3 con numpy (test24). Ver LEEME.md.
+. "$(dirname "$0")/_comun.sh"
+parar; pkill -f "$P/fake-eleven.js"; pkill -f "$P/fake-anthropic.js"
+cd "$SD"; T=$(date +%s); mkdir -p r12; IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+for f in "$R"/js/*.js "$R"/server/*.js "$R"/sw.js; do node --check "$f" || echo "BAD $f"; done; echo SYNTAX DONE
 : > el-$T.log; : > cl-$T.log
-(node fake-eleven.js $SD/el-$T.log 8198 > fe.out 2>&1 &); (node fake-anthropic.js $SD/cl-$T.log 8199 > fa.out 2>&1 &)
-srv() { (cd /home/user/JM-Personal/sonora-studio && env $2 PORT=$1 SONORA_DATA=$SD/z$1-$T node $S > $SD/z$1.log 2>&1 &); }
+(node "$P/fake-eleven.js" "$SD/el-$T.log" 8198 > fe.out 2>&1 &); (node "$P/fake-anthropic.js" "$SD/cl-$T.log" 8199 > fa.out 2>&1 &)
+srv() { (cd "$R" && env $2 PORT=$1 SONORA_DATA="$SD/z$1-$T" node "$S" > "$SD/z$1.log" 2>&1 &); }
 srv 8201 "ANTHROPIC_BASE_URL=http://localhost:8199 SONORA_ELEVENLABS_URL=http://localhost:8198"
 srv 8202 "ANTHROPIC_BASE_URL=http://localhost:8199"
-srv 8203 ""; srv 8204 ""; srv 8205 ""; srv 8206 ""; srv 8208 ""; srv 8209 ""; srv 8210 ""
+for port in 8203 8204 8205 8206 8208 8209 8210 8211 8212 8213 8214 8215; do srv $port ""; done
 sleep 2.5
-run() { timeout 500 node "$@" > r12/$1.log 2>&1; echo "$1 exit $?  $(tail -1 r12/$1.log)"; }
-run test19.js http://localhost:8208/ $SD/r12
-run test20.js http://localhost:8209 $SD/r12
-run test21.js http://localhost:8210 $SD/r12
-run test18.js http://localhost:8206/ $SD/r12
-run test17.js http://localhost:8204/ $SD/r12
+run() { local t="$1"; shift; timeout 500 node "$P/$t" "$@" > "r12/$t.log" 2>&1; echo "$t exit $?  $(tail -1 "r12/$t.log")"; }
+run test19.js http://localhost:8208/ "$SD/r12"
+run test20.js http://localhost:8209 "$SD/r12"
+run test21.js http://localhost:8210 "$SD/r12"
+run test18.js http://localhost:8206/ "$SD/r12"
+run test17.js http://localhost:8204/ "$SD/r12"
 run test16.js http://localhost:8205/
-run test15.js $SD/r12 http://localhost:8201/ $SD/el-$T.log $SD/cl-$T.log
-run test11.js $SD/r12 http://localhost:8202/ $SD/cl-$T.log
+run test15.js "$SD/r12" http://localhost:8201/ "$SD/el-$T.log" "$SD/cl-$T.log"
+run test11.js "$SD/r12" http://localhost:8202/ "$SD/cl-$T.log"
 run test12.js http://localhost:8203/
-run test13.js $SD/r12
-run test14.js $SD/r12
-run test10.js $SD/r12
-run test9.js $SD/r12
-run test6.js $SD/r12
-run test3.js $SD/r12
-pkill -f "sonora-studio/server/server.js"; pkill -f "node server/server.js"; sleep 0.5
-(PORT=8098 SONORA_DATA=$SD/y1-$T SONORA_DEMUCS_CMD="node $SD/fake-demucs.js" SONORA_SEPARATOR_CMD="node $SD/fake-separator.js" node $S > y1.log 2>&1 &)
-(PORT=8099 SONORA_DATA=$SD/y2-$T node $S > y2.log 2>&1 &); sleep 2
-run test8.js $SD/r12
-run test4.js $SD/r12
-pkill -f "sonora-studio/server/server.js"; sleep 0.5
-(PORT=8099 SONORA_DATA=$SD/y3-$T SONORA_DEMUCS_CMD="node $SD/fake-demucs.js" node $S > y3.log 2>&1 &); sleep 2
-run test7.js $SD/r12
-pkill -f "sonora-studio/server/server.js"; pkill -f fake-eleven.js; pkill -f fake-anthropic.js
-bash run22.sh > r12/test22.js.log 2>&1; echo "test22.js exit $?  $(tail -1 r12/test22.js.log)"
-bash run23.sh > r12/test23.js.log 2>&1; echo "test23.js exit $?  $(tail -1 r12/test23.js.log)"
-bash run24.sh > r12/test24.js.log 2>&1; echo "test24.js exit $?  $(tail -1 r12/test24.js.log)"
-node test_core.js > r12/test_core.log 2>&1; echo "test_core exit $?  $(tail -1 r12/test_core.log)"
+run test13.js "$SD/r12"
+run test14.js "$SD/r12"
+run test10.js "$SD/r12"
+run test9.js "$SD/r12"
+run test6.js "$SD/r12"
+run test3.js "$SD/r12"
+run test26.js http://localhost:8211/ "$SD/r12"
+run test25.js http://localhost:8212 "$SD/r12"
+run test27.js http://localhost:8213/ ${IP:+http://$IP:8213/}
+run test28.js http://localhost:8214/
+run test29.js http://localhost:8215/ "$SD/r12"
+parar
+(cd "$R" && PORT=8098 SONORA_DATA="$SD/y1-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" SONORA_SEPARATOR_CMD="node $P/fake-separator.js" node "$S" > "$SD/y1.log" 2>&1 &)
+(cd "$R" && PORT=8099 SONORA_DATA="$SD/y2-$T" node "$S" > "$SD/y2.log" 2>&1 &); sleep 2
+run test8.js "$SD/r12"
+run test4.js "$SD/r12"
+parar
+(cd "$R" && PORT=8099 SONORA_DATA="$SD/y3-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" node "$S" > "$SD/y3.log" 2>&1 &); sleep 2
+run test7.js "$SD/r12"
+parar; pkill -f "$P/fake-eleven.js"; pkill -f "$P/fake-anthropic.js"
+bash "$P/run22.sh" > r12/test22.js.log 2>&1; echo "test22.js exit $?  $(tail -1 r12/test22.js.log)"
+bash "$P/run23.sh" > r12/test23.js.log 2>&1; echo "test23.js exit $?  $(tail -1 r12/test23.js.log)"
+bash "$P/run24.sh" > r12/test24.js.log 2>&1; echo "test24.js exit $?  $(tail -1 r12/test24.js.log)"
+node "$P/test_core.js" > r12/test_core.log 2>&1; echo "test_core exit $?  $(tail -1 r12/test_core.log)"
+node "$P/test-formant.js" "$R/js/dsp.js" > r12/test-formant.log 2>&1; echo "test-formant exit $?  (medición, sin aserciones)"
 echo FALLAS:; grep -h "✗" r12/*.log | head -20; echo SUITE DONE
 </file>
 
 <file path="pruebas/test_core.js">
 // Pruebas de aceptación del núcleo de Partitura (Node, sin navegador)
 const fs = require('fs'), path = require('path');
-const C = require('/home/user/JM-Personal/sonora-studio/js/score-core.js');
+const C = require(require('path').join(__dirname, '..', 'js', 'score-core.js'));
 const FX = path.join(__dirname, 'fx');
 let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 const notesOf = (p) => p.pistas.flatMap((t) => t.notas.map((n) => [n.tono, n.tick, n.dur]));
@@ -18894,7 +19367,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.click('#btn-start');
   await p.waitForSelector('#splash', { state: 'detached', timeout: 30000 });
   const out = process.argv[2];
@@ -18934,7 +19407,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(500);
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(500);
   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 
   const r = await p.evaluate(async () => {
@@ -19121,7 +19594,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   console.log('— Modo local');
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const L = await ctx.newPage(); watch(L, 'local');
-  await L.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await L.waitForTimeout(500);
+  await L.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await L.waitForTimeout(500);
   await L.click('#btn-start'); await L.waitForSelector('#splash', { state: 'detached', timeout: 60000 });
   await L.evaluate(() => { const t = Sonora.S.tracks[0]; t.name = 'MI TRABAJO'; t.clips.push(Sonora.makeClip(Object.keys(Sonora.S.buffers)[0], 0)); Sonora.renderAll(); });
   await L.waitForTimeout(3800); // autoguardado cada 3 s
@@ -19195,7 +19668,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 4).join(' | '))); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(400);
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(400);
   await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(500);
 
   console.log('— Navegación');
@@ -19289,7 +19762,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(400);
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(400);
   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 
   console.log('— Arreglo');
@@ -19428,6 +19901,9 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const p = await b.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
+  // el inventario del servidor (T7) exige sesión de administrador (0.15.2): se crea o se inicia la cuenta antes
+  const setup = await p.request.post(URL + 'api/setup', { data: { username: 'admin', password: 'secreto123', name: 'Admin' } });
+  if (!setup.ok()) await p.request.post(URL + 'api/login', { data: { username: 'admin', password: 'secreto123' } });
   await p.goto(URL + 'lab/live-bench.html'); await p.click('#start'); await p.waitForTimeout(800);
   ok('activa el audio', /Audio activo/.test(await p.textContent('#startMsg')));
   // T2 corto: 6 s de loop (≈ 0 vueltas completas a 66 BPM con 8 compases = 29 s) → usamos 62 s? acortamos el loop no; usamos 65 s es mucho. Probamos con 31 s
@@ -20081,7 +20557,7 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const bigRadii = C.radii.filter((r) => { const n = parseFloat(r); return !(n === 0 || n === 2 || n === 4) && !/%/.test(r); });
   ok('radios solo de 0, 2 y 4 px', bigRadii.length === 0, bigRadii);
   ok('sin sombras, degradados, backdrop-filter ni animaciones', C.bad.length === 0, C.bad);
-  const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   ok('en header.css no aparecen gradient (salvo la máscara de borde de la fila 2), backdrop-filter ni box-shadow decorativos', !/gradient/.test(css.replace(/mask-image:[^;]+/g, '')) && !/backdrop-filter/.test(css) && !/box-shadow:\s*(?!none)\S/.test(css.replace(/box-shadow: inset 0 -2px 0 var\(--soli-accent\)/, '')));
 
   console.log('— 4 · El display no se mueve con compases 1, 99 y 999');
@@ -20192,7 +20668,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.click('#btn-start');
   await p.waitForSelector('#splash', { state: 'detached', timeout: 30000 });
   const getStart = () => p.evaluate(() => Sonora.S.tracks.find((t) => t.name === 'Pad').clips[0].start);
@@ -20310,7 +20786,7 @@ const login = async (p, user, pass, name) => {
   ok('sin violeta ni dorado en todo el header', !C.colors.some(([c]) => /139, 108, 255|167, 139, 250|251, 191, 36|221, 214, 254/.test(c)));
   ok('radios solo de 0, 2 y 4 px (los avatares y el punto son círculos)', C.radii.length === 0, C.radii);
   ok('sin sombras decorativas, degradados, backdrop-filter ni animaciones (la única sombra es la línea del activo)', C.bad.length === 0, C.bad);
-  const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const grads = (css.match(/[^;{]*gradient[^;]*/g) || []).map((x) => x.trim());
   ok('en header.css solo hay degradado en la máscara de borde de la navegación (§5.6), sin backdrop-filter ni sombras', grads.every((g) => /^mask-image/.test(g)) && !/backdrop-filter/.test(css) && (css.match(/box-shadow:[^;]+/g) || []).filter((x) => !/:\s*none/.test(x)).every((x) => /inset 0 -2px 0 var\(--soli-accent\)/.test(x)), grads);
 
@@ -20419,7 +20895,7 @@ const login = async (p, user, pass, name) => {
 
   console.log('— 12 · Sin dependencias nuevas');
   ok('ninguna petición externa (todo local)', reqs.length === 0, reqs);
-  const pkg = fs.existsSync('/home/user/JM-Personal/sonora-studio/package.json');
+  const pkg = fs.existsSync(require('path').join(__dirname, '..', 'package.json'));
   ok('sin package.json ni librerías añadidas (iconos Lucide copiados como trazos, aprobado)', !pkg);
 
   await q.close();
@@ -21194,6 +21670,373 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
 })();
 </file>
 
+<file path="pruebas/test26.js">
+// Separar 0.15.1: descargar todas las pistas (ZIP o sueltas) o solo una; tempo en BPM con pasos de 1 y 5
+const { chromium } = require('playwright');
+const [URL, OUT] = process.argv.slice(2);
+let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+const login = async (p, user, pass, name) => {
+  await p.goto(URL); await p.waitForSelector('#auth-form');
+  if (name && await p.$('input[name=name]')) await p.fill('input[name=name]', name);
+  await p.fill('input[name=username]', user); await p.fill('input[name=password]', pass);
+  await p.click('#auth-form button[type=submit]'); await p.waitForFunction(() => !document.querySelector('#splash') || document.querySelector('#btn-start')?.offsetParent, null, { timeout: 30000 }); await p.waitForTimeout(400);
+  if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); } await p.waitForTimeout(800);
+};
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+  const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
+  await login(p, 'admin', 'secreto123', 'Prueba');
+  await p.click('#views button[data-view=stems]'); await p.waitForTimeout(300);
+  // canción sintética: bombo a 120 BPM + bajo + tono agudo (8 s, estéreo)
+  await p.evaluate(async () => {
+    const sr = 44100, n = sr * 8, oc = new OfflineAudioContext(2, n, sr);
+    const buf = oc.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) { const t = i / sr, bt = t % 0.5; d[i] = 0.6 * Math.exp(-bt * 30) * Math.sin(2 * Math.PI * 60 * bt) + 0.15 * Math.sin(2 * Math.PI * 110 * t) + 0.08 * Math.sin(2 * Math.PI * (c ? 880 : 660) * t); } }
+    const f = new File([Sonora.Engine ? Sonora.Engine.encodeWav(buf) : Engine.encodeWav(buf)], 'Prueba 120.wav', { type: 'audio/wav' });
+    window.__dl = []; Sonora.download = (blob, name) => window.__dl.push({ name, size: blob.size, type: blob.type, blob });
+    await SonoraStems.loadFile(f);
+  });
+  await p.waitForFunction(() => SonoraStems.state.analysis && !SonoraStems.state.busy, null, { timeout: 60000 });
+  const det = await p.evaluate(() => Math.round(SonoraStems.state.analysis.bpm || 0));
+  ok('se detecta el BPM original (≈120)', Math.abs(det - 120) <= 2 || Math.abs(det - 60) <= 1 || Math.abs(det - 240) <= 2, det);
+
+  console.log('— Tempo en BPM');
+  const T = await p.evaluate(() => {
+    const q = () => document.querySelector('.mo-tempo');
+    return { label: q().querySelector('small').textContent, steps: [...q().querySelectorAll('button:not(.mo-orig)')].map((x) => x.textContent), val: q().querySelector('.mo-bpm')?.value, unit: q().querySelector('b span')?.textContent.trim() };
+  });
+  ok('el control se llama Tempo y tiene −5 −1 +1 +5', T.label === 'Tempo' && T.steps.join(' ') === '−5 −1 +1 +5', T);
+  ok('muestra un BPM entero editable', T.unit === 'BPM' && String(det) === T.val, T);
+  // fija el original en 120 para que las cuentas sean exactas
+  await p.evaluate(() => { SonoraStems.state.baseBpm = 120; SonoraStems.state.tempo = 1; Sonora.Views.stems.render(); });
+  const click = async (label) => { await p.evaluate((l) => [...document.querySelectorAll('.mo-tempo button')].find((x) => x.textContent === l).click(), label); await p.waitForTimeout(60); return p.evaluate(() => [document.querySelector('.mo-tempo .mo-bpm').value, SonoraStems.state.tempo]); };
+  ok('+1 → 121 BPM', (await click('+1'))[0] === '121');
+  ok('+5 → 126 BPM', (await click('+5'))[0] === '126');
+  ok('−5 → 121 BPM', (await click('−5'))[0] === '121');
+  const r1 = await click('−1');
+  ok('−1 → 120 BPM y la velocidad vuelve exactamente a 1', r1[0] === '120' && r1[1] === 1, r1);
+  await p.fill('.mo-tempo .mo-bpm', '97'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+  const typed = await p.evaluate(() => [document.querySelector('.mo-tempo .mo-bpm').value, SonoraStems.state.tempo, document.querySelector('.mo-chips').textContent]);
+  ok('escribir 97 deja el tempo en 97 BPM (factor 97/120) y el encabezado lo refleja', typed[0] === '97' && Math.abs(typed[1] - 97 / 120) < 1e-9 && typed[2].includes('97'), typed);
+  await p.fill('.mo-tempo .mo-bpm', '400'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+  ok('no pasa de 1,5× el original (180 BPM)', (await p.evaluate(() => document.querySelector('.mo-tempo .mo-bpm').value)) === '180');
+  await p.fill('.mo-tempo .mo-bpm', '20'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+  ok('no baja de la mitad del original (60 BPM)', (await p.evaluate(() => document.querySelector('.mo-tempo .mo-bpm').value)) === '60');
+  // aplica de verdad el cambio (vocoder) a 110 BPM y comprueba la duración
+  await p.evaluate(() => SonoraStems.setBpm(110));
+  await p.waitForTimeout(900); await p.waitForFunction(() => !SonoraStems.state.busy, null, { timeout: 120000 });
+  const durs = await p.evaluate(() => [SonoraStems.state.original.duration, SonoraStems.state.mixShifted?.duration]);
+  ok('a 110 BPM el audio dura 120/110 veces más (sin cambiar el tono)', durs[1] && Math.abs(durs[1] / durs[0] - 120 / 110) < 0.01, durs);
+
+  console.log('— Separar y descargar');
+  await p.evaluate(() => { SonoraStems.state.method = 'dsp'; return SonoraStems.separate(); });
+  await p.waitForFunction(() => SonoraStems.state.stems && !SonoraStems.state.busy, null, { timeout: 180000 });
+  await p.waitForTimeout(300);
+  const sd = await p.evaluate(() => Object.values(SonoraStems.state.stems).map((b) => +b.duration.toFixed(2)));
+  ok('al separar con el tempo cambiado, las pistas salen ya a 110 BPM', sd.every((d) => Math.abs(d / 8 - 120 / 110) < 0.01), sd);
+  const info = await p.evaluate(() => ({ rows: document.querySelectorAll('.mo-row').length, dl: [...document.querySelectorAll('.mo-row .mo-dl')].map((x) => x.title), opts: [...document.querySelectorAll('.mo-export option, .mo-export optgroup')].map((o) => o.tagName === 'OPTGROUP' ? '[' + o.label + ']' : o.value) }));
+  ok('cada pista tiene su botón de descargar', info.rows > 1 && info.dl.length === info.rows, info.dl);
+  ok('el menú ofrece todas (ZIP / sueltas) y cada pista por separado', info.opts.includes('zip') && info.opts.includes('loose') && info.opts.filter((o) => o.startsWith('one:')).length === info.rows && info.opts.includes('[Solo una pista]'), info.opts);
+  await p.evaluate(() => { window.__dl = []; document.querySelectorAll('.mo-row .mo-dl')[0].click(); });
+  const one = await p.evaluate(() => window.__dl.map((d) => [d.name, d.type, d.size]));
+  ok('el botón de una pista descarga solo esa, en WAV, con el tempo en el nombre', one.length === 1 && /\.wav$/.test(one[0][0]) && /110bpm/.test(one[0][0]) && one[0][2] > 44, one);
+  await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'one:' + Object.keys(SonoraStems.state.stems)[1]; s.dispatchEvent(new Event('change')); });
+  const one2 = await p.evaluate(() => window.__dl.map((d) => d.name));
+  ok('«Solo una pista» desde el menú descarga una', one2.length === 1, one2);
+  await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'zip'; s.dispatchEvent(new Event('change')); });
+  await p.waitForFunction(() => window.__dl.length && !SonoraStems.state.busy, null, { timeout: 60000 });
+  const zip = await p.evaluate(async () => {
+    const d = window.__dl[0], u = new Uint8Array(await d.blob.arrayBuffer()), dv = new DataView(u.buffer);
+    let eocd = u.length - 22; const count = dv.getUint16(eocd + 10, true);
+    const names = []; let off = 0; for (let i = 0; i < count; i++) { const nl = dv.getUint16(off + 26, true), sz = dv.getUint32(off + 18, true); names.push(new TextDecoder().decode(u.slice(off + 30, off + 30 + nl)) + ':' + new TextDecoder().decode(u.slice(off + 30 + nl, off + 34 + nl))); off += 30 + nl + sz; }
+    return { name: d.name, type: d.type, pk: u[0] === 0x50 && u[1] === 0x4b, count, names, stems: Object.keys(SonoraStems.state.stems).length, files: window.__dl.length };
+  });
+  ok('«Todas (ZIP)» descarga UN archivo .zip válido con una WAV por pista', zip.files === 1 && zip.pk && /\.zip$/.test(zip.name) && zip.count === zip.stems && zip.names.every((n) => /\.wav:RIFF$/.test(n)), zip);
+  await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'loose'; s.dispatchEvent(new Event('change')); });
+  await p.waitForTimeout(400 * 10);
+  const loose = await p.evaluate(() => [window.__dl.length, Object.keys(SonoraStems.state.stems).length]);
+  ok('«Todas (archivos sueltos)» descarga una WAV por pista', loose[0] === loose[1], loose);
+  if (OUT) await p.screenshot({ path: `${OUT}/separar_descargas_tempo.png` });
+  ok('sin errores de página', errs.length === 0, errs);
+  console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test27.js">
+// Etapa 2 (0.15.2): el servidor no se cae, audio sin XSS, sesión solo en cookie, parches validados,
+// límite de intentos, primera cuenta solo local, OSC con IP permitidas, Origin en /ws, registro de errores y aviso de contexto inseguro.
+// Uso: node test27.js http://localhost:PUERTO/ [http://IP-NO-LOCAL:PUERTO/]
+const { chromium } = require('playwright');
+const http = require('http'), net = require('net'), crypto = require('crypto'), dgram = require('dgram');
+const [BASE, IPBASE] = process.argv.slice(2);
+let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+const req = (method, p, { body, headers = {}, base = BASE } = {}) => new Promise((res) => { const r = http.request(new URL(p, base), { method, headers }, (s) => { let d = ''; s.on('data', (c) => d += c); s.on('end', () => res({ status: s.statusCode, headers: s.headers, body: d })); }); r.on('error', (e) => res({ status: 0, err: e.message })); if (body) r.write(body); r.end(); });
+const rawWs = (headers) => new Promise((res) => { const s = net.connect(new URL(BASE).port, '127.0.0.1', () => s.write(`GET /ws HTTP/1.1\r\nHost: localhost:${new URL(BASE).port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n${headers}\r\n`)); s.once('data', (d) => { res(String(d).split('\r\n')[0]); s.destroy(); }); s.on('error', (e) => res('error ' + e.message)); setTimeout(() => res('timeout'), 3000); });
+const alive = async () => (await req('GET', '/api/status')).status === 200;
+(async () => {
+  console.log('— T2-05 · Primera cuenta solo desde la PC del servidor');
+  if (IPBASE) { const r = await req('POST', '/api/setup', { base: IPBASE, body: JSON.stringify({ username: 'intruso', password: 'intruso123' }) }); ok('crear el administrador desde otra IP → 403', r.status === 403, r.status); }
+  const setup = await req('POST', '/api/setup', { body: JSON.stringify({ username: 'admin', password: 'secreto123', name: 'Admin' }) });
+  ok('crear el administrador desde localhost → 200', setup.status === 200, setup.status);
+  const cookieOf = (r) => (r.headers['set-cookie'] || []).map((c) => c.split(';')[0]).find((c) => c.startsWith('sonora_token='));
+  const adminCookie = cookieOf(setup), adminTok = adminCookie?.split('=')[1];
+  ok('la sesión llega en una cookie HttpOnly', /HttpOnly/.test((setup.headers['set-cookie'] || []).join()), setup.headers['set-cookie']);
+
+  console.log('— T2-01 · El servidor no se cae');
+  for (const [name, p, h] of [['ruta mal codificada', '/%E0%A4%A', {}], ['cookie mal codificada', '/api/status', { Cookie: 'sonora_token=%E0%A4%A' }], ['id de audio mal codificado', '/api/audio/%E0%A4%A', { Cookie: adminCookie }]]) {
+    const r = await req('GET', p, { headers: h }); ok(`${name}: responde (${r.status}) y el servidor sigue vivo`, r.status >= 200 && r.status < 500 && await alive(), r.status);
+  }
+  const w = await rawWs('Cookie: sonora_token=%E0%A4%A\r\n'); ok('WebSocket con cookie mal codificada: 401 y el servidor sigue vivo', /401/.test(w) && await alive(), w);
+
+  console.log('— T2-02 · Audio sin XSS');
+  await req('POST', '/api/users', { headers: { Cookie: adminCookie }, body: JSON.stringify({ name: 'Músico', username: 'musico1', password: 'musico123', role: 'musico' }) });
+  const ml = await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'musico123' }) }); const mCookie = cookieOf(ml);
+  const bad = await req('PUT', '/api/audio/t27-html', { headers: { Cookie: mCookie, 'Content-Type': 'text/html' }, body: '<script>document.title="XSS"</script>' });
+  ok('subir un «audio» text/html → 415', bad.status === 415, bad.status);
+  const good = await req('PUT', '/api/audio/t27-ok?name=x', { headers: { Cookie: mCookie, 'Content-Type': 'audio/wav' }, body: 'RIFF' });
+  const got = await req('GET', '/api/audio/t27-ok', { headers: { Cookie: adminCookie } });
+  ok('el audio se sirve con nosniff, sandbox y como adjunto', good.status === 200 && got.headers['x-content-type-options'] === 'nosniff' && /sandbox/.test(got.headers['content-security-policy']) && /attachment/.test(got.headers['content-disposition']) && /^audio\//.test(got.headers['content-type']), { t: got.headers['content-type'] });
+
+  console.log('— T2-03 · Token fuera del almacenamiento del navegador');
+  ok('el token en la URL ya no sirve fuera de /ws', (await req('GET', '/api/project?token=' + adminTok)).status === 401);
+  ok('la cookie sí sirve', (await req('GET', '/api/project', { headers: { Cookie: adminCookie } })).status === 200);
+  ok('/ws con Origin ajeno → 403', /403/.test(await rawWs(`Cookie: ${adminCookie}\r\nOrigin: http://evil.example\r\n`)));
+  ok('/ws con el Origin propio → 101', /101/.test(await rawWs(`Cookie: ${adminCookie}\r\nOrigin: ${BASE.replace(/\/$/, '')}\r\n`)));
+  ok('inventario del servidor sin sesión → 401', (await req('GET', '/api/lab/inventory')).status === 401);
+  ok('carpetas de pruebas y del paquete de evaluación no se sirven', (await req('GET', '/pruebas/suite.sh')).status === 404 && (await req('GET', '/docs/evaluacion/SOLI_ESPECIFICACION.md')).status === 404);
+
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  // migración: un token guardado por la 0.15.1 se usa una vez y se borra
+  await p.goto(BASE); await p.evaluate((t) => localStorage.setItem('sonora_token', t), adminTok); await ctx.clearCookies();
+  await p.reload(); await p.waitForFunction(() => document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled || !document.querySelector('#splash'), null, { timeout: 60000 });
+  const mig = await p.evaluate(() => ({ stored: localStorage.getItem('sonora_token'), auth: !document.querySelector('#auth-form') }));
+  ok('migración: entra con el token antiguo y lo borra del navegador', mig.stored === null && mig.auth, mig);
+  if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  await p.waitForTimeout(800);
+  const st = await p.evaluate(() => ({ ls: Object.keys(localStorage).filter((k) => /token/i.test(k)), tok: SonoraCollab.token(), online: SonoraCollab.online(), cookieVisible: /sonora_token/.test(document.cookie) }));
+  ok('sin token en localStorage ni en JS; la cookie no es legible por scripts; conectado', !st.ls.length && !st.tok && st.online && !st.cookieVisible, st);
+  // tras recargar, la sesión sigue (cookie)
+  await p.reload(); await p.waitForFunction(() => !document.querySelector('#auth-form') && (document.querySelector('#btn-start')?.offsetParent || !document.querySelector('#splash')), null, { timeout: 60000 });
+  ok('al recargar, la sesión se recuerda sin pedir contraseña', !(await p.$('#auth-form')));
+  if (await p.$('#splash')) { await p.waitForFunction(() => !document.querySelector('#btn-start').disabled, null, { timeout: 60000 }); await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  await p.waitForTimeout(1000);
+
+  console.log('— T2-04 · Parches con forma inválida');
+  await p.evaluate(() => new Promise((r) => { SonoraCollab.send({ t: 'patch', ops: { funcion: 'basura', live: 42, bpm: 'rápido', tracks: { 'tr-bad': 7 } } }); setTimeout(r, 700); }));
+  const doc = JSON.parse((await req('GET', '/api/project', { headers: { Cookie: adminCookie } })).body).doc;
+  ok('el servidor rechaza valores con forma inválida', typeof doc.funcion !== 'string' && typeof doc.live !== 'number' && typeof doc.bpm === 'number' && !doc.tracks['tr-bad'], { funcion: typeof doc.funcion, live: typeof doc.live, bpm: doc.bpm });
+  const q = await ctx.newPage(); const qerr = []; q.on('pageerror', (e) => qerr.push(e.message));
+  await q.goto(BASE); await q.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+  if (await q.$('#splash')) { await q.click('#btn-start'); await q.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  // un proyecto dañado que ya estuviera guardado: el cliente lo ignora con aviso y Live/Función abren
+  const cl = await q.evaluate(() => { const d = SonoraCollab.cleanDoc({ live: 5, funcion: { cues: [] }, bpm: 'x', tracks: { a: 3, b: { name: 'ok', clips: [] } } }, 'prueba'); return { keys: Object.keys(d).sort(), tracks: Object.keys(d.tracks), toast: [...document.querySelectorAll('.toast, #toast, .toasts > *')].map((t) => t.textContent).join(' | ') }; });
+  ok('el cliente descarta lo dañado de un proyecto, conserva lo válido y lo avisa', cl.keys.join() === 'funcion,tracks' && cl.tracks.join() === 'b' && /datos dañados/.test(cl.toast), cl);
+  for (const v of ['show', 'live']) { await q.click(`#views button[data-view=${v}]`); await q.waitForTimeout(500); }
+  ok('otro equipo abre Live y Función sin errores', qerr.length === 0, qerr.slice(0, 3));
+  await q.close();
+
+  console.log('— Borrar una pista desde otro equipo');
+  const q2 = await ctx.newPage(); const q2err = []; q2.on('pageerror', (e) => q2err.push(e.message));
+  await q2.goto(BASE); await q2.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+  if (await q2.$('#splash')) { await q2.click('#btn-start'); await q2.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  const tid = await p.evaluate(() => { const t = Sonora.createTrack('Para borrar'); Sonora.renderAll(); return t.id; });
+  await q2.waitForFunction((id) => !!Sonora.getTrack(id), tid, { timeout: 10000 });
+  await p.evaluate((id) => { Sonora.S.tracks = Sonora.S.tracks.filter((t) => t.id !== id); Sonora.renderAll(); }, tid);
+  await q2.waitForFunction((id) => !Sonora.getTrack(id), tid, { timeout: 10000 }).catch(() => {});
+  ok('la pista borrada en un equipo desaparece en el otro, sin errores', !(await q2.evaluate((id) => !!Sonora.getTrack(id), tid)) && q2err.length === 0, q2err.slice(0, 2));
+  await q2.close();
+
+  console.log('— T2-05 · Límite de intentos');
+  const tries = []; for (let i = 0; i < 7; i++) tries.push((await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'mala' + i }) })).status);
+  ok('tras 5 fallos seguidos: 429 con espera', tries.slice(0, 5).every((s) => s === 401) && tries[5] === 429 && tries[6] === 429, tries);
+  const blocked = await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'musico123' }) });
+  ok('mientras dura la espera, ni la contraseña correcta entra (y lo dice)', blocked.status === 429 && /Espera \d+ s/.test(blocked.body), blocked.body);
+  const other = await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) });
+  ok('otro usuario de la misma IP no queda bloqueado', other.status === 200, other.status);
+
+  console.log('— T2-06 · OSC solo desde IP permitidas');
+  const port = 9000 + Math.floor(Math.random() * 500);
+  await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: true, port, allow: '10.9.9.9' } }) });
+  const sset = JSON.parse((await req('GET', '/api/settings', { headers: { Cookie: adminCookie } })).body);
+  ok('la lista de IP permitidas se guarda', sset.osc.allow.join() === '10.9.9.9', sset.osc);
+  await p.evaluate(() => { window.__ctl = []; const o = SonoraRemote.execute; SonoraRemote.execute = (m) => { window.__ctl.push(m); }; window.__restore = () => { SonoraRemote.execute = o; }; });
+  const oscMsg = (addr) => { const pad = (b) => Buffer.concat([b, Buffer.alloc(4 - (b.length % 4))]); return Buffer.concat([pad(Buffer.from(addr)), pad(Buffer.from(','))]); };
+  const u = dgram.createSocket('udp4'); await new Promise((r) => u.send(oscMsg('/sonora/go'), port, '127.0.0.1', r)); await p.waitForTimeout(500);
+  ok('un GO por OSC desde una IP no permitida se ignora', (await p.evaluate(() => window.__ctl.length)) === 0);
+  await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: true, port, allow: '127.0.0.1' } }) });
+  await new Promise((r) => setTimeout(r, 300)); await new Promise((r) => u.send(oscMsg('/sonora/go'), port, '127.0.0.1', r)); await p.waitForTimeout(500);
+  ok('desde una IP permitida sí llega', (await p.evaluate(() => window.__ctl.filter((m) => m.action === 'cue-go').length)) === 1);
+  u.close(); await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: false, port: 9000 } }) }); await p.evaluate(() => window.__restore());
+
+  console.log('— T2-08 · Registro de errores');
+  await p.evaluate(() => { setTimeout(() => { throw new Error('error de prueba T2-08'); }, 0); Promise.reject(new Error('promesa de prueba T2-08')); });
+  await p.waitForTimeout(300);
+  const rep = await p.evaluate(() => SonoraLog.report());
+  ok('el informe incluye versión, navegador y los errores de prueba (sin token)', /Informe de Soli 0\.15\.2/.test(rep) && /error de prueba T2-08/.test(rep) && /promesa de prueba T2-08/.test(rep) && !rep.includes(adminTok), rep.split('\n').slice(0, 2));
+  const ab = await p.evaluate(() => { SonoraLayout.openAbout(); const b = [...document.querySelectorAll('.modal .btn')].find((x) => /informe/i.test(x.textContent)); document.querySelector('.modal')?.remove(); return !!b; });
+  ok('«Acerca de» tiene «Copiar informe de errores»', ab);
+  // splash con un error de arranque
+  const ctx2 = await b.newContext(); const s2 = await ctx2.newPage(); await s2.addInitScript(() => { window.addEventListener('DOMContentLoaded', () => setTimeout(() => { throw new Error('fallo simulado al abrir'); }, 0)); });
+  await s2.goto(BASE); await s2.waitForTimeout(1500);
+  ok('un error al abrir se ve en la pantalla de inicio con «Copiar informe»', await s2.evaluate(() => /error/.test(document.querySelector('.splash-errors')?.textContent || '') && !!document.querySelector('.splash-errors button')));
+  await ctx2.close();
+
+  console.log('— T2-07 · Aviso de contexto inseguro');
+  if (IPBASE) {
+    const r = await ctx.newPage(); await r.goto(IPBASE); await r.waitForTimeout(1500);
+    const bar = await r.evaluate(() => ({ secure: isSecureContext, text: document.querySelector('.insecure-bar')?.textContent || '' }));
+    ok('por http://IP aparece el aviso con qué se desactiva y cómo abrir por localhost', !bar.secure && /micrófono/.test(bar.text) && /localhost/.test(bar.text), bar);
+    await r.close();
+  }
+  ok('por localhost no hay aviso', !(await p.$('.insecure-bar')));
+
+  console.log('— H-22 · Cambiar la contraseña cierra las otras sesiones');
+  const s1 = cookieOf(await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) }));
+  const s2c = cookieOf(await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) }));
+  await req('POST', '/api/me/password', { headers: { Cookie: s1 }, body: JSON.stringify({ current: 'secreto123', password: 'secreto123' }) });
+  ok('la sesión que cambió sigue; la otra se cierra', (await req('GET', '/api/me', { headers: { Cookie: s1 } })).status === 200 && (await req('GET', '/api/me', { headers: { Cookie: s2c } })).status === 401);
+
+  ok('sin errores de página', errs.filter((e) => !/T2-08/.test(e)).length === 0, errs);
+  console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test28.js">
+// T2-09 · Función: al recargar o volver a abrir no suena nada solo; la lista, el cursor (en espera) y los audios siguen.
+// Uso: node test28.js http://localhost:PUERTO/
+const { chromium } = require('playwright');
+const [URL] = process.argv.slice(2);
+let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+const ESC = { cues: [
+  { id: 'Q1', descripcion: 'Ambiente en bucle', subcues: [{ tipo: 'audio', archivo: 'amb.wav', loop: { infinito: true } }] },
+  { id: 'Q2', descripcion: 'Auto-start 1 s después de Q1', activacion: { tipo: 'auto_start', punto: 'despues_del_inicio', retardo_s: 1, ref: 'Q1' }, subcues: [{ tipo: 'audio', archivo: 'golpe.wav' }] },
+  { id: 'Q3', descripcion: 'Siguiente', subcues: [{ tipo: 'audio', archivo: 'golpe.wav' }] },
+] };
+const enter = async (p, first) => {
+  await p.goto(URL);
+  if (first) { await p.waitForSelector('#auth-form'); await p.fill('input[name=name]', 'Op'); await p.fill('input[name=username]', 'admin'); await p.fill('input[name=password]', 'secreto123'); await p.click('#auth-form button[type=submit]'); }
+  await p.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+  if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  await p.waitForTimeout(600); await p.keyboard.press('7'); await p.waitForTimeout(400);
+};
+const level = (p) => p.evaluate(() => new Promise((r) => { const an = Sonora.ctx.createAnalyser(); SonoraCues.tap().connect(an); setTimeout(() => { const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; r(Math.sqrt(s / d.length)); }, 300); }));
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept());
+  await enter(p, true);
+  await p.evaluate((ESC) => {
+    const ctx = Sonora.ctx, sr = ctx.sampleRate;
+    const tone = (name, secs, f) => { const n = Math.round(secs * sr), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = 0.3 * Math.sin(2 * Math.PI * f * i / sr); return Sonora.addBuffer(name, buf, 'Pruebas'); };
+    tone('amb.wav', 2, 300); tone('golpe.wav', 3, 700);
+    SonoraCues.importShow(ESC, 'replace');
+  }, ESC);
+  await p.waitForTimeout(400);
+  await p.evaluate(() => SonoraCues.go()); await p.waitForTimeout(1600);
+  const before = await p.evaluate(() => ({ active: SonoraCues.active().map((i) => i.code), cursor: SonoraCues.R.cursor }));
+  ok('antes de recargar: Q1 en bucle y Q2 (auto-start) suenan', before.active.includes('Q1') && before.active.includes('Q2'), before);
+  ok('y hay sonido', (await level(p)) > 0.01);
+  await p.waitForTimeout(1500); // que el cambio llegue al servidor
+
+  console.log('— Recargar la página en plena función');
+  await enter(p, false); await p.waitForTimeout(2500);
+  const after = await p.evaluate(() => ({ active: SonoraCues.active().map((i) => i.code), cues: Sonora.S.production.cues.map((c) => c.code), cursor: SonoraCues.R.cursor, states: Sonora.S.production.cues.map((c) => SonoraCues.stateOf?.(c)) }));
+  ok('al volver no suena ninguna cue sola', after.active.length === 0, after.active);
+  ok('silencio en la salida de Función', (await level(p)) < 1e-4);
+  ok('la lista de cues sigue completa', ['Q1', 'Q2', 'Q3'].every((c) => after.cues.includes(c)), after.cues);
+  ok('la cue en espera sigue donde estaba', after.cursor === before.cursor, { antes: before.cursor, despues: after.cursor });
+  await p.evaluate(() => SonoraCues.go()); await p.waitForTimeout(800);
+  const again = await p.evaluate(() => SonoraCues.active().map((i) => i.code));
+  ok('GO después de recargar dispara la cue en espera (y sus audios cargaron)', again.length >= 1, again);
+  await p.evaluate(() => SonoraCues.stopAll('prueba'));
+
+  console.log('— Cerrar y volver a abrir (pestaña nueva)');
+  await p.close(); const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push(e.message)); q.on('dialog', (d) => d.accept());
+  await enter(q, false); await q.waitForTimeout(2500);
+  ok('al abrir de nuevo tampoco suena nada solo', (await q.evaluate(() => SonoraCues.active().length)) === 0 && (await level(q)) < 1e-4);
+  ok('sin errores de página', errs.length === 0, errs.slice(0, 3));
+  console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test29.js">
+// T2-11 · Exportar desde el Arreglo: completo, todas las pistas (ZIP o sueltas), una pista (⤓), por categoría,
+// región del bucle, 44,1/48 kHz y 16/24/32 bits. Uso: node test29.js http://localhost:PUERTO/ [carpeta de capturas]
+const { chromium } = require('playwright');
+const [URL, OUT] = process.argv.slice(2);
+let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('#auth-form');
+  if (await p.$('input[name=name]')) await p.fill('input[name=name]', 'Admin');
+  await p.fill('input[name=username]', 'admin'); await p.fill('input[name=password]', 'secreto123'); await p.click('#auth-form button[type=submit]');
+  await p.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+  if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+  await p.waitForTimeout(600);
+  await p.evaluate(() => {
+    const SN = Sonora, ctx = SN.ctx, sr = ctx.sampleRate;
+    const tone = (name, secs, f) => { const n = Math.round(secs * sr), buf = ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = 0.25 * Math.sin(2 * Math.PI * f * i / sr); } return SN.addBuffer(name, buf, 'Pruebas'); };
+    SN.S.tracks.slice().forEach((t) => { SN.S.tracks = SN.S.tracks.filter((x) => x !== t); });
+    SN.S.bpm = 120; document.querySelector('#bpm').value = 120;
+    const mk = (name, role, f, at) => { const t = SN.createTrack(name, { role }); t.clips.push(SN.makeClip(tone(name + '.wav', 2, f), at)); return t; };
+    mk('Cuerdas', 'soundtrack', 220, 0); mk('Piano', 'soundtrack', 330, 2); mk('Pasos', 'foley', 880, 4);
+    SN.S.loop = { on: true, start: 0, end: 4 };
+    window.__dl = []; Sonora.download = (blob, name) => window.__dl.push({ name, blob });
+    SN.applyAll(); SN.setView('arrange'); SN.renderAll();
+    window.wavInfo = async (blob) => { const dv = new DataView(await blob.arrayBuffer()); return { fmt: dv.getUint16(20, true), ch: dv.getUint16(22, true), sr: dv.getUint32(24, true), bits: dv.getUint16(34, true), frames: dv.getUint32(40, true) / (dv.getUint16(22, true) * dv.getUint16(34, true) / 8) }; };
+    window.unzip = async (blob) => { const u = new Uint8Array(await blob.arrayBuffer()), dv = new DataView(u.buffer); const n = dv.getUint16(u.length - 22 + 10, true), out = []; let off = 0; for (let i = 0; i < n; i++) { const nl = dv.getUint16(off + 26, true), sz = dv.getUint32(off + 18, true); out.push({ name: new TextDecoder().decode(u.slice(off + 30, off + 30 + nl)), blob: new Blob([u.slice(off + 30 + nl, off + 30 + nl + sz)]) }); off += 30 + nl + sz; } return out; };
+  });
+  await p.waitForTimeout(300);
+  const heads = await p.evaluate(() => [...document.querySelectorAll('#arr-rows .th .tdl')].map((x) => x.getAttribute('aria-label')));
+  ok('cada pista tiene su botón ⤓', heads.length === 3, heads);
+  await p.click('#arr-export'); await p.waitForSelector('#arrexport');
+  await p.waitForTimeout(400); if (OUT) await p.screenshot({ path: OUT + '/arreglo_exportar.png' });
+  const opts = await p.evaluate(() => [...document.querySelectorAll('#arrexport .ax-opt b')].map((x) => x.textContent));
+  ok('el diálogo ofrece: completo, todas, una, por categoría, rango, frecuencia y bits', ['Arreglo completo', 'Todas las pistas por separado', 'Solo una pista', 'Por categoría', 'Todo el arreglo', 'Solo la región del bucle', '44,1 kHz', '48 kHz', '16 bits', '24 bits', '32 flotante'].every((x) => opts.includes(x)), opts);
+  ok('«Solo una pista» propone una pista con clips', await p.evaluate(() => !!document.querySelector('#arrexport select').value));
+  const pick = (name, val) => p.evaluate(([n, v]) => { const i = document.querySelector(`#arrexport input[name=${n}][value="${v}"]`); i.checked = true; i.dispatchEvent(new Event('change')); }, [name, val]);
+  const exportNow = async () => { await p.evaluate(() => { window.__dl = []; }); await p.click('#arrexport .modal-actions .btn.primary'); await p.waitForFunction(() => /Listo|No se pudo/.test(document.querySelector('#arrexport .ax-status').textContent), null, { timeout: 60000 }); return p.evaluate(() => document.querySelector('#arrexport .ax-status').textContent); };
+
+  console.log('— Todas las pistas');
+  await pick('what', 'tracks'); await pick('pack', 'zip'); await pick('sr', 48000); await pick('bits', 24); await pick('range', 'all');
+  const st1 = await exportNow();
+  const z = await p.evaluate(async () => { const d = window.__dl; const files = await unzip(d[0].blob); return { n: d.length, zip: d[0].name, files: await Promise.all(files.map(async (f) => ({ name: f.name, ...(await wavInfo(f.blob)) }))) }; });
+  ok('un solo ZIP con una WAV por pista (48 kHz, 24 bits)', z.n === 1 && /\.zip$/.test(z.zip) && z.files.length === 3 && z.files.every((f) => f.sr === 48000 && f.bits === 24 && f.fmt === 1), { st1, z });
+  ok('los archivos llevan el orden y el nombre de la pista', z.files.map((f) => f.name).join('|') === '01 Cuerdas.wav|02 Piano.wav|03 Pasos.wav', z.files.map((f) => f.name));
+  await pick('pack', 'loose'); await exportNow();
+  ok('o como archivos sueltos', (await p.evaluate(() => window.__dl.map((d) => d.name))).length === 3);
+
+  console.log('— Arreglo completo, región del bucle y formatos');
+  await pick('what', 'mix'); await pick('sr', 44100); await pick('bits', 16); await exportNow();
+  const mix = await p.evaluate(async () => ({ n: window.__dl.length, name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+  ok('completo: un WAV 44,1 kHz / 16 bits', mix.n === 1 && mix.sr === 44100 && mix.bits === 16 && mix.fmt === 1 && /mezcla/.test(mix.name), mix);
+  await pick('range', 'loop'); await exportNow();
+  const lp = await p.evaluate(async () => ({ name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+  ok('solo el bucle: dura exactamente la región (4 tiempos a 120 = 2 s)', lp.frames === 2 * 44100 && /bucle/.test(lp.name), lp);
+  await pick('range', 'all'); await pick('bits', 32); await exportNow();
+  const f32 = await p.evaluate(async () => wavInfo(window.__dl[0].blob));
+  ok('32 bits flotante (formato IEEE)', f32.fmt === 3 && f32.bits === 32, f32);
+  await pick('what', 'roles'); await pick('pack', 'loose'); await pick('bits', 24); await exportNow();
+  ok('por categoría: un stem por categoría usada (ST y FOL)', (await p.evaluate(() => window.__dl.map((d) => d.name.split(' ')[0]).sort().join())) === 'FOL,ST');
+  await p.evaluate(() => document.querySelector('#arrexport').remove());
+
+  console.log('— Una pista con su botón ⤓');
+  await p.evaluate(() => { window.__dl = []; }); await p.click('#arr-rows .th .tdl >> nth=1');
+  await p.waitForFunction(() => window.__dl.length === 1, null, { timeout: 30000 });
+  const one = await p.evaluate(async () => ({ name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+  ok('⤓ exporta solo esa pista (con el último formato: 44,1 kHz / 24 bits)', one.name === 'Piano.wav' && one.sr === 44100 && one.bits === 24, one);
+  const peak = await p.evaluate(async () => { const buf = await Sonora.ctx.decodeAudioData(await window.__dl[0].blob.arrayBuffer()); let m = 0; buf.getChannelData(0).forEach((v) => { m = Math.max(m, Math.abs(v)); }); return +m.toFixed(3); });
+  ok('la pista sale sin el máster: su nivel es el del canal (0,25 × ley de panorama −3 dB = 0,177)', Math.abs(peak - 0.25 * Math.SQRT1_2) < 0.01, peak);
+  ok('sin errores de página', errs.length === 0, errs);
+  console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
 <file path="pruebas/test3.js">
 const { chromium } = require('playwright');
 const OUT = process.argv[2];
@@ -21203,7 +22046,7 @@ const OUT = process.argv[2];
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.waitForTimeout(300);
   await p.screenshot({ path: OUT + '/v2-splash.png' });
   await p.click('#btn-start');
@@ -21343,7 +22186,7 @@ const DOCX2 = '/root/.claude/uploads/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/2d1293
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.waitForTimeout(400);
   await p.click('#btn-start');
   await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 });
@@ -21667,7 +22510,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(500);
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(500);
   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 
   const base = await p.evaluate(() => ({
@@ -22017,7 +22860,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const APP_VERSION = '0.15.0';
+const APP_VERSION = '0.15.2';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.resolve(__dirname, '..');
@@ -22030,6 +22873,15 @@ const fileOf = (n) => path.join(DATA, n);
 function load(name, def) { try { return JSON.parse(fs.readFileSync(fileOf(name), 'utf8')); } catch (e) { return def; } }
 function save(name, obj) { const tmp = fileOf(name + '.tmp'); fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, fileOf(name)); }
 const timers = {};
+/* ---------------- registro de errores (H-08): data/errors.log, nunca detiene el servidor ---------------- */
+function logError(where, e) {
+  const line = `${new Date().toISOString()} [${where}] ${(e && (e.stack || e.message)) || e}\n`;
+  try { const f = fileOf('errors.log'); if (fs.existsSync(f) && fs.statSync(f).size > 1e6) fs.renameSync(f, f + '.1'); fs.appendFileSync(f, line); } catch (err) { /* disco lleno o sin permiso */ }
+  console.error('  Error (' + where + '): ' + ((e && e.message) || e));
+}
+process.on('uncaughtException', (e) => logError('no capturado', e));
+process.on('unhandledRejection', (e) => logError('promesa', e));
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (e) { return null; } };
 function saveSoon(name, getter, ms = 800) { clearTimeout(timers[name]); timers[name] = setTimeout(() => save(name, getter()), ms); }
 
 let users = load('users.json', []);
@@ -22200,15 +23052,21 @@ function makeUser({ username, name, password, role = 'musico' }) {
 }
 
 /* ---------------- sesiones ---------------- */
-function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=').map(decodeURIComponent)).filter((x) => x[0])); }
-function tokenOf(req, url) {
-  const h = req.headers.authorization; if (h?.startsWith('Bearer ')) return h.slice(7);
-  return url?.searchParams.get('token') || parseCookies(req).sonora_token || null;
+function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => { const i = c.indexOf('='); return i < 0 ? [] : [c.slice(0, i).trim(), safeDecode(c.slice(i + 1).trim())]; }).filter((x) => x[0] && x[1] != null)); }
+/* La sesión va en la cookie HttpOnly «sonora_token». La cabecera Bearer se sigue aceptando (pruebas, clientes antiguos);
+ * el token en la URL solo en /ws (H-13). Se usa el primer candidato que corresponda a una sesión válida. */
+function tokenCandidates(req, url, allowQuery) {
+  const out = [], h = req.headers.authorization;
+  if (h?.startsWith('Bearer ')) out.push(h.slice(7));
+  const c = parseCookies(req).sonora_token; if (c) out.push(c);
+  if (allowQuery) { const q = url?.searchParams.get('token'); if (q) out.push(q); }
+  return out;
 }
-function userOf(req, url) {
-  const tok = tokenOf(req, url); const s = tok && sessions[tok];
-  if (!s || s.exp < Date.now()) return null;
-  return users.find((u) => u.id === s.uid) || null;
+const validSession = (tok) => { const s = tok && Object.prototype.hasOwnProperty.call(sessions, tok) && sessions[tok]; return s && s.exp >= Date.now() ? s : null; };
+function tokenOf(req, url, allowQuery = false) { return tokenCandidates(req, url, allowQuery).find(validSession) || null; }
+function userOf(req, url, allowQuery = false) {
+  const s = validSession(tokenOf(req, url, allowQuery));
+  return s ? users.find((u) => u.id === s.uid) || null : null;
 }
 function newSession(u) {
   const tok = crypto.randomBytes(24).toString('hex');
@@ -22217,6 +23075,29 @@ function newSession(u) {
   save('sessions.json', sessions);
   return tok;
 }
+
+/* ---------------- intentos de acceso (H-04) ----------------
+ *  5 fallos seguidos con el mismo usuario desde la misma IP, o 20 desde la misma IP → espera creciente (30 s … 15 min). */
+const attempts = new Map();
+const clientIp = (req) => String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+const isLocal = (req) => ['127.0.0.1', '::1'].includes(clientIp(req));
+function loginBlocked(ip, who) {
+  const now = Date.now();
+  for (const k of [ip + '|' + who, ip + '|*']) { const a = attempts.get(k); if (a && a.until > now) return a.until - now; }
+  return 0;
+}
+function loginFailed(ip, who) {
+  const now = Date.now();
+  for (const [k, max] of [[ip + '|' + who, 5], [ip + '|*', 20]]) {
+    const a = attempts.get(k) || { n: 0, strikes: 0, until: 0, at: now };
+    if (now - a.at > 15 * 60e3) { a.n = 0; a.strikes = 0; }
+    a.n++; a.at = now;
+    if (a.n >= max) { a.strikes++; a.n = 0; a.until = now + Math.min(15 * 60e3, 30e3 * 2 ** (a.strikes - 1)); logError('acceso', `bloqueo temporal para ${k.replace(/\|.*/, '')} tras ${max} fallos`); }
+    attempts.set(k, a);
+  }
+  if (attempts.size > 5000) for (const [k, a] of attempts) if (a.until < now && now - a.at > 15 * 60e3) attempts.delete(k);
+}
+function loginOk(ip, who) { attempts.delete(ip + '|' + who); }
 
 /* ---------------- utilidades HTTP ---------------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wav': 'audio/wav' };
@@ -22234,14 +23115,19 @@ function readBody(req, limit = 1e6) {
   });
 }
 async function readJson(req, limit) { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
+/* Tipos que se guardan y se sirven para /api/audio: solo audio (H-02: nunca HTML ni scripts). */
+const ALLOWED_AUDIO = /^(audio\/[a-z0-9.+-]+|application\/octet-stream)$/;
+const audioType = (t) => (ALLOWED_AUDIO.test(String(t || '').toLowerCase()) ? t : 'application/octet-stream');
 const safeId = (id) => /^[A-Za-z0-9_.@:-]{3,120}$/.test(id);
 const audioPath = (id) => path.join(AUDIO, crypto.createHash('sha1').update(id).digest('hex') + '.bin');
 
 function serveStatic(req, res, url) {
-  let p = decodeURIComponent(url.pathname);
+  let p = safeDecode(url.pathname);
+  if (p == null) return send(res, 400, 'Dirección no válida');
   if (p === '/') p = '/index.html';
   const full = path.normalize(path.join(ROOT, p));
-  if (!full.startsWith(ROOT + path.sep) || full.startsWith(path.join(ROOT, 'server') + path.sep)) return send(res, 404, 'No encontrado');
+  const hidden = ['server', 'pruebas', path.join('docs', 'evaluacion')].some((d) => full.startsWith(path.join(ROOT, d) + path.sep));
+  if (!full.startsWith(ROOT + path.sep) || hidden) return send(res, 404, 'No encontrado');
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'No encontrado');
     res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -22346,31 +23232,41 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method, me = userOf(req, url);
   try {
     if (p === '/api/lab/inventory') {
-      if (url.searchParams.get('refresh')) labInventory = null;
+      if (!me) return send(res, 401, { error: 'Inicia sesión' });
+      if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador' });
+      if (url.searchParams.get('refresh') && !labRunning) labInventory = null;
       if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
       return send(res, 200, labInventory);
     }
     if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
     if (p === '/api/setup' && m === 'POST') {
       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
+      if (!isLocal(req)) return send(res, 403, { error: `Crea la cuenta de administrador desde la PC del servidor: abre http://localhost:${PORT}` });
       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     }
     if (p === '/api/login' && m === 'POST') {
       const b = await readJson(req);
-      const u = users.find((x) => x.username.toLowerCase() === String(b.username || '').toLowerCase());
-      if (!u || !checkPassword(u, String(b.password || ''))) { await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
+      const who = String(b.username || '').toLowerCase().slice(0, 64), ip = clientIp(req);
+      const wait = loginBlocked(ip, who);
+      if (wait) return send(res, 429, { error: `Demasiados intentos. Espera ${Math.ceil(wait / 1000)} s y vuelve a intentar.` }, { 'Retry-After': String(Math.ceil(wait / 1000)) });
+      const u = users.find((x) => x.username.toLowerCase() === who);
+      if (!u || !checkPassword(u, String(b.password || ''))) { loginFailed(ip, who); await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
+      loginOk(ip, who);
       const tok = newSession(u);
       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     }
     if (!me) return send(res, 401, { error: 'Inicia sesión' });
     if (p === '/api/logout' && m === 'POST') { delete sessions[tokenOf(req, url)]; save('sessions.json', sessions); return send(res, 200, { ok: true }, { 'Set-Cookie': 'sonora_token=; Path=/; Max-Age=0' }); }
-    if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) });
+    // renueva la cookie HttpOnly (también migra a quien llegaba con el token guardado por la 0.15.1 o anteriores)
+    if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) }, { 'Set-Cookie': `sonora_token=${tokenOf(req, url)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
     if (p === '/api/me/password' && m === 'POST') {
       const b = await readJson(req);
       if (!checkPassword(me, String(b.current || ''))) return send(res, 400, { error: 'La contraseña actual no es correcta' });
       if (!b.password || b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' });
-      Object.assign(me, hashPassword(b.password)); save('users.json', users); return send(res, 200, { ok: true });
+      Object.assign(me, hashPassword(b.password)); save('users.json', users);
+      const keep = tokenOf(req, url); for (const [k, v] of Object.entries(sessions)) if (v.uid === me.id && k !== keep) delete sessions[k];
+      save('sessions.json', sessions); return send(res, 200, { ok: true });
     }
     if (p === '/api/users' && m === 'GET') return send(res, 200, { users: users.map((u) => publicUser(u, me.role === 'admin')), roles: Object.keys(ROLE_DEFAULTS), perms: PERMS, defaults: ROLE_DEFAULTS });
     if (p === '/api/users' && m === 'POST') {
@@ -22448,7 +23344,11 @@ async function api(req, res, url) {
     if (p === '/api/settings' && m === 'POST') {
       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
       const b = await readJson(req);
-      if (b.osc) { settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)) }; startOsc(); }
+      if (b.osc) {
+        const allow = (Array.isArray(b.osc.allow) ? b.osc.allow : String(b.osc.allow || '').split(/[\s,;]+/)).map((x) => String(x).trim()).filter((x) => /^[0-9a-f:.]{2,45}$/i.test(x)).slice(0, 32);
+        settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)), allow };
+        startOsc();
+      }
       save('settings.json', settings); return send(res, 200, settings);
     }
     if (p === '/api/separate' && m === 'POST') {
@@ -22473,19 +23373,21 @@ async function api(req, res, url) {
     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
     const am = p.match(/^\/api\/audio\/(.+)$/);
     if (am) {
-      const id = decodeURIComponent(am[1]); if (!safeId(id)) return send(res, 400, { error: 'id no válido' });
+      const id = safeDecode(am[1]); if (!id || !safeId(id)) return send(res, 400, { error: 'id no válido' });
       if (m === 'GET') {
         const f = audioPath(id); if (!fs.existsSync(f)) return send(res, 404, { error: 'No existe' });
         const meta = audioIndex[id] || {};
-        res.writeHead(200, { 'Content-Type': meta.type || 'audio/wav', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
+        res.writeHead(200, { 'Content-Type': audioType(meta.type), 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'attachment', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
         return fs.createReadStream(f).pipe(res);
       }
       if (m === 'PUT') {
         if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
         if (audioIndex[id]) return send(res, 200, { ok: true, exists: true });
+        const ct = String(req.headers['content-type'] || 'audio/wav').split(';')[0].trim().toLowerCase();
+        if (!ALLOWED_AUDIO.test(ct)) return send(res, 415, { error: 'Solo se aceptan archivos de audio' });
         const body = await readBody(req, 400 * 1024 * 1024);
         fs.writeFileSync(audioPath(id), body);
-        audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: req.headers['content-type'] || 'audio/wav', by: me.id, at: Date.now(), size: body.length };
+        audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: ct, by: me.id, at: Date.now(), size: body.length };
         saveSoon('audio-index.json', () => audioIndex, 200);
         broadcast({ t: 'audio', id }); // avisa a quien estuviera esperando este audio
         return send(res, 200, { ok: true });
@@ -22553,7 +23455,19 @@ const broadcastPresence = () => broadcast({ t: 'presence', online: onlineList() 
 const broadcastUsers = () => broadcast({ t: 'users', users: users.map((u) => publicUser(u)) });
 const pushMe = (u) => { for (const c of clients) if (c.user.id === u.id) { c.user = u; c.send({ t: 'me', me: publicUser(u, true) }); } };
 
-/* ---------------- validación de cambios ---------------- */
+/* ---------------- validación de cambios ----------------
+ *  H-03: cada clave sincronizada tiene una forma mínima. Lo que no la cumple se rechaza («reject»)
+ *  y no llega a los demás equipos: un dato dañado no puede romper Live ni Función en la función. */
+const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const SHAPES = { master: 'obj', buses: 'obj', production: 'obj', live: 'obj', pads: 'obj', sampler: 'obj', funcion: 'obj', partitura: 'obj', bpm: 'bpm', sig: 'sig' };
+function validValue(k, v) {
+  const sh = SHAPES[k];
+  if (sh === 'obj') return v === null || isPlainObj(v);
+  if (sh === 'bpm') return typeof v === 'number' && Number.isFinite(v) && v >= 20 && v <= 999;
+  if (sh === 'sig') return Number.isInteger(v) && v >= 1 && v <= 32;
+  return false;
+}
+const validTrack = (t) => t === null || (isPlainObj(t) && (t.clips === undefined || Array.isArray(t.clips)) && (t.name === undefined || typeof t.name === 'string'));
 const MIX_KEYS = ['volDb', 'pan', 'mute', 'solo', 'fx'];
 function ownsTrack(u, t) { return can(u, 'allTracks') || (u.tracks || []).includes(t.id) || t.createdBy === u.id; }
 function trackChangeAllowed(u, old, next) {
@@ -22577,7 +23491,7 @@ function onMessage(c, msg) {
       for (const [id, next] of Object.entries(ops.tracks)) {
         if (!/^[\w-]{2,80}$/.test(id)) continue;
         const old = doc.tracks[id] || null;
-        if (trackChangeAllowed(u, old, next)) {
+        if (validTrack(next) && trackChangeAllowed(u, old, next)) {
           if (next) { next.id = id; next.createdBy = old?.createdBy || next.createdBy || u.id; doc.tracks[id] = next; if (!doc.order.includes(id)) doc.order.push(id); }
           else { delete doc.tracks[id]; doc.order = doc.order.filter((x) => x !== id); }
           (ok.tracks = ok.tracks || {})[id] = next;
@@ -22588,7 +23502,7 @@ function onMessage(c, msg) {
     const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show', partitura: 'arrange' };
     for (const [k, perm] of Object.entries(simple)) {
       if (!(k in ops)) continue;
-      if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
+      if (can(u, perm) && validValue(k, ops[k])) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
     }
     if (Object.keys(ok).length) { project.version++; broadcast({ t: 'patch', from: u.id, ops: ok, version: project.version }, c); saveSoon('project.json', () => project); }
     if (Object.keys(rej).length) c.send({ t: 'reject', ops: rej, version: project.version });
@@ -22603,26 +23517,37 @@ function onMessage(c, msg) {
   }
   if (msg.t === 'transport') { broadcast({ t: 'transport', from: u.id, name: u.name, action: msg.action, beat: +msg.beat || 0, bpm: +msg.bpm || 0 }, c); return; }
   if (msg.t === 'control') { if (can(u, 'show')) broadcast({ t: 'control', from: u.name, pad: msg.pad, release: !!msg.release, action: msg.action, arg: msg.arg, control: msg.control, value: msg.value }, c); return; }
-  if (msg.t === 'ctlstate') { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
+  if (msg.t === 'ctlstate' && can(u, 'show')) { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
   if (msg.t === 'cue' && can(u, 'show')) { broadcast({ t: 'cue', from: u.id, name: u.name, code: String(msg.code).slice(0, 20) }, c); }
 }
 
 /* ---------------- servidor ---------------- */
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  return serveStatic(req, res, url);
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/api/')) return api(req, res, url).catch((e) => { logError('api', e); if (!res.headersSent) send(res, 500, { error: 'Error interno' }); });
+    return serveStatic(req, res, url);
+  } catch (e) { logError('petición', e); if (!res.headersSent) send(res, 400, 'Petición no válida'); }
 });
+/** El WebSocket solo se acepta desde la propia página (mismo host) o sin Origin (herramientas). */
+function originOk(req) {
+  const o = req.headers.origin; if (!o) return true;
+  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+}
 server.on('upgrade', (req, socket) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
-  const u = userOf(req, url);
-  if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
-  wsAccept(req, socket, u);
+  try {
+    socket.on('error', () => {});
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
+    if (!originOk(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+    const u = userOf(req, url, true);
+    if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
+    wsAccept(req, socket, u);
+  } catch (e) { logError('websocket', e); try { socket.destroy(); } catch (err) { /* */ } }
 });
 /* ---------------- puente OSC (UDP) ---------------- */
 const dgram = require('dgram');
-let oscSock = null;
+let oscSock = null; const oscRefused = new Set();
 function oscString(buf, off) { let end = off; while (end < buf.length && buf[end] !== 0) end++; return [buf.toString('utf8', off, end), (end + 4) & ~3]; }
 function parseOsc(buf, out = []) {
   let [addr, off] = oscString(buf, 0);
@@ -22654,7 +23579,10 @@ function startOsc() {
   if (oscSock) { try { oscSock.close(); } catch (e) { /* */ } oscSock = null; }
   if (!settings.osc?.enabled) return;
   oscSock = dgram.createSocket('udp4');
-  oscSock.on('message', (buf) => { try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
+  oscSock.on('message', (buf, rinfo) => {
+    const from = String(rinfo?.address || '').replace(/^::ffff:/, ''), allow = settings.osc.allow || [];
+    if (allow.length && !allow.includes(from)) { if (!oscRefused.has(from)) { oscRefused.add(from); logError('osc', `mensaje ignorado de ${from} (no está en la lista de IP permitidas)`); } return; }
+    try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
   oscSock.on('error', (e) => { console.log('  OSC: ' + e.message); });
   oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
 }
@@ -23035,6 +23963,8 @@ window.SONORA_CONFIG = {
         <button class="btn" id="btn-dup" title="Duplicar (Ctrl+D)">⧉ Duplicar</button>
         <button class="btn" id="btn-del" title="Borrar (Supr)">✕ Borrar</button>
         <button class="btn" id="btn-edit" title="Abrir en editor (E)">✎ Editar clip</button>
+        <span class="sep"></span>
+        <button class="btn" id="arr-export" title="Exportar el arreglo completo, todas las pistas o solo una">⤓ Exportar…</button>
         <span class="grow"></span>
         <span class="hint">Clic en un clip: su volumen, fundidos, loop y capas de efectos aparecen abajo · Bordes: recortar · Esquinas: fundidos · Alt+arrastrar: duplicar</span>
       </div>
@@ -23223,6 +24153,7 @@ window.SONORA_CONFIG = {
   </div>
 </div>
 
+<script src="js/errlog.js"></script>
 <script src="config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/icons.js"></script>
@@ -23237,6 +24168,7 @@ window.SONORA_CONFIG = {
   <script src="js/loudness.js"></script>
 <script src="js/plugins.js"></script>
 <script src="js/clipfx.js"></script>
+<script src="js/arrexport.js"></script>
 <script src="js/production.js"></script>
 <script src="js/script-import.js"></script>
 <script src="js/stems.js"></script>
@@ -23399,6 +24331,22 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 5. **¿Se queda en «Conectando con el equipo…»?** Era un error de la versión 0.6, corregido en la 0.7. Chrome no deja encender el audio hasta que haces clic, y cuando Soli entraba solo con tu sesión recordada se quedaba esperando ese permiso. Ahora abre igual y enciende el audio con tu primer clic. Si alguna vez algo falla al abrir, Soli muestra el motivo y los botones «Reintentar» y «Entrar de nuevo», en vez de quedarse cargando.
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
+
+## Lo nuevo (v0.15.2): más seguro y confiable para la función, y exportar en el Arreglo
+
+- **Exportar en el Arreglo:** botón **⤓ Exportar…** en la barra del Arreglo. Eliges **el arreglo completo**, **todas las pistas por separado** (en un ZIP o sueltas), **solo una pista** o **por categoría**; **todo** o **solo la región del bucle**; **44,1 o 48 kHz** y **16 (con dither), 24 o 32 bits**. Cada pista tiene además su botón **⤓** para bajar solo esa.
+- **Función al recargar:** si la página se recarga o se cierra en plena función, al volver **no suena nada solo** y queda **en espera la misma cue**. Los audios enlazados por nombre ahora se guardan con el proyecto.
+- **Seguridad del servidor:** ya no se cae con direcciones mal escritas; los audios subidos no pueden ejecutar código; la sesión solo vive en una cookie protegida (el navegador ya no guarda el token); 5 intentos fallidos de contraseña → espera; la primera cuenta de administrador solo se crea desde la PC del servidor; OSC puede aceptar **solo las IP de tus controles** (⚙ Control remoto); los datos dañados de otro equipo se ignoran con aviso, sin romper Live ni Función.
+- **Si algo falla al abrir**, la pantalla de inicio lo dice y ofrece **Copiar informe** (también en ⚙ → Acerca de). El servidor guarda sus errores en `server/data/errors.log`.
+- **Aviso al entrar por la red** (`http://IP`): dice qué desactiva el navegador ahí (micrófono, MIDI, salida de audio…) y que la función se abra con `http://localhost`.
+- Arreglado: al borrar una pista en un equipo, los otros no se actualizaban.
+- Las pruebas funcionan desde cualquier carpeta (`bash pruebas/suite.sh`).
+
+## Lo nuevo (v0.15.1): Separar descarga por pista y tempo en BPM
+
+- **Descargar pistas:** en *Exportar…* eliges **todas** (un solo ZIP, o archivos sueltos) o **solo una** («Solo una pista»). Cada fila tiene además su botón ⤓ para bajar solo esa pista en WAV.
+- **Tempo en BPM:** la barra de abajo muestra el tempo en BPM (se puede escribir) con botones **−5 −1 +1 +5**. Si el BPM detectado está mal (el doble o la mitad), toca «orig. N» y corrígelo.
+- Arreglado: si separabas con el tempo o el tono ya cambiados, las pistas podían salir sin ese cambio.
 
 ## Lo nuevo (v0.15): interfaz más limpia, ordenada e interactiva
 
@@ -24116,16 +25064,17 @@ sonora-studio/
 (() => {
   const $ = (s) => document.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v); } kids.flat().forEach((k) => k != null && e.append(k.nodeType ? k : document.createTextNode(k))); return e; };
-  let token = localStorage.getItem('sonora_token'), ws = null, state = null, tab = 'show', me = null;
+  try { localStorage.removeItem('sonora_token'); } catch (e) { /* */ }
+  let ws = null, state = null, tab = 'show', me = null;
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'control', ...o })); if (navigator.vibrate) navigator.vibrate(15); };
   function login(err) {
     $('#nav').hidden = true;
     const f = h('form', {}, h('h2', {}, 'Entrar'), h('input', { type: 'text', name: 'username', placeholder: 'Usuario', autocapitalize: 'off', autocomplete: 'username' }), h('input', { type: 'password', name: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' }), h('div', { class: 'err' }, err || ''), h('button', { class: 'big', type: 'submit', style: 'font-size:20px;min-height:60px' }, 'Entrar'));
-    f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); token = j.token; localStorage.setItem('sonora_token', token); connect(); } catch (x) { login(x.message); } };
+    f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); connect(); } catch (x) { login(x.message); } };
     $('#main').replaceChildren(f);
   }
   function connect() {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${token}`);
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); // la sesión viaja en la cookie HttpOnly
     ws.onopen = () => { $('#dot').className = 'dot ok'; $('#nav').hidden = false; render(); };
     ws.onclose = (e) => { $('#dot').className = 'dot'; if (!me) { login(); return; } setTimeout(connect, 2000); };
     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'hello') { me = m.me; $('#who').textContent = me.name; } if (m.t === 'ctlstate') { state = m.state; render(); } };
@@ -24160,7 +25109,7 @@ sonora-studio/
   }
   document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
   if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Soli (http://IP:8080/remote.html).')); return; }
-  if (token) connect(); else login();
+  connect(); // sin sesión, el servidor cierra y se muestra «Entrar»
 })();
 </script>
 </body>
@@ -24170,9 +25119,9 @@ sonora-studio/
 <file path="sw.js">
 /* Soli — service worker: permite instalar la app y abrirla sin conexión
  * (solo la interfaz; el proyecto del equipo necesita el servidor). */
-const CACHE = 'soli-v16';
-const SHELL = ['./', 'index.html', 'js/store.js', 'js/icons.js', 'js/tooltip.js', 'js/ui.js', 'css/tokens.css', 'css/header.css', 'fonts/inter-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2', 'remote.html', 'config.js', 'css/style.css', 'css/polish.css', 'icon.svg', 'manifest.webmanifest',
-  'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/recorder.js', 'js/loudness.js', 'js/plugins.js', 'js/clipfx.js', 'js/production.js', 'js/script-import.js',
+const CACHE = 'soli-v18';
+const SHELL = ['./', 'index.html', 'js/errlog.js', 'js/store.js', 'js/icons.js', 'js/tooltip.js', 'js/ui.js', 'css/tokens.css', 'css/header.css', 'fonts/inter-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2', 'remote.html', 'config.js', 'css/style.css', 'css/polish.css', 'icon.svg', 'manifest.webmanifest',
+  'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/recorder.js', 'js/loudness.js', 'js/plugins.js', 'js/clipfx.js', 'js/arrexport.js', 'js/production.js', 'js/script-import.js',
   'js/stems.js', 'js/instrument.js', 'js/sampler.js', 'js/extplug.js', 'js/pads.js', 'js/kits.js', 'js/convert.js', 'js/launcher.js', 'js/live.js', 'js/keypads.js', 'js/cueengine.js', 'js/score-core.js', 'js/score-synth.js', 'js/partitura.js', 'js/pianoroll.js', 'js/scoreview.js', 'js/score-worker.js', 'vendor/verovio/verovio-toolkit-wasm.js', 'js/midi.js', 'js/remote.js', 'js/assistant.js', 'js/soundai.js', 'js/realsound.js', 'js/layout.js', 'js/collab.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -1,4 +1,4 @@
-SOLI 0.15 · CÓDIGO · VOLUMEN 06 de 07 · SERVIDOR (Node.js)
+SOLI 0.15.2 · CÓDIGO · VOLUMEN 06 de 07 · SERVIDOR (Node.js)
 Formato: cada archivo va entre <file path=… lines=… bytes=… sha256=…> y </file>. Cada línea lleva su número seguido de «│ »;
 ESE PREFIJO NO ES PARTE DEL CÓDIGO. Cita siempre «ruta:línea». Léase junto a CODIGO_00_INDICE.txt y SOLI_ESPECIFICACION.md.
 Archivos de este volumen (7):
@@ -7,7 +7,7 @@ Archivos de este volumen (7):
   - server/freesound.js	73 líneas	5440 bytes	sha256:4582d7fbd8c353e9
   - server/package-lock.json	94 líneas	3382 bytes	sha256:579ead5324f6d705
   - server/package.json	9 líneas	286 bytes	sha256:f93bcc895a6a03a4
-  - server/server.js	737 líneas	50937 bytes	sha256:b0319f255c9c7d16
+  - server/server.js	822 líneas	57715 bytes	sha256:654e8d1a3f480d17
   - server/soundai.js	67 líneas	4664 bytes	sha256:3dcc9a64dbfb124c
 ====================================================================================================
 
@@ -336,7 +336,7 @@ Archivos de este volumen (7):
 0009│ }
 </file>
 
-<file path="server/server.js" lines="737" bytes="50937" sha256="b0319f255c9c7d1654233aa146ab0dfc06adb53950ee2431ecc4268af2935f81">
+<file path="server/server.js" lines="822" bytes="57715" sha256="654e8d1a3f480d176614416b2187ff5f323cde9caebd55d708205d4aaedba7a3">
 0001│ #!/usr/bin/env node
 0002│ 'use strict';
 0003│ /* =========================================================================
@@ -354,7 +354,7 @@ Archivos de este volumen (7):
 0015│ const path = require('path');
 0016│ const crypto = require('crypto');
 0017│ 
-0018│ const APP_VERSION = '0.15.0';
+0018│ const APP_VERSION = '0.15.2';
 0019│ const PORT = +process.env.PORT || 8080;
 0020│ const HOST = process.env.HOST || '0.0.0.0';
 0021│ const ROOT = path.resolve(__dirname, '..');
@@ -367,713 +367,798 @@ Archivos de este volumen (7):
 0028│ function load(name, def) { try { return JSON.parse(fs.readFileSync(fileOf(name), 'utf8')); } catch (e) { return def; } }
 0029│ function save(name, obj) { const tmp = fileOf(name + '.tmp'); fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, fileOf(name)); }
 0030│ const timers = {};
-0031│ function saveSoon(name, getter, ms = 800) { clearTimeout(timers[name]); timers[name] = setTimeout(() => save(name, getter()), ms); }
-0032│ 
-0033│ let users = load('users.json', []);
-0034│ let sessions = load('sessions.json', {});
-0035│ let project = load('project.json', { version: 0, doc: { bpm: 100, sig: 4, tracks: {}, order: [], master: null, buses: null, production: null }, chat: [] });
-0036│ let audioIndex = load('audio-index.json', {});
-0037│ let settings = load('settings.json', { osc: { enabled: false, port: 9000 } });
-0038│ let lastCtlState = null;
-0039│ 
-0040│ /* ---------------- separación con IA (opcional) ----------------
-0041│  *  Demucs (htdemucs / htdemucs_6s): voz, batería, bajo, guitarra, piano, otros.
-0042│  *  audio-separator (UVR) encadenado: voz → voz principal + coros; otros → vientos
-0043│  *  (+ cuerdas si se configura un modelo con SONORA_STRINGS_MODEL).
-0044│  *  Corre en segundo plano: POST /api/separate inicia el trabajo, GET /api/separate/<id> informa.
-0045│  */
-0046│ const { spawn } = require('child_process');
-0047│ const os = require('os');
-0048│ /* La detección corre EN SEGUNDO PLANO, después de abrir: cargar la IA (torch) puede tardar
-0049│  * minutos en Windows y antes bloqueaba el arranque (la ventana quedaba negra y no abría). */
-0050│ /* En Windows los comandos pasan por cmd.exe: se arma UNA línea con cada parte entre comillas.
-0051│  * Así funcionan las carpetas con espacios («Tec Eventum», «Plugins Claude Code») y Node no
-0052│  * muestra el aviso DEP0190. En Mac/Linux se usa spawn normal, sin shell. */
-0053│ const WIN = process.platform === 'win32';
-0054│ const winQuote = (a) => (/^[\w.:\\/=+-]+$/.test(String(a)) ? String(a) : '"' + String(a).replace(/"/g, '\\"') + '"');
-0055│ function spawnCmd(parts, opts = {}) {
-0056│   if (WIN) return spawn(parts.map(winQuote).join(' '), { ...opts, shell: true, windowsHide: true });
-0057│   return spawn(parts[0], parts.slice(1), opts);
-0058│ }
-0059│ function tryCmd(c) {
-0060│   return new Promise((resolve) => {
-0061│     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
-0062│     try {
-0063│       const ch = spawnCmd([...c, '--help'], { stdio: 'ignore' });
-0064│       const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, 120000);
-0065│       ch.on('error', () => { clearTimeout(t); fin(false); });
-0066│       ch.on('exit', (code) => { clearTimeout(t); fin(code === 0); });
-0067│     } catch (e) { fin(false); }
-0068│   });
-0069│ }
-0070│ async function detectCmd(envVar, candidates) {
-0071│   if (process.env[envVar]) return process.env[envVar].split(' ');
-0072│   for (const c of candidates) if (await tryCmd(c)) return c;
-0073│   return null;
-0074│ }
-0075│ let DEMUCS = process.env.SONORA_DEMUCS_CMD ? process.env.SONORA_DEMUCS_CMD.split(' ') : null;
-0076│ let SEPARATOR = process.env.SONORA_SEPARATOR_CMD ? process.env.SONORA_SEPARATOR_CMD.split(' ') : null;
-0077│ let aiChecking = true;
-0078│ async function detectAI() {
-0079│   DEMUCS = await detectCmd('SONORA_DEMUCS_CMD', [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]);
-0080│   SEPARATOR = DEMUCS ? await detectCmd('SONORA_SEPARATOR_CMD', [['audio-separator'], ['python3', '-m', 'audio_separator.utils.cli'], ['python', '-m', 'audio_separator.utils.cli'], ['py', '-m', 'audio_separator.utils.cli']]) : null;
-0081│   aiChecking = false;
-0082│   console.log(`  Separación IA: ${DEMUCS ? 'Demucs listo (4 y 6 pistas)' + (SEPARATOR ? ' + audio-separator (coros y vientos)' : '') : 'no instalada (opcional: instalar-separacion-ia)'}`);
+0031│ /* ---------------- registro de errores (H-08): data/errors.log, nunca detiene el servidor ---------------- */
+0032│ function logError(where, e) {
+0033│   const line = `${new Date().toISOString()} [${where}] ${(e && (e.stack || e.message)) || e}\n`;
+0034│   try { const f = fileOf('errors.log'); if (fs.existsSync(f) && fs.statSync(f).size > 1e6) fs.renameSync(f, f + '.1'); fs.appendFileSync(f, line); } catch (err) { /* disco lleno o sin permiso */ }
+0035│   console.error('  Error (' + where + '): ' + ((e && e.message) || e));
+0036│ }
+0037│ process.on('uncaughtException', (e) => logError('no capturado', e));
+0038│ process.on('unhandledRejection', (e) => logError('promesa', e));
+0039│ const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (e) { return null; } };
+0040│ function saveSoon(name, getter, ms = 800) { clearTimeout(timers[name]); timers[name] = setTimeout(() => save(name, getter()), ms); }
+0041│ 
+0042│ let users = load('users.json', []);
+0043│ let sessions = load('sessions.json', {});
+0044│ let project = load('project.json', { version: 0, doc: { bpm: 100, sig: 4, tracks: {}, order: [], master: null, buses: null, production: null }, chat: [] });
+0045│ let audioIndex = load('audio-index.json', {});
+0046│ let settings = load('settings.json', { osc: { enabled: false, port: 9000 } });
+0047│ let lastCtlState = null;
+0048│ 
+0049│ /* ---------------- separación con IA (opcional) ----------------
+0050│  *  Demucs (htdemucs / htdemucs_6s): voz, batería, bajo, guitarra, piano, otros.
+0051│  *  audio-separator (UVR) encadenado: voz → voz principal + coros; otros → vientos
+0052│  *  (+ cuerdas si se configura un modelo con SONORA_STRINGS_MODEL).
+0053│  *  Corre en segundo plano: POST /api/separate inicia el trabajo, GET /api/separate/<id> informa.
+0054│  */
+0055│ const { spawn } = require('child_process');
+0056│ const os = require('os');
+0057│ /* La detección corre EN SEGUNDO PLANO, después de abrir: cargar la IA (torch) puede tardar
+0058│  * minutos en Windows y antes bloqueaba el arranque (la ventana quedaba negra y no abría). */
+0059│ /* En Windows los comandos pasan por cmd.exe: se arma UNA línea con cada parte entre comillas.
+0060│  * Así funcionan las carpetas con espacios («Tec Eventum», «Plugins Claude Code») y Node no
+0061│  * muestra el aviso DEP0190. En Mac/Linux se usa spawn normal, sin shell. */
+0062│ const WIN = process.platform === 'win32';
+0063│ const winQuote = (a) => (/^[\w.:\\/=+-]+$/.test(String(a)) ? String(a) : '"' + String(a).replace(/"/g, '\\"') + '"');
+0064│ function spawnCmd(parts, opts = {}) {
+0065│   if (WIN) return spawn(parts.map(winQuote).join(' '), { ...opts, shell: true, windowsHide: true });
+0066│   return spawn(parts[0], parts.slice(1), opts);
+0067│ }
+0068│ function tryCmd(c) {
+0069│   return new Promise((resolve) => {
+0070│     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
+0071│     try {
+0072│       const ch = spawnCmd([...c, '--help'], { stdio: 'ignore' });
+0073│       const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, 120000);
+0074│       ch.on('error', () => { clearTimeout(t); fin(false); });
+0075│       ch.on('exit', (code) => { clearTimeout(t); fin(code === 0); });
+0076│     } catch (e) { fin(false); }
+0077│   });
+0078│ }
+0079│ async function detectCmd(envVar, candidates) {
+0080│   if (process.env[envVar]) return process.env[envVar].split(' ');
+0081│   for (const c of candidates) if (await tryCmd(c)) return c;
+0082│   return null;
 0083│ }
-0084│ const SEP_MODELS = {
-0085│   karaoke: process.env.SONORA_KARAOKE_MODEL || 'UVR_MDXNET_KARA_2.onnx',
-0086│   winds: process.env.SONORA_WIND_MODEL || '17_HP-Wind_Inst-UVR.pth',
-0087│   strings: process.env.SONORA_STRINGS_MODEL || '',
-0088│ };
-0089│ const SEP_MODES = {
-0090│   4: { name: '4 pistas', stems: ['vocals', 'drums', 'bass', 'other'] },
-0091│   6: { name: '6 pistas', stems: ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] },
-0092│   full: { name: 'Completa', stems: ['vocals', 'backing', 'drums', 'bass', 'guitar', 'piano', 'winds', 'strings', 'other'] },
-0093│ };
-0094│ const STEM_LABEL = { vocals: 'Voz principal', backing: 'Coros', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarras', piano: 'Piano y teclados', winds: 'Vientos', strings: 'Cuerdas', other: 'Otros' };
-0095│ function runTool(cmd, args, onLine) {
-0096│   return new Promise((resolve, reject) => {
-0097│     const ch = spawnCmd([...cmd, ...args]);
-0098│     let err = '';
-0099│     const feed = (d) => { const t = String(d); err += t; if (err.length > 8000) err = err.slice(-4000); onLine?.(t); };
-0100│     ch.stderr.on('data', feed); ch.stdout.on('data', feed);
-0101│     ch.on('error', reject);
-0102│     ch.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.split('\n').map((x) => x.trim()).filter(Boolean).slice(-2).join(' ') || 'código ' + code))));
-0103│   });
-0104│ }
-0105│ function findStem(dir, name) {
-0106│   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
-0107│     const full = path.join(dir, f.name);
-0108│     if (f.isDirectory()) { const r = findStem(full, name); if (r) return r; }
-0109│     else if (f.name.replace(/\.[^.]+$/, '') === name) return full;
-0110│   }
-0111│   return null;
-0112│ }
-0113│ /** audio-separator deja dos archivos «nombre_(Etiqueta)_modelo.wav»: uno es el instrumento buscado y el otro el resto. */
-0114│ async function splitWith(model, input, outDir, onPct) {
-0115│   fs.mkdirSync(outDir, { recursive: true });
-0116│   await runTool(SEPARATOR, [input, '--model_filename', model, '--output_dir', outDir, '--output_format', 'WAV'], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) onPct(+m[1] / 100); });
-0117│   const files = fs.readdirSync(outDir).filter((f) => /\.wav$/i.test(f)).map((f) => ({ f: path.join(outDir, f), label: (f.match(/_\(([^)]+)\)/) || [])[1] || '' }));
-0118│   if (files.length < 2) throw new Error('el modelo ' + model + ' no generó las dos pistas');
-0119│   const isRest = (l) => /^(no[ _]|instrumental|other|without|rest)/i.test(l);
-0120│   const rest = files.find((x) => isRest(x.label)) || files[1], target = files.find((x) => x !== rest);
-0121│   return { target: target.f, rest: rest.f };
-0122│ }
-0123│ const jobs = new Map();
-0124│ let separating = false;
-0125│ async function runSeparation(job, input, work, name, me) {
-0126│   const set = (p, msg) => { job.progress = Math.max(job.progress, Math.min(0.99, p)); if (msg) job.msg = msg; };
-0127│   const want = SEP_MODES[job.mode];
-0128│   const six = job.mode !== '4' && job.mode !== 4;
-0129│   const stages = 1 + (job.mode === 'full' && SEPARATOR ? 2 + (SEP_MODELS.strings ? 1 : 0) : 0);
-0130│   let stage = 0;
-0131│   const stageP = (x) => (stage + x) / stages;
-0132│   set(0.02, six ? 'Separando en 6 pistas (IA)…' : 'Separando en 4 pistas (IA)…');
-0133│   const outDir = path.join(work, 'out');
-0134│   await runTool(DEMUCS, ['-n', six ? process.env.SONORA_DEMUCS_MODEL_6 || 'htdemucs_6s' : process.env.SONORA_DEMUCS_MODEL || 'htdemucs', '-o', outDir, input], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) set(stageP(+m[1] / 100) * 0.95); });
-0135│   const files = {};
-0136│   for (const st of six ? ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] : ['vocals', 'drums', 'bass', 'other']) {
-0137│     const f = findStem(outDir, st); if (!f) throw new Error('Demucs no generó la pista ' + st); files[st] = f;
-0138│   }
-0139│   stage++;
-0140│   if (job.mode === 'full' && SEPARATOR) {
-0141│     set(stageP(0), 'Separando voz principal y coros…');
-0142│     const v = await splitWith(SEP_MODELS.karaoke, files.vocals, path.join(work, 'kara'), (x) => set(stageP(x) * 0.95));
-0143│     files.vocals = v.target; files.backing = v.rest; stage++;
-0144│     set(stageP(0), 'Separando los vientos…');
-0145│     const w = await splitWith(SEP_MODELS.winds, files.other, path.join(work, 'wind'), (x) => set(stageP(x) * 0.95));
-0146│     files.winds = w.target; files.other = w.rest; stage++;
-0147│     if (SEP_MODELS.strings) {
-0148│       set(stageP(0), 'Separando las cuerdas…');
-0149│       const s2 = await splitWith(SEP_MODELS.strings, files.other, path.join(work, 'str'), (x) => set(stageP(x) * 0.95));
-0150│       files.strings = s2.target; files.other = s2.rest; stage++;
-0151│     }
-0152│   }
-0153│   const stems = {}, names = {};
-0154│   for (const st of want.stems) {
-0155│     if (!files[st]) continue;
-0156│     const id = 'u-sep-' + crypto.randomBytes(6).toString('hex') + '-' + st;
-0157│     fs.copyFileSync(files[st], audioPath(id));
-0158│     audioIndex[id] = { name: `${name.replace(/\.[^.]+$/, '')} · ${STEM_LABEL[st]}`, cat: 'Stems', type: 'audio/wav', by: me.id, at: Date.now() };
-0159│     stems[st] = id; names[st] = STEM_LABEL[st];
-0160│   }
-0161│   saveSoon('audio-index.json', () => audioIndex, 200);
-0162│   const missing = job.mode === 'full' ? ['backing', 'winds'].filter((k) => !stems[k]) : [];
-0163│   Object.assign(job, { state: 'done', progress: 1, msg: 'Listo', stems, names, note: missing.length ? 'Para separar coros y vientos instala también audio-separator (ver instalar-separacion-ia).' : SEP_MODELS.strings ? '' : 'Las cuerdas (violines) quedan en «Otros»: no hay un modelo libre fiable para aislarlas.' });
-0164│ }
-0165│ setInterval(() => { const now = Date.now(); for (const [id, j] of jobs) if (j.state !== 'running' && now - j.at > 3600e3) jobs.delete(id); }, 600e3).unref();
-0166│ 
-0167│ /* ---------------- roles y permisos ---------------- */
-0168│ const PERMS = ['arrange', 'allTracks', 'createTracks', 'mix', 'master', 'production', 'show', 'upload'];
-0169│ const ROLE_DEFAULTS = {
-0170│   admin: Object.fromEntries(PERMS.map((p) => [p, true])),
-0171│   productor: { arrange: true, allTracks: true, createTracks: true, mix: true, master: true, production: true, show: true, upload: true },
-0172│   musico: { arrange: true, allTracks: false, createTracks: true, mix: true, master: false, production: true, show: false, upload: true },
-0173│   operador: { arrange: false, allTracks: false, createTracks: false, mix: false, master: false, production: false, show: true, upload: false },
-0174│   oyente: { arrange: false, allTracks: false, createTracks: false, mix: false, master: false, production: false, show: false, upload: false },
-0175│ };
-0176│ const COLORS = ['#a78bfa', '#34d399', '#f472b6', '#fbbf24', '#60a5fa', '#fb923c', '#22d3ee', '#f87171'];
-0177│ const can = (u, p) => u && (u.role === 'admin' || !!u.perms?.[p]);
-0178│ function publicUser(u, full = false) {
-0179│   const base = { id: u.id, name: u.name, role: u.role, color: u.color };
-0180│   return full ? { ...base, username: u.username, perms: u.perms, tracks: u.tracks || [], createdAt: u.createdAt } : base;
-0181│ }
-0182│ function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
-0183│   return { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
-0184│ }
-0185│ function checkPassword(u, pw) {
-0186│   const h = crypto.scryptSync(pw, u.salt, 64);
-0187│   return crypto.timingSafeEqual(h, Buffer.from(u.hash, 'hex'));
-0188│ }
-0189│ function makeUser({ username, name, password, role = 'musico' }) {
-0190│   if (!/^[a-z0-9._-]{2,32}$/i.test(username || '')) throw new Error('Usuario: 2–32 letras, números, punto, guion o guion bajo');
-0191│   if (!password || password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
-0192│   if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw new Error('Ese usuario ya existe');
-0193│   if (!ROLE_DEFAULTS[role]) throw new Error('Rol no válido');
-0194│   const { salt, hash } = hashPassword(password);
-0195│   const u = { id: 'u' + crypto.randomBytes(6).toString('hex'), username, name: (name || username).slice(0, 40), role, perms: { ...ROLE_DEFAULTS[role] }, tracks: [], color: COLORS[users.length % COLORS.length], salt, hash, createdAt: Date.now() };
-0196│   users.push(u); save('users.json', users);
-0197│   return u;
-0198│ }
-0199│ 
-0200│ /* ---------------- sesiones ---------------- */
-0201│ function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=').map(decodeURIComponent)).filter((x) => x[0])); }
-0202│ function tokenOf(req, url) {
-0203│   const h = req.headers.authorization; if (h?.startsWith('Bearer ')) return h.slice(7);
-0204│   return url?.searchParams.get('token') || parseCookies(req).sonora_token || null;
-0205│ }
-0206│ function userOf(req, url) {
-0207│   const tok = tokenOf(req, url); const s = tok && sessions[tok];
-0208│   if (!s || s.exp < Date.now()) return null;
-0209│   return users.find((u) => u.id === s.uid) || null;
-0210│ }
-0211│ function newSession(u) {
-0212│   const tok = crypto.randomBytes(24).toString('hex');
-0213│   sessions[tok] = { uid: u.id, exp: Date.now() + 30 * 864e5 };
-0214│   for (const [k, v] of Object.entries(sessions)) if (v.exp < Date.now()) delete sessions[k];
-0215│   save('sessions.json', sessions);
-0216│   return tok;
-0217│ }
-0218│ 
-0219│ /* ---------------- utilidades HTTP ---------------- */
-0220│ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wav': 'audio/wav' };
-0221│ function send(res, code, body, headers = {}) {
-0222│   const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
-0223│   res.writeHead(code, { 'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
-0224│   res.end(isObj ? JSON.stringify(body) : body);
+0084│ let DEMUCS = process.env.SONORA_DEMUCS_CMD ? process.env.SONORA_DEMUCS_CMD.split(' ') : null;
+0085│ let SEPARATOR = process.env.SONORA_SEPARATOR_CMD ? process.env.SONORA_SEPARATOR_CMD.split(' ') : null;
+0086│ let aiChecking = true;
+0087│ async function detectAI() {
+0088│   DEMUCS = await detectCmd('SONORA_DEMUCS_CMD', [['demucs'], ['python3', '-m', 'demucs'], ['python', '-m', 'demucs'], ['py', '-m', 'demucs']]);
+0089│   SEPARATOR = DEMUCS ? await detectCmd('SONORA_SEPARATOR_CMD', [['audio-separator'], ['python3', '-m', 'audio_separator.utils.cli'], ['python', '-m', 'audio_separator.utils.cli'], ['py', '-m', 'audio_separator.utils.cli']]) : null;
+0090│   aiChecking = false;
+0091│   console.log(`  Separación IA: ${DEMUCS ? 'Demucs listo (4 y 6 pistas)' + (SEPARATOR ? ' + audio-separator (coros y vientos)' : '') : 'no instalada (opcional: instalar-separacion-ia)'}`);
+0092│ }
+0093│ const SEP_MODELS = {
+0094│   karaoke: process.env.SONORA_KARAOKE_MODEL || 'UVR_MDXNET_KARA_2.onnx',
+0095│   winds: process.env.SONORA_WIND_MODEL || '17_HP-Wind_Inst-UVR.pth',
+0096│   strings: process.env.SONORA_STRINGS_MODEL || '',
+0097│ };
+0098│ const SEP_MODES = {
+0099│   4: { name: '4 pistas', stems: ['vocals', 'drums', 'bass', 'other'] },
+0100│   6: { name: '6 pistas', stems: ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] },
+0101│   full: { name: 'Completa', stems: ['vocals', 'backing', 'drums', 'bass', 'guitar', 'piano', 'winds', 'strings', 'other'] },
+0102│ };
+0103│ const STEM_LABEL = { vocals: 'Voz principal', backing: 'Coros', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarras', piano: 'Piano y teclados', winds: 'Vientos', strings: 'Cuerdas', other: 'Otros' };
+0104│ function runTool(cmd, args, onLine) {
+0105│   return new Promise((resolve, reject) => {
+0106│     const ch = spawnCmd([...cmd, ...args]);
+0107│     let err = '';
+0108│     const feed = (d) => { const t = String(d); err += t; if (err.length > 8000) err = err.slice(-4000); onLine?.(t); };
+0109│     ch.stderr.on('data', feed); ch.stdout.on('data', feed);
+0110│     ch.on('error', reject);
+0111│     ch.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.split('\n').map((x) => x.trim()).filter(Boolean).slice(-2).join(' ') || 'código ' + code))));
+0112│   });
+0113│ }
+0114│ function findStem(dir, name) {
+0115│   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+0116│     const full = path.join(dir, f.name);
+0117│     if (f.isDirectory()) { const r = findStem(full, name); if (r) return r; }
+0118│     else if (f.name.replace(/\.[^.]+$/, '') === name) return full;
+0119│   }
+0120│   return null;
+0121│ }
+0122│ /** audio-separator deja dos archivos «nombre_(Etiqueta)_modelo.wav»: uno es el instrumento buscado y el otro el resto. */
+0123│ async function splitWith(model, input, outDir, onPct) {
+0124│   fs.mkdirSync(outDir, { recursive: true });
+0125│   await runTool(SEPARATOR, [input, '--model_filename', model, '--output_dir', outDir, '--output_format', 'WAV'], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) onPct(+m[1] / 100); });
+0126│   const files = fs.readdirSync(outDir).filter((f) => /\.wav$/i.test(f)).map((f) => ({ f: path.join(outDir, f), label: (f.match(/_\(([^)]+)\)/) || [])[1] || '' }));
+0127│   if (files.length < 2) throw new Error('el modelo ' + model + ' no generó las dos pistas');
+0128│   const isRest = (l) => /^(no[ _]|instrumental|other|without|rest)/i.test(l);
+0129│   const rest = files.find((x) => isRest(x.label)) || files[1], target = files.find((x) => x !== rest);
+0130│   return { target: target.f, rest: rest.f };
+0131│ }
+0132│ const jobs = new Map();
+0133│ let separating = false;
+0134│ async function runSeparation(job, input, work, name, me) {
+0135│   const set = (p, msg) => { job.progress = Math.max(job.progress, Math.min(0.99, p)); if (msg) job.msg = msg; };
+0136│   const want = SEP_MODES[job.mode];
+0137│   const six = job.mode !== '4' && job.mode !== 4;
+0138│   const stages = 1 + (job.mode === 'full' && SEPARATOR ? 2 + (SEP_MODELS.strings ? 1 : 0) : 0);
+0139│   let stage = 0;
+0140│   const stageP = (x) => (stage + x) / stages;
+0141│   set(0.02, six ? 'Separando en 6 pistas (IA)…' : 'Separando en 4 pistas (IA)…');
+0142│   const outDir = path.join(work, 'out');
+0143│   await runTool(DEMUCS, ['-n', six ? process.env.SONORA_DEMUCS_MODEL_6 || 'htdemucs_6s' : process.env.SONORA_DEMUCS_MODEL || 'htdemucs', '-o', outDir, input], (t) => { const m = [...t.matchAll(/(\d{1,3})%\|/g)].pop(); if (m) set(stageP(+m[1] / 100) * 0.95); });
+0144│   const files = {};
+0145│   for (const st of six ? ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] : ['vocals', 'drums', 'bass', 'other']) {
+0146│     const f = findStem(outDir, st); if (!f) throw new Error('Demucs no generó la pista ' + st); files[st] = f;
+0147│   }
+0148│   stage++;
+0149│   if (job.mode === 'full' && SEPARATOR) {
+0150│     set(stageP(0), 'Separando voz principal y coros…');
+0151│     const v = await splitWith(SEP_MODELS.karaoke, files.vocals, path.join(work, 'kara'), (x) => set(stageP(x) * 0.95));
+0152│     files.vocals = v.target; files.backing = v.rest; stage++;
+0153│     set(stageP(0), 'Separando los vientos…');
+0154│     const w = await splitWith(SEP_MODELS.winds, files.other, path.join(work, 'wind'), (x) => set(stageP(x) * 0.95));
+0155│     files.winds = w.target; files.other = w.rest; stage++;
+0156│     if (SEP_MODELS.strings) {
+0157│       set(stageP(0), 'Separando las cuerdas…');
+0158│       const s2 = await splitWith(SEP_MODELS.strings, files.other, path.join(work, 'str'), (x) => set(stageP(x) * 0.95));
+0159│       files.strings = s2.target; files.other = s2.rest; stage++;
+0160│     }
+0161│   }
+0162│   const stems = {}, names = {};
+0163│   for (const st of want.stems) {
+0164│     if (!files[st]) continue;
+0165│     const id = 'u-sep-' + crypto.randomBytes(6).toString('hex') + '-' + st;
+0166│     fs.copyFileSync(files[st], audioPath(id));
+0167│     audioIndex[id] = { name: `${name.replace(/\.[^.]+$/, '')} · ${STEM_LABEL[st]}`, cat: 'Stems', type: 'audio/wav', by: me.id, at: Date.now() };
+0168│     stems[st] = id; names[st] = STEM_LABEL[st];
+0169│   }
+0170│   saveSoon('audio-index.json', () => audioIndex, 200);
+0171│   const missing = job.mode === 'full' ? ['backing', 'winds'].filter((k) => !stems[k]) : [];
+0172│   Object.assign(job, { state: 'done', progress: 1, msg: 'Listo', stems, names, note: missing.length ? 'Para separar coros y vientos instala también audio-separator (ver instalar-separacion-ia).' : SEP_MODELS.strings ? '' : 'Las cuerdas (violines) quedan en «Otros»: no hay un modelo libre fiable para aislarlas.' });
+0173│ }
+0174│ setInterval(() => { const now = Date.now(); for (const [id, j] of jobs) if (j.state !== 'running' && now - j.at > 3600e3) jobs.delete(id); }, 600e3).unref();
+0175│ 
+0176│ /* ---------------- roles y permisos ---------------- */
+0177│ const PERMS = ['arrange', 'allTracks', 'createTracks', 'mix', 'master', 'production', 'show', 'upload'];
+0178│ const ROLE_DEFAULTS = {
+0179│   admin: Object.fromEntries(PERMS.map((p) => [p, true])),
+0180│   productor: { arrange: true, allTracks: true, createTracks: true, mix: true, master: true, production: true, show: true, upload: true },
+0181│   musico: { arrange: true, allTracks: false, createTracks: true, mix: true, master: false, production: true, show: false, upload: true },
+0182│   operador: { arrange: false, allTracks: false, createTracks: false, mix: false, master: false, production: false, show: true, upload: false },
+0183│   oyente: { arrange: false, allTracks: false, createTracks: false, mix: false, master: false, production: false, show: false, upload: false },
+0184│ };
+0185│ const COLORS = ['#a78bfa', '#34d399', '#f472b6', '#fbbf24', '#60a5fa', '#fb923c', '#22d3ee', '#f87171'];
+0186│ const can = (u, p) => u && (u.role === 'admin' || !!u.perms?.[p]);
+0187│ function publicUser(u, full = false) {
+0188│   const base = { id: u.id, name: u.name, role: u.role, color: u.color };
+0189│   return full ? { ...base, username: u.username, perms: u.perms, tracks: u.tracks || [], createdAt: u.createdAt } : base;
+0190│ }
+0191│ function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
+0192│   return { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
+0193│ }
+0194│ function checkPassword(u, pw) {
+0195│   const h = crypto.scryptSync(pw, u.salt, 64);
+0196│   return crypto.timingSafeEqual(h, Buffer.from(u.hash, 'hex'));
+0197│ }
+0198│ function makeUser({ username, name, password, role = 'musico' }) {
+0199│   if (!/^[a-z0-9._-]{2,32}$/i.test(username || '')) throw new Error('Usuario: 2–32 letras, números, punto, guion o guion bajo');
+0200│   if (!password || password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
+0201│   if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw new Error('Ese usuario ya existe');
+0202│   if (!ROLE_DEFAULTS[role]) throw new Error('Rol no válido');
+0203│   const { salt, hash } = hashPassword(password);
+0204│   const u = { id: 'u' + crypto.randomBytes(6).toString('hex'), username, name: (name || username).slice(0, 40), role, perms: { ...ROLE_DEFAULTS[role] }, tracks: [], color: COLORS[users.length % COLORS.length], salt, hash, createdAt: Date.now() };
+0205│   users.push(u); save('users.json', users);
+0206│   return u;
+0207│ }
+0208│ 
+0209│ /* ---------------- sesiones ---------------- */
+0210│ function parseCookies(req) { return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => { const i = c.indexOf('='); return i < 0 ? [] : [c.slice(0, i).trim(), safeDecode(c.slice(i + 1).trim())]; }).filter((x) => x[0] && x[1] != null)); }
+0211│ /* La sesión va en la cookie HttpOnly «sonora_token». La cabecera Bearer se sigue aceptando (pruebas, clientes antiguos);
+0212│  * el token en la URL solo en /ws (H-13). Se usa el primer candidato que corresponda a una sesión válida. */
+0213│ function tokenCandidates(req, url, allowQuery) {
+0214│   const out = [], h = req.headers.authorization;
+0215│   if (h?.startsWith('Bearer ')) out.push(h.slice(7));
+0216│   const c = parseCookies(req).sonora_token; if (c) out.push(c);
+0217│   if (allowQuery) { const q = url?.searchParams.get('token'); if (q) out.push(q); }
+0218│   return out;
+0219│ }
+0220│ const validSession = (tok) => { const s = tok && Object.prototype.hasOwnProperty.call(sessions, tok) && sessions[tok]; return s && s.exp >= Date.now() ? s : null; };
+0221│ function tokenOf(req, url, allowQuery = false) { return tokenCandidates(req, url, allowQuery).find(validSession) || null; }
+0222│ function userOf(req, url, allowQuery = false) {
+0223│   const s = validSession(tokenOf(req, url, allowQuery));
+0224│   return s ? users.find((u) => u.id === s.uid) || null : null;
 0225│ }
-0226│ function readBody(req, limit = 1e6) {
-0227│   return new Promise((resolve, reject) => {
-0228│     const chunks = []; let n = 0;
-0229│     req.on('data', (c) => { n += c.length; if (n > limit) { reject(new Error('Demasiado grande')); req.destroy(); } else chunks.push(c); });
-0230│     req.on('end', () => resolve(Buffer.concat(chunks)));
-0231│     req.on('error', reject);
-0232│   });
-0233│ }
-0234│ async function readJson(req, limit) { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
-0235│ const safeId = (id) => /^[A-Za-z0-9_.@:-]{3,120}$/.test(id);
-0236│ const audioPath = (id) => path.join(AUDIO, crypto.createHash('sha1').update(id).digest('hex') + '.bin');
-0237│ 
-0238│ function serveStatic(req, res, url) {
-0239│   let p = decodeURIComponent(url.pathname);
-0240│   if (p === '/') p = '/index.html';
-0241│   const full = path.normalize(path.join(ROOT, p));
-0242│   if (!full.startsWith(ROOT + path.sep) || full.startsWith(path.join(ROOT, 'server') + path.sep)) return send(res, 404, 'No encontrado');
-0243│   fs.stat(full, (err, st) => {
-0244│     if (err || !st.isFile()) return send(res, 404, 'No encontrado');
-0245│     res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-0246│     fs.createReadStream(full).pipe(res);
-0247│   });
-0248│ }
-0249│ 
-0250│ /* ---------------- copias de seguridad del proyecto ----------------
-0251│  *  Cada 10 minutos (si hubo cambios) y antes de crear o restaurar un proyecto.
-0252│  *  Se guardan en data/backups y se conservan las últimas 48. */
-0253│ const BACKUPS = path.join(DATA, 'backups');
-0254│ fs.mkdirSync(BACKUPS, { recursive: true });
-0255│ let backupVersion = project.version;
-0256│ function backupNow(why) {
-0257│   const at = new Date(), name = 'project-' + at.toISOString().replace(/[:.]/g, '-') + '.json';
-0258│   fs.writeFileSync(path.join(BACKUPS, name), JSON.stringify({ at: at.getTime(), why, version: project.version, doc: project.doc }));
-0259│   backupVersion = project.version;
-0260│   const all = fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort();
-0261│   all.slice(0, Math.max(0, all.length - 48)).forEach((f) => { try { fs.unlinkSync(path.join(BACKUPS, f)); } catch (e) { /* */ } });
-0262│   return name;
+0226│ function newSession(u) {
+0227│   const tok = crypto.randomBytes(24).toString('hex');
+0228│   sessions[tok] = { uid: u.id, exp: Date.now() + 30 * 864e5 };
+0229│   for (const [k, v] of Object.entries(sessions)) if (v.exp < Date.now()) delete sessions[k];
+0230│   save('sessions.json', sessions);
+0231│   return tok;
+0232│ }
+0233│ 
+0234│ /* ---------------- intentos de acceso (H-04) ----------------
+0235│  *  5 fallos seguidos con el mismo usuario desde la misma IP, o 20 desde la misma IP → espera creciente (30 s … 15 min). */
+0236│ const attempts = new Map();
+0237│ const clientIp = (req) => String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+0238│ const isLocal = (req) => ['127.0.0.1', '::1'].includes(clientIp(req));
+0239│ function loginBlocked(ip, who) {
+0240│   const now = Date.now();
+0241│   for (const k of [ip + '|' + who, ip + '|*']) { const a = attempts.get(k); if (a && a.until > now) return a.until - now; }
+0242│   return 0;
+0243│ }
+0244│ function loginFailed(ip, who) {
+0245│   const now = Date.now();
+0246│   for (const [k, max] of [[ip + '|' + who, 5], [ip + '|*', 20]]) {
+0247│     const a = attempts.get(k) || { n: 0, strikes: 0, until: 0, at: now };
+0248│     if (now - a.at > 15 * 60e3) { a.n = 0; a.strikes = 0; }
+0249│     a.n++; a.at = now;
+0250│     if (a.n >= max) { a.strikes++; a.n = 0; a.until = now + Math.min(15 * 60e3, 30e3 * 2 ** (a.strikes - 1)); logError('acceso', `bloqueo temporal para ${k.replace(/\|.*/, '')} tras ${max} fallos`); }
+0251│     attempts.set(k, a);
+0252│   }
+0253│   if (attempts.size > 5000) for (const [k, a] of attempts) if (a.until < now && now - a.at > 15 * 60e3) attempts.delete(k);
+0254│ }
+0255│ function loginOk(ip, who) { attempts.delete(ip + '|' + who); }
+0256│ 
+0257│ /* ---------------- utilidades HTTP ---------------- */
+0258│ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wav': 'audio/wav' };
+0259│ function send(res, code, body, headers = {}) {
+0260│   const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
+0261│   res.writeHead(code, { 'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+0262│   res.end(isObj ? JSON.stringify(body) : body);
 0263│ }
-0264│ setInterval(() => { if (project.version !== backupVersion) { try { backupNow('Copia automática'); } catch (e) { console.warn('copia', e.message); } } }, 10 * 60 * 1000);
-0265│ function listBackups() {
-0266│   return fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort().reverse().map((name) => {
-0267│     try { const b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); const tr = Object.values(b.doc?.tracks || {}); return { name, at: b.at, why: b.why, version: b.version, title: b.doc?.production?.title || 'Proyecto', tracks: tr.length, clips: tr.reduce((n, t) => n + (t.clips || []).length, 0) }; } catch (e) { return null; }
-0268│   }).filter(Boolean);
-0269│ }
-0270│ function replaceProject(doc, by, why) {
-0271│   if (project.doc && (Object.keys(project.doc.tracks || {}).length || project.doc.production)) backupNow('Antes de: ' + why);
-0272│   project.doc = { bpm: doc.bpm || 100, sig: doc.sig || 4, tracks: doc.tracks || {}, order: doc.order || [], master: doc.master || null, buses: doc.buses || null, production: doc.production || null, live: doc.live || null, pads: doc.pads || null, sampler: doc.sampler || null, funcion: doc.funcion || null, partitura: doc.partitura || null };
-0273│   project.version++; save('project.json', project);
-0274│   broadcast({ t: 'reload', name: by.name, why });
-0275│ }
-0276│ 
-0277│ /* ---------------- asistente (Claude) ---------------- */
-0278│ const assistant = require('./assistant').create({
-0279│   DATA, readJson, send,
-0280│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
-0281│ });
-0282│ 
-0283│ const freesound = require('./freesound').create({
-0284│   DATA, readJson, send, can: (u, k) => can(u, k),
-0285│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
-0286│ });
-0287│ const soundai = require('./soundai').create({
-0288│   DATA, readJson, send, can: (u, k) => can(u, k),
-0289│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
-0290│ });
-0291│ 
-0292│ /* ---------------- Fase 0 de Live: inventario del equipo (T7) ----------------
-0293│  *  Versiones de Node y Python y qué motor de tono/tempo de calidad (Rubber Band)
-0294│  *  está disponible. Corre en segundo plano y se guarda en memoria. */
-0295│ let labInventory = null, labRunning = null;
-0296│ function runOut(cmd, args, ms = 20000) {
-0297│   return new Promise((resolve) => {
-0298│     let out = '', done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok ? out.trim() : null); } };
-0299│     try {
-0300│       const ch = spawnCmd([cmd, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
-0301│       ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { out += d; });
-0302│       const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, ms);
-0303│       ch.on('error', () => { clearTimeout(t); fin(false); }); ch.on('exit', (c) => { clearTimeout(t); fin(c === 0); });
-0304│     } catch (e) { fin(false); }
-0305│   });
+0264│ function readBody(req, limit = 1e6) {
+0265│   return new Promise((resolve, reject) => {
+0266│     const chunks = []; let n = 0;
+0267│     req.on('data', (c) => { n += c.length; if (n > limit) { reject(new Error('Demasiado grande')); req.destroy(); } else chunks.push(c); });
+0268│     req.on('end', () => resolve(Buffer.concat(chunks)));
+0269│     req.on('error', reject);
+0270│   });
+0271│ }
+0272│ async function readJson(req, limit) { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch (e) { return {}; } }
+0273│ /* Tipos que se guardan y se sirven para /api/audio: solo audio (H-02: nunca HTML ni scripts). */
+0274│ const ALLOWED_AUDIO = /^(audio\/[a-z0-9.+-]+|application\/octet-stream)$/;
+0275│ const audioType = (t) => (ALLOWED_AUDIO.test(String(t || '').toLowerCase()) ? t : 'application/octet-stream');
+0276│ const safeId = (id) => /^[A-Za-z0-9_.@:-]{3,120}$/.test(id);
+0277│ const audioPath = (id) => path.join(AUDIO, crypto.createHash('sha1').update(id).digest('hex') + '.bin');
+0278│ 
+0279│ function serveStatic(req, res, url) {
+0280│   let p = safeDecode(url.pathname);
+0281│   if (p == null) return send(res, 400, 'Dirección no válida');
+0282│   if (p === '/') p = '/index.html';
+0283│   const full = path.normalize(path.join(ROOT, p));
+0284│   const hidden = ['server', 'pruebas', path.join('docs', 'evaluacion')].some((d) => full.startsWith(path.join(ROOT, d) + path.sep));
+0285│   if (!full.startsWith(ROOT + path.sep) || hidden) return send(res, 404, 'No encontrado');
+0286│   fs.stat(full, (err, st) => {
+0287│     if (err || !st.isFile()) return send(res, 404, 'No encontrado');
+0288│     res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+0289│     fs.createReadStream(full).pipe(res);
+0290│   });
+0291│ }
+0292│ 
+0293│ /* ---------------- copias de seguridad del proyecto ----------------
+0294│  *  Cada 10 minutos (si hubo cambios) y antes de crear o restaurar un proyecto.
+0295│  *  Se guardan en data/backups y se conservan las últimas 48. */
+0296│ const BACKUPS = path.join(DATA, 'backups');
+0297│ fs.mkdirSync(BACKUPS, { recursive: true });
+0298│ let backupVersion = project.version;
+0299│ function backupNow(why) {
+0300│   const at = new Date(), name = 'project-' + at.toISOString().replace(/[:.]/g, '-') + '.json';
+0301│   fs.writeFileSync(path.join(BACKUPS, name), JSON.stringify({ at: at.getTime(), why, version: project.version, doc: project.doc }));
+0302│   backupVersion = project.version;
+0303│   const all = fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort();
+0304│   all.slice(0, Math.max(0, all.length - 48)).forEach((f) => { try { fs.unlinkSync(path.join(BACKUPS, f)); } catch (e) { /* */ } });
+0305│   return name;
 0306│ }
-0307│ async function inventory() {
-0308│   const inv = { node: process.version, os: `${os.type()} ${os.release()} (${process.platform} ${process.arch})`, cpus: os.cpus().length, ramGB: +(os.totalmem() / 1073741824).toFixed(1), python: null, pythonCmd: null, pedalboard: null, pyrubberband: null, rubberbandCli: null, ffmpeg: null, ffmpegRubberband: false, recommendation: null };
-0309│   for (const c of (WIN ? ['python', 'py', 'python3'] : ['python3', 'python'])) { const v = await runOut(c, ['--version']); if (v) { inv.python = v.replace(/^Python\s*/i, ''); inv.pythonCmd = c; break; } }
-0310│   if (inv.pythonCmd) {
-0311│     inv.pedalboard = await runOut(inv.pythonCmd, ['-c', 'import pedalboard;print(pedalboard.__version__)']);
-0312│     inv.pyrubberband = await runOut(inv.pythonCmd, ['-c', 'import pyrubberband;print("ok")']);
-0313│   }
-0314│   inv.rubberbandCli = (await runOut('rubberband', ['--version']))?.split('\n')[0] || null;
-0315│   const ff = await runOut('ffmpeg', ['-hide_banner', '-version']); inv.ffmpeg = ff ? ff.split('\n')[0] : null;
-0316│   if (ff) inv.ffmpegRubberband = /rubberband/.test((await runOut('ffmpeg', ['-hide_banner', '-filters'])) || '');
-0317│   inv.recommendation = inv.pedalboard ? 'pedalboard (Rubber Band incluido)' : inv.pyrubberband && inv.rubberbandCli ? 'pyrubberband + binario rubberband' : inv.ffmpegRubberband ? 'ffmpeg con filtro rubberband' : 'Ninguno instalado: Soli usa su motor propio en el navegador. Para Rubber Band: pip install pedalboard';
-0318│   return inv;
-0319│ }
-0320│ 
-0321│ /* ---------------- Live: pre-render de tono/tempo con Rubber Band (si está) ---------------- */
-0322│ const PB_SCRIPT = 'import sys\nfrom pedalboard import time_stretch\nfrom pedalboard.io import AudioFile\ni,o,st,tp=sys.argv[1:5]\nwith AudioFile(i) as f:\n  a=f.read(f.frames); sr=f.samplerate\ny=time_stretch(a, sr, stretch_factor=float(tp), pitch_shift_in_semitones=float(st), high_quality=True)\nwith AudioFile(o, "w", sr, y.shape[0], bit_depth=24) as f:\n  f.write(y)\n';
-0323│ async function renderEngine() {
-0324│   if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
-0325│   if (labInventory.pedalboard) return { engine: 'pedalboard', label: 'Rubber Band (pedalboard)' };
-0326│   if (labInventory.ffmpegRubberband) return { engine: 'ffmpeg', label: 'Rubber Band (ffmpeg)' };
-0327│   return { engine: null, label: 'motor del navegador' };
-0328│ }
-0329│ async function liveRender(buf, semis, tempo) {
-0330│   const eng = await renderEngine(); if (!eng.engine) throw new Error('No hay Rubber Band en esta PC');
-0331│   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-render-')), inp = path.join(work, 'in.wav'), out = path.join(work, 'out.wav');
-0332│   try {
-0333│     fs.writeFileSync(inp, buf);
-0334│     let ok;
-0335│     if (eng.engine === 'pedalboard') { const sc = path.join(work, 'r.py'); fs.writeFileSync(sc, PB_SCRIPT); ok = await runOut(labInventory.pythonCmd, [sc, inp, out, String(semis), String(tempo)], 600000); }
-0336│     else ok = await runOut('ffmpeg', ['-hide_banner', '-y', '-i', inp, '-af', `rubberband=pitch=${Math.pow(2, semis / 12).toFixed(6)}:tempo=${(+tempo).toFixed(6)}:pitchq=quality:transients=crisp`, '-c:a', 'pcm_s24le', out], 600000);
-0337│     if (ok === null || !fs.existsSync(out)) throw new Error('El render falló');
-0338│     return fs.readFileSync(out);
-0339│   } finally { fs.rmSync(work, { recursive: true, force: true }); }
-0340│ }
-0341│ 
-0342│ /* ---------------- API ---------------- */
-0343│ async function api(req, res, url) {
-0344│   const p = url.pathname, m = req.method, me = userOf(req, url);
-0345│   try {
-0346│     if (p === '/api/lab/inventory') {
-0347│       if (url.searchParams.get('refresh')) labInventory = null;
-0348│       if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
-0349│       return send(res, 200, labInventory);
-0350│     }
-0351│     if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
-0352│     if (p === '/api/setup' && m === 'POST') {
-0353│       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
-0354│       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
-0355│       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
-0356│     }
-0357│     if (p === '/api/login' && m === 'POST') {
-0358│       const b = await readJson(req);
-0359│       const u = users.find((x) => x.username.toLowerCase() === String(b.username || '').toLowerCase());
-0360│       if (!u || !checkPassword(u, String(b.password || ''))) { await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
-0361│       const tok = newSession(u);
-0362│       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
-0363│     }
-0364│     if (!me) return send(res, 401, { error: 'Inicia sesión' });
-0365│     if (p === '/api/logout' && m === 'POST') { delete sessions[tokenOf(req, url)]; save('sessions.json', sessions); return send(res, 200, { ok: true }, { 'Set-Cookie': 'sonora_token=; Path=/; Max-Age=0' }); }
-0366│     if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) });
-0367│     if (p === '/api/me/password' && m === 'POST') {
-0368│       const b = await readJson(req);
-0369│       if (!checkPassword(me, String(b.current || ''))) return send(res, 400, { error: 'La contraseña actual no es correcta' });
-0370│       if (!b.password || b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' });
-0371│       Object.assign(me, hashPassword(b.password)); save('users.json', users); return send(res, 200, { ok: true });
-0372│     }
-0373│     if (p === '/api/users' && m === 'GET') return send(res, 200, { users: users.map((u) => publicUser(u, me.role === 'admin')), roles: Object.keys(ROLE_DEFAULTS), perms: PERMS, defaults: ROLE_DEFAULTS });
-0374│     if (p === '/api/users' && m === 'POST') {
-0375│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador puede crear usuarios' });
-0376│       const u = makeUser(await readJson(req)); broadcastUsers(); return send(res, 200, { user: publicUser(u, true) });
-0377│     }
-0378│     const um = p.match(/^\/api\/users\/([\w-]+)$/);
-0379│     if (um) {
-0380│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador gestiona usuarios' });
-0381│       const u = users.find((x) => x.id === um[1]); if (!u) return send(res, 404, { error: 'No existe' });
-0382│       if (m === 'PATCH') {
-0383│         const b = await readJson(req);
-0384│         if (b.role && ROLE_DEFAULTS[b.role]) { if (u.role === 'admin' && b.role !== 'admin' && users.filter((x) => x.role === 'admin').length === 1) return send(res, 400, { error: 'Debe quedar al menos un administrador' }); u.role = b.role; if (!b.perms) u.perms = { ...ROLE_DEFAULTS[b.role] }; }
-0385│         if (b.perms) u.perms = Object.fromEntries(PERMS.map((k) => [k, !!b.perms[k]]));
-0386│         if (Array.isArray(b.tracks)) u.tracks = b.tracks.filter((x) => typeof x === 'string').slice(0, 200);
-0387│         if (b.name) u.name = String(b.name).slice(0, 40);
-0388│         if (b.password) { if (b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' }); Object.assign(u, hashPassword(b.password)); }
-0389│         save('users.json', users); broadcastUsers(); pushMe(u);
-0390│         return send(res, 200, { user: publicUser(u, true) });
-0391│       }
-0392│       if (m === 'DELETE') {
-0393│         if (u.id === me.id) return send(res, 400, { error: 'No puedes eliminarte a ti mismo' });
-0394│         users = users.filter((x) => x !== u); for (const [k, v] of Object.entries(sessions)) if (v.uid === u.id) delete sessions[k];
-0395│         save('users.json', users); save('sessions.json', sessions); broadcastUsers();
-0396│         for (const c of clients) if (c.user.id === u.id) c.close();
-0397│         return send(res, 200, { ok: true });
-0398│       }
-0399│     }
-0400│     if (await assistant.handle(p, m, req, res, me)) return;
-0401│     if (await soundai.handle(p, m, req, res, me)) return;
-0402│     if (await freesound.handle(p, m, req, res, me, url)) return;
-0403│     if (p === '/api/console' && m === 'GET') return send(res, 200, settings.console || { host: '', port: 10023, model: 'x32' });
-0404│     if (p === '/api/console' && m === 'POST') {
-0405│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador configura la consola' });
-0406│       const b = await readJson(req);
-0407│       settings.console = { host: String(b.host || '').trim().slice(0, 64), port: Math.min(65535, Math.max(1, +b.port || 10023)), model: String(b.model || 'x32').slice(0, 20) };
-0408│       save('settings.json', settings); return send(res, 200, settings.console);
-0409│     }
-0410│     if (p === '/api/console/send' && m === 'POST') {
-0411│       if (me.role !== 'admin' && !can(me, 'show') && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso para operar la función' });
-0412│       const b = await readJson(req);
-0413│       try { return send(res, 200, { sent: consoleSend((Array.isArray(b.lines) ? b.lines : String(b.lines || '').split('\n')).slice(0, 64)) }); } catch (e) { return send(res, 400, { error: e.message }); }
-0414│     }
-0415│     if (p === '/api/live/render-info' && m === 'GET') return send(res, 200, await renderEngine());
-0416│     if (p === '/api/live/render' && m === 'POST') {
-0417│       const semis = Math.max(-12, Math.min(12, +url.searchParams.get('semis') || 0)), tempo = Math.max(0.5, Math.min(2, +url.searchParams.get('tempo') || 1));
-0418│       try { const outBuf = await liveRender(await readBody(req, 700 * 1024 * 1024), semis, tempo); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }); return res.end(outBuf); }
-0419│       catch (e) { return send(res, 400, { error: e.message }); }
-0420│     }
-0421│     if (p === '/api/backups' && m === 'GET') {
-0422│       if (me.role !== 'admin' && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso' });
-0423│       return send(res, 200, { backups: listBackups() });
-0424│     }
-0425│     if (p === '/api/backups' && m === 'POST') {
-0426│       if (me.role !== 'admin' && !can(me, 'production') && !can(me, 'show')) return send(res, 403, { error: 'Sin permiso' });
-0427│       const { why } = await readJson(req);
-0428│       return send(res, 200, { ok: true, name: backupNow(String(why || 'Versión guardada').slice(0, 120)) });
-0429│     }
-0430│     if (p === '/api/backups/restore' && m === 'POST') {
-0431│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador restaura copias' });
-0432│       const { name } = await readJson(req);
-0433│       if (!/^project-[\w-]+\.json$/.test(name || '')) return send(res, 400, { error: 'Copia no válida' });
-0434│       let b; try { b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch (e) { return send(res, 404, { error: 'No existe esa copia' }); }
-0435│       replaceProject(b.doc, me, 'restauró una copia de seguridad');
-0436│       return send(res, 200, { ok: true });
-0437│     }
-0438│     if (p === '/api/project/new' && m === 'POST') {
-0439│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador crea proyectos' });
-0440│       const { doc } = await readJson(req, 50e6);
-0441│       if (!doc || typeof doc !== 'object') return send(res, 400, { error: 'Proyecto no válido' });
-0442│       replaceProject(doc, me, 'creó un proyecto nuevo');
-0443│       return send(res, 200, { ok: true });
-0444│     }
-0445│     if (p === '/api/settings' && m === 'GET') return send(res, 200, settings);
-0446│     if (p === '/api/settings' && m === 'POST') {
-0447│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
-0448│       const b = await readJson(req);
-0449│       if (b.osc) { settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)) }; startOsc(); }
-0450│       save('settings.json', settings); return send(res, 200, settings);
-0451│     }
-0452│     if (p === '/api/separate' && m === 'POST') {
-0453│       if (!DEMUCS) return send(res, 400, { error: aiChecking ? 'Soli todavía está revisando si la IA está instalada; espera unos segundos e intenta de nuevo' : 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
-0454│       if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
-0455│       if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
-0456│       const mode = SEP_MODES[url.searchParams.get('mode')] ? url.searchParams.get('mode') : '4';
-0457│       const name = (url.searchParams.get('name') || 'cancion').replace(/[^\w.\- ]+/g, '_').slice(0, 80) || 'cancion';
-0458│       const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-sep-'));
-0459│       const input = path.join(work, name.replace(/\.[^.]+$/, '') + '.wav');
-0460│       try { fs.writeFileSync(input, await readBody(req, 600 * 1024 * 1024)); } catch (e) { fs.rmSync(work, { recursive: true, force: true }); throw e; }
-0461│       const id = crypto.randomBytes(8).toString('hex');
-0462│       const job = { id, mode, state: 'running', progress: 0, msg: 'Preparando…', at: Date.now(), by: me.id };
-0463│       jobs.set(id, job); separating = true;
-0464│       runSeparation(job, input, work, name, me)
-0465│         .catch((e) => Object.assign(job, { state: 'error', error: 'La IA falló: ' + e.message }))
-0466│         .finally(() => { separating = false; job.at = Date.now(); fs.rmSync(work, { recursive: true, force: true }); });
-0467│       return send(res, 202, { job: id });
-0468│     }
-0469│     const sj = p.match(/^\/api\/separate\/([a-f0-9]+)$/);
-0470│     if (sj && m === 'GET') { const j = jobs.get(sj[1]); if (!j) return send(res, 404, { error: 'Trabajo no encontrado' }); const { by, ...pub } = j; void by; return send(res, 200, pub); }
-0471│     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
-0472│     const am = p.match(/^\/api\/audio\/(.+)$/);
-0473│     if (am) {
-0474│       const id = decodeURIComponent(am[1]); if (!safeId(id)) return send(res, 400, { error: 'id no válido' });
-0475│       if (m === 'GET') {
-0476│         const f = audioPath(id); if (!fs.existsSync(f)) return send(res, 404, { error: 'No existe' });
-0477│         const meta = audioIndex[id] || {};
-0478│         res.writeHead(200, { 'Content-Type': meta.type || 'audio/wav', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
-0479│         return fs.createReadStream(f).pipe(res);
-0480│       }
-0481│       if (m === 'PUT') {
-0482│         if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
-0483│         if (audioIndex[id]) return send(res, 200, { ok: true, exists: true });
-0484│         const body = await readBody(req, 400 * 1024 * 1024);
-0485│         fs.writeFileSync(audioPath(id), body);
-0486│         audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: req.headers['content-type'] || 'audio/wav', by: me.id, at: Date.now(), size: body.length };
-0487│         saveSoon('audio-index.json', () => audioIndex, 200);
-0488│         broadcast({ t: 'audio', id }); // avisa a quien estuviera esperando este audio
-0489│         return send(res, 200, { ok: true });
-0490│       }
-0491│       if (m === 'HEAD') { res.writeHead(audioIndex[id] ? 200 : 404); return res.end(); }
-0492│     }
-0493│     return send(res, 404, { error: 'Ruta no encontrada' });
-0494│   } catch (e) { return send(res, 400, { error: e.message }); }
-0495│ }
-0496│ 
-0497│ /* ---------------- WebSocket (RFC 6455, mínimo) ---------------- */
-0498│ const clients = new Set();
-0499│ function wsAccept(req, socket, user) {
-0500│   const key = req.headers['sec-websocket-key'];
-0501│   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-0502│   socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${accept}`, '', ''].join('\r\n'));
-0503│   socket.setNoDelay(true);
-0504│   const c = { socket, user, buf: Buffer.alloc(0), frag: [], presence: {}, alive: true };
-0505│   c.send = (obj) => { if (!socket.destroyed) socket.write(frame(Buffer.from(JSON.stringify(obj)), 1)); };
-0506│   c.close = () => { try { socket.write(frame(Buffer.alloc(0), 8)); } catch (e) { /* */ } socket.destroy(); };
-0507│   socket.on('data', (d) => { c.buf = Buffer.concat([c.buf, d]); parseFrames(c); });
-0508│   const bye = () => { if (clients.delete(c)) broadcastPresence(); };
-0509│   socket.on('close', bye); socket.on('error', bye);
-0510│   clients.add(c);
-0511│   c.send({ t: 'hello', me: publicUser(user, true), users: users.map((u) => publicUser(u)), version: project.version, online: onlineList() });
-0512│   if (lastCtlState) c.send({ t: 'ctlstate', state: lastCtlState });
-0513│   broadcastPresence();
-0514│ }
-0515│ function frame(payload, opcode) {
-0516│   const n = payload.length; let head;
-0517│   if (n < 126) head = Buffer.from([0x80 | opcode, n]);
-0518│   else if (n < 65536) { head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(n, 2); }
-0519│   else { head = Buffer.alloc(10); head[0] = 0x80 | opcode; head[1] = 127; head.writeBigUInt64BE(BigInt(n), 2); }
-0520│   return Buffer.concat([head, payload]);
-0521│ }
-0522│ function parseFrames(c) {
-0523│   for (;;) {
-0524│     const b = c.buf; if (b.length < 2) return;
-0525│     const fin = b[0] & 0x80, op = b[0] & 0x0f, masked = b[1] & 0x80; let len = b[1] & 0x7f, off = 2;
-0526│     if (len === 126) { if (b.length < 4) return; len = b.readUInt16BE(2); off = 4; }
-0527│     else if (len === 127) { if (b.length < 10) return; len = Number(b.readBigUInt64BE(2)); off = 10; }
-0528│     if (len > 64 * 1024 * 1024) return c.close();
-0529│     const need = off + (masked ? 4 : 0) + len; if (b.length < need) return;
-0530│     let payload = b.subarray(off + (masked ? 4 : 0), need);
-0531│     if (masked) { const mask = b.subarray(off, off + 4); payload = Buffer.from(payload); for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3]; }
-0532│     c.buf = b.subarray(need);
-0533│     if (op === 8) return c.close();
-0534│     if (op === 9) { c.socket.write(frame(payload, 10)); continue; }
-0535│     if (op === 10) { c.alive = true; continue; }
-0536│     if (op === 0 || op === 1) {
-0537│       c.frag.push(payload);
-0538│       if (fin) { const msg = Buffer.concat(c.frag).toString('utf8'); c.frag = []; try { onMessage(c, JSON.parse(msg)); } catch (e) { /* mensaje inválido */ } }
-0539│     }
-0540│   }
-0541│ }
-0542│ setInterval(() => { for (const c of clients) { if (!c.alive) { c.close(); continue; } c.alive = false; try { c.socket.write(frame(Buffer.alloc(0), 9)); } catch (e) { /* */ } } }, 30000);
-0543│ 
-0544│ function onlineList() {
-0545│   const seen = new Map();
-0546│   for (const c of clients) seen.set(c.user.id, { ...publicUser(c.user), ...c.presence });
-0547│   return [...seen.values()];
-0548│ }
-0549│ const broadcast = (obj, except) => { for (const c of clients) if (c !== except) c.send(obj); };
-0550│ const broadcastPresence = () => broadcast({ t: 'presence', online: onlineList() });
-0551│ const broadcastUsers = () => broadcast({ t: 'users', users: users.map((u) => publicUser(u)) });
-0552│ const pushMe = (u) => { for (const c of clients) if (c.user.id === u.id) { c.user = u; c.send({ t: 'me', me: publicUser(u, true) }); } };
-0553│ 
-0554│ /* ---------------- validación de cambios ---------------- */
-0555│ const MIX_KEYS = ['volDb', 'pan', 'mute', 'solo', 'fx'];
-0556│ function ownsTrack(u, t) { return can(u, 'allTracks') || (u.tracks || []).includes(t.id) || t.createdBy === u.id; }
-0557│ function trackChangeAllowed(u, old, next) {
-0558│   if (u.role === 'admin') return true;
-0559│   if (!old) return can(u, 'createTracks');
-0560│   if (!ownsTrack(u, old)) return false;
-0561│   if (!next) return can(u, 'createTracks');
-0562│   const keys = new Set([...Object.keys(old), ...Object.keys(next)]);
-0563│   for (const k of keys) {
-0564│     if (k === 'createdBy') continue;
-0565│     if (JSON.stringify(old[k]) === JSON.stringify(next[k])) continue;
-0566│     if (MIX_KEYS.includes(k)) { if (!can(u, 'mix')) return false; } else if (!can(u, 'arrange')) return false;
-0567│   }
-0568│   return true;
-0569│ }
-0570│ function onMessage(c, msg) {
-0571│   const u = c.user, doc = project.doc;
-0572│   if (msg.t === 'patch' && msg.ops) {
-0573│     const ops = msg.ops, ok = {}, rej = {};
-0574│     if (ops.tracks) {
-0575│       for (const [id, next] of Object.entries(ops.tracks)) {
-0576│         if (!/^[\w-]{2,80}$/.test(id)) continue;
-0577│         const old = doc.tracks[id] || null;
-0578│         if (trackChangeAllowed(u, old, next)) {
-0579│           if (next) { next.id = id; next.createdBy = old?.createdBy || next.createdBy || u.id; doc.tracks[id] = next; if (!doc.order.includes(id)) doc.order.push(id); }
-0580│           else { delete doc.tracks[id]; doc.order = doc.order.filter((x) => x !== id); }
-0581│           (ok.tracks = ok.tracks || {})[id] = next;
-0582│         } else (rej.tracks = rej.tracks || {})[id] = old;
-0583│       }
-0584│     }
-0585│     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
-0586│     const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show', partitura: 'arrange' };
-0587│     for (const [k, perm] of Object.entries(simple)) {
-0588│       if (!(k in ops)) continue;
-0589│       if (can(u, perm)) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
-0590│     }
-0591│     if (Object.keys(ok).length) { project.version++; broadcast({ t: 'patch', from: u.id, ops: ok, version: project.version }, c); saveSoon('project.json', () => project); }
-0592│     if (Object.keys(rej).length) c.send({ t: 'reject', ops: rej, version: project.version });
-0593│     c.send({ t: 'ack', version: project.version });
-0594│     return;
-0595│   }
-0596│   if (msg.t === 'presence') { c.presence = { view: String(msg.view || '').slice(0, 20), track: String(msg.track || '').slice(0, 80) }; broadcastPresence(); return; }
-0597│   if (msg.t === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
-0598│     const m = { from: u.id, name: u.name, color: u.color, text: msg.text.slice(0, 2000), at: Date.now() };
-0599│     project.chat.push(m); if (project.chat.length > 300) project.chat.shift();
-0600│     broadcast({ t: 'chat', msg: m }); saveSoon('project.json', () => project); return;
-0601│   }
-0602│   if (msg.t === 'transport') { broadcast({ t: 'transport', from: u.id, name: u.name, action: msg.action, beat: +msg.beat || 0, bpm: +msg.bpm || 0 }, c); return; }
-0603│   if (msg.t === 'control') { if (can(u, 'show')) broadcast({ t: 'control', from: u.name, pad: msg.pad, release: !!msg.release, action: msg.action, arg: msg.arg, control: msg.control, value: msg.value }, c); return; }
-0604│   if (msg.t === 'ctlstate') { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
-0605│   if (msg.t === 'cue' && can(u, 'show')) { broadcast({ t: 'cue', from: u.id, name: u.name, code: String(msg.code).slice(0, 20) }, c); }
-0606│ }
-0607│ 
-0608│ /* ---------------- servidor ---------------- */
-0609│ const server = http.createServer((req, res) => {
-0610│   const url = new URL(req.url, 'http://x');
-0611│   if (url.pathname.startsWith('/api/')) return api(req, res, url);
-0612│   return serveStatic(req, res, url);
-0613│ });
-0614│ server.on('upgrade', (req, socket) => {
-0615│   const url = new URL(req.url, 'http://x');
-0616│   if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
-0617│   const u = userOf(req, url);
-0618│   if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
-0619│   wsAccept(req, socket, u);
-0620│ });
-0621│ /* ---------------- puente OSC (UDP) ---------------- */
-0622│ const dgram = require('dgram');
-0623│ let oscSock = null;
-0624│ function oscString(buf, off) { let end = off; while (end < buf.length && buf[end] !== 0) end++; return [buf.toString('utf8', off, end), (end + 4) & ~3]; }
-0625│ function parseOsc(buf, out = []) {
-0626│   let [addr, off] = oscString(buf, 0);
-0627│   if (addr === '#bundle') { off = 16; while (off + 4 <= buf.length) { const n = buf.readInt32BE(off); off += 4; parseOsc(buf.subarray(off, off + n), out); off += n; } return out; }
-0628│   let tags = ''; if (off < buf.length && buf[off] === 44) { [tags, off] = oscString(buf, off); tags = tags.slice(1); }
-0629│   const args = [];
-0630│   for (const t of tags) {
-0631│     if (t === 'i') { args.push(buf.readInt32BE(off)); off += 4; } else if (t === 'f') { args.push(buf.readFloatBE(off)); off += 4; }
-0632│     else if (t === 's') { let v; [v, off] = oscString(buf, off); args.push(v); } else if (t === 'T') args.push(1); else if (t === 'F') args.push(0);
-0633│     else if (t === 'd') { args.push(buf.readDoubleBE(off)); off += 8; } else if (t === 'h') { off += 8; args.push(0); }
-0634│   }
-0635│   out.push({ addr, args });
-0636│   return out;
-0637│ }
-0638│ const OSC_MAP = { '/sonora/go': 'cue-go', '/sonora/fade': 'cue-fade', '/sonora/panic': 'cue-panic', '/sonora/live/play': 'live-toggle', '/sonora/live/next': 'live-next-section', '/sonora/live/prev': 'live-prev-section', '/sonora/live/repeat': 'live-repeat', '/sonora/live/song/next': 'live-next-song', '/sonora/live/song/prev': 'live-prev-song', '/sonora/tap': 'tap' };
-0639│ function oscToControl({ addr, args }) {
-0640│   const v = args.length ? +args[0] : 1, a = addr.toLowerCase();
-0641│   let m;
-0642│   if ((m = a.match(/^\/sonora\/pad\/(\d+)$/))) return { pad: +m[1] - 1, value: v > 0 ? Math.min(1, v) : 0, release: v <= 0 };
-0643│   if ((m = a.match(/^\/sonora\/fader\/(.+)$/))) return { control: addr.slice('/sonora/fader/'.length), value: Math.max(0, Math.min(1, v)) };
-0644│   if (v <= 0) return null; // los botones de TouchOSC envían 0 al soltar
-0645│   if ((m = a.match(/^\/sonora\/section\/(\d+)$/))) return { action: 'live-section', arg: +m[1] - 1 };
-0646│   if ((m = a.match(/^\/sonora\/cue\/(.+)$/))) return { action: 'cue-fire', arg: addr.split('/').pop().toUpperCase() };
-0647│   if ((m = a.match(/^\/sonora\/action\/([\w:-]+)$/))) return { action: addr.split('/').pop(), arg: typeof args[0] === 'string' ? args[0] : args[1] };
-0648│   if (OSC_MAP[a]) return { action: OSC_MAP[a] };
-0649│   return null;
-0650│ }
-0651│ function startOsc() {
-0652│   if (oscSock) { try { oscSock.close(); } catch (e) { /* */ } oscSock = null; }
-0653│   if (!settings.osc?.enabled) return;
-0654│   oscSock = dgram.createSocket('udp4');
-0655│   oscSock.on('message', (buf) => { try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
-0656│   oscSock.on('error', (e) => { console.log('  OSC: ' + e.message); });
-0657│   oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
-0658│ }
-0659│ startOsc();
-0660│ 
-0661│ /* ---------------- Envío OSC a la consola (Control Send compartido por Función y Live) ----------------
-0662│  *  Una línea por mensaje: «/ch/01/mix/on 0» o con tipos explícitos «/ch/01/mix/fader ,f 0.75».
-0663│  *  Los números enteros van como i, los decimales como f y el resto como texto. */
-0664│ const oscPad = (b) => Buffer.concat([b, Buffer.alloc(4 - (b.length % 4))]);
-0665│ function encodeOsc(addr, args, tags) {
-0666│   const parts = [oscPad(Buffer.from(addr))];
-0667│   const ts = tags || args.map((a) => (typeof a === 'number' ? (Number.isInteger(a) ? 'i' : 'f') : 's')).join('');
-0668│   parts.push(oscPad(Buffer.from(',' + ts)));
-0669│   args.forEach((a, i) => { const t = ts[i]; if (t === 'i') { const b = Buffer.alloc(4); b.writeInt32BE(Math.round(+a)); parts.push(b); } else if (t === 'f') { const b = Buffer.alloc(4); b.writeFloatBE(+a); parts.push(b); } else parts.push(oscPad(Buffer.from(String(a)))); });
-0670│   return Buffer.concat(parts);
-0671│ }
-0672│ function parseOscLine(line) {
-0673│   const tok = line.trim().match(/"[^"]*"|\S+/g) || [];
-0674│   const addr = tok.shift(); if (!addr || addr[0] !== '/') return null;
-0675│   let tags = null; if (tok[0] && tok[0][0] === ',') tags = tok.shift().slice(1);
-0676│   const args = tok.map((t, i) => { if (t[0] === '"') return t.slice(1, -1); const ty = tags?.[i]; if (ty === 's') return t; if (ty === 'i' || ty === 'f' || /^-?\d+(\.\d+)?$/.test(t)) return ty === 'i' ? parseInt(t, 10) : ty === 'f' ? parseFloat(t) : (t.includes('.') ? parseFloat(t) : parseInt(t, 10)); return t; });
-0677│   if (tags && tags.length !== args.length) tags = null;
-0678│   // con tipos implícitos, un decimal entero («0.0») debe seguir siendo float
-0679│   if (!tags) tags = tok.map((t, i) => (typeof args[i] === 'number' ? (t.includes('.') ? 'f' : 'i') : 's')).join('');
-0680│   return { addr, args, tags };
-0681│ }
-0682│ let sendSock = null;
-0683│ function consoleSend(lines) {
-0684│   const c = settings.console || {}; if (!c.host) throw new Error('Falta la IP de la consola');
-0685│   if (!sendSock) { sendSock = dgram.createSocket('udp4'); sendSock.on('error', () => {}); }
-0686│   const msgs = lines.map(parseOscLine).filter(Boolean);
-0687│   msgs.forEach((m) => sendSock.send(encodeOsc(m.addr, m.args, m.tags), +c.port || 10023, c.host));
-0688│   return msgs.length;
-0689│ }
-0690│ module.exports = { parseOsc, oscToControl, encodeOsc, parseOscLine };
-0691│ 
-0692│ /* --open: abre el navegador (lo usan los lanzadores de doble clic) */
-0693│ const OPEN = process.argv.includes('--open');
-0694│ function openBrowser(u) {
-0695│   const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]];
-0696│   try { const c = spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true, windowsVerbatimArguments: true }); c.on('error', () => console.log('  Abre en el navegador: ' + u)); c.unref(); } catch (e) { console.log('  Abre en el navegador: ' + u); }
-0697│ }
-0698│ server.on('error', (e) => {
-0699│   if (e.code === 'EADDRINUSE') {
-0700│     // ¿quién ocupa el puerto? Si es una versión ANTERIOR de Soli (otra carpeta), avisar en vez de abrirla
-0701│     http.get({ host: '127.0.0.1', port: PORT, path: '/api/status', timeout: 2500 }, (r) => {
-0702│       let b = ''; r.on('data', (d) => { b += d; });
-0703│       r.on('end', () => {
-0704│         let st = null; try { st = JSON.parse(b); } catch (err) { /* no es Soli */ }
-0705│         if (st && st.app === APP_VERSION) {
-0706│           console.log(`\n  Soli ya está abierto en este equipo (puerto ${PORT}).`);
-0707│           if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); }
-0708│           return setTimeout(() => process.exit(0), 1500);
-0709│         }
-0710│         console.log(st ? `\n  Hay OTRA versión de Soli abierta (${st.app || 'anterior'}) en el puerto ${PORT}.` : `\n  Otro programa está usando el puerto ${PORT}.`);
-0711│         console.log(st ? '  Cierra su ventana negra (o reinicia la PC) y vuelve a abrir «ABRIR SOLI».' : '  Ciérralo o reinicia la PC y vuelve a abrir «ABRIR SOLI».');
-0712│         process.exit(1);
-0713│       });
-0714│     }).on('error', () => { console.log(`\n  El puerto ${PORT} está ocupado. Reinicia la PC y vuelve a abrir «ABRIR SOLI».`); process.exit(1); });
-0715│     return;
+0307│ setInterval(() => { if (project.version !== backupVersion) { try { backupNow('Copia automática'); } catch (e) { console.warn('copia', e.message); } } }, 10 * 60 * 1000);
+0308│ function listBackups() {
+0309│   return fs.readdirSync(BACKUPS).filter((f) => f.endsWith('.json')).sort().reverse().map((name) => {
+0310│     try { const b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); const tr = Object.values(b.doc?.tracks || {}); return { name, at: b.at, why: b.why, version: b.version, title: b.doc?.production?.title || 'Proyecto', tracks: tr.length, clips: tr.reduce((n, t) => n + (t.clips || []).length, 0) }; } catch (e) { return null; }
+0311│   }).filter(Boolean);
+0312│ }
+0313│ function replaceProject(doc, by, why) {
+0314│   if (project.doc && (Object.keys(project.doc.tracks || {}).length || project.doc.production)) backupNow('Antes de: ' + why);
+0315│   project.doc = { bpm: doc.bpm || 100, sig: doc.sig || 4, tracks: doc.tracks || {}, order: doc.order || [], master: doc.master || null, buses: doc.buses || null, production: doc.production || null, live: doc.live || null, pads: doc.pads || null, sampler: doc.sampler || null, funcion: doc.funcion || null, partitura: doc.partitura || null };
+0316│   project.version++; save('project.json', project);
+0317│   broadcast({ t: 'reload', name: by.name, why });
+0318│ }
+0319│ 
+0320│ /* ---------------- asistente (Claude) ---------------- */
+0321│ const assistant = require('./assistant').create({
+0322│   DATA, readJson, send,
+0323│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+0324│ });
+0325│ 
+0326│ const freesound = require('./freesound').create({
+0327│   DATA, readJson, send, can: (u, k) => can(u, k),
+0328│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+0329│ });
+0330│ const soundai = require('./soundai').create({
+0331│   DATA, readJson, send, can: (u, k) => can(u, k),
+0332│   saveFile: (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(tmp, file); },
+0333│ });
+0334│ 
+0335│ /* ---------------- Fase 0 de Live: inventario del equipo (T7) ----------------
+0336│  *  Versiones de Node y Python y qué motor de tono/tempo de calidad (Rubber Band)
+0337│  *  está disponible. Corre en segundo plano y se guarda en memoria. */
+0338│ let labInventory = null, labRunning = null;
+0339│ function runOut(cmd, args, ms = 20000) {
+0340│   return new Promise((resolve) => {
+0341│     let out = '', done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok ? out.trim() : null); } };
+0342│     try {
+0343│       const ch = spawnCmd([cmd, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+0344│       ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { out += d; });
+0345│       const t = setTimeout(() => { try { ch.kill(); } catch (e) { /* */ } fin(false); }, ms);
+0346│       ch.on('error', () => { clearTimeout(t); fin(false); }); ch.on('exit', (c) => { clearTimeout(t); fin(c === 0); });
+0347│     } catch (e) { fin(false); }
+0348│   });
+0349│ }
+0350│ async function inventory() {
+0351│   const inv = { node: process.version, os: `${os.type()} ${os.release()} (${process.platform} ${process.arch})`, cpus: os.cpus().length, ramGB: +(os.totalmem() / 1073741824).toFixed(1), python: null, pythonCmd: null, pedalboard: null, pyrubberband: null, rubberbandCli: null, ffmpeg: null, ffmpegRubberband: false, recommendation: null };
+0352│   for (const c of (WIN ? ['python', 'py', 'python3'] : ['python3', 'python'])) { const v = await runOut(c, ['--version']); if (v) { inv.python = v.replace(/^Python\s*/i, ''); inv.pythonCmd = c; break; } }
+0353│   if (inv.pythonCmd) {
+0354│     inv.pedalboard = await runOut(inv.pythonCmd, ['-c', 'import pedalboard;print(pedalboard.__version__)']);
+0355│     inv.pyrubberband = await runOut(inv.pythonCmd, ['-c', 'import pyrubberband;print("ok")']);
+0356│   }
+0357│   inv.rubberbandCli = (await runOut('rubberband', ['--version']))?.split('\n')[0] || null;
+0358│   const ff = await runOut('ffmpeg', ['-hide_banner', '-version']); inv.ffmpeg = ff ? ff.split('\n')[0] : null;
+0359│   if (ff) inv.ffmpegRubberband = /rubberband/.test((await runOut('ffmpeg', ['-hide_banner', '-filters'])) || '');
+0360│   inv.recommendation = inv.pedalboard ? 'pedalboard (Rubber Band incluido)' : inv.pyrubberband && inv.rubberbandCli ? 'pyrubberband + binario rubberband' : inv.ffmpegRubberband ? 'ffmpeg con filtro rubberband' : 'Ninguno instalado: Soli usa su motor propio en el navegador. Para Rubber Band: pip install pedalboard';
+0361│   return inv;
+0362│ }
+0363│ 
+0364│ /* ---------------- Live: pre-render de tono/tempo con Rubber Band (si está) ---------------- */
+0365│ const PB_SCRIPT = 'import sys\nfrom pedalboard import time_stretch\nfrom pedalboard.io import AudioFile\ni,o,st,tp=sys.argv[1:5]\nwith AudioFile(i) as f:\n  a=f.read(f.frames); sr=f.samplerate\ny=time_stretch(a, sr, stretch_factor=float(tp), pitch_shift_in_semitones=float(st), high_quality=True)\nwith AudioFile(o, "w", sr, y.shape[0], bit_depth=24) as f:\n  f.write(y)\n';
+0366│ async function renderEngine() {
+0367│   if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
+0368│   if (labInventory.pedalboard) return { engine: 'pedalboard', label: 'Rubber Band (pedalboard)' };
+0369│   if (labInventory.ffmpegRubberband) return { engine: 'ffmpeg', label: 'Rubber Band (ffmpeg)' };
+0370│   return { engine: null, label: 'motor del navegador' };
+0371│ }
+0372│ async function liveRender(buf, semis, tempo) {
+0373│   const eng = await renderEngine(); if (!eng.engine) throw new Error('No hay Rubber Band en esta PC');
+0374│   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-render-')), inp = path.join(work, 'in.wav'), out = path.join(work, 'out.wav');
+0375│   try {
+0376│     fs.writeFileSync(inp, buf);
+0377│     let ok;
+0378│     if (eng.engine === 'pedalboard') { const sc = path.join(work, 'r.py'); fs.writeFileSync(sc, PB_SCRIPT); ok = await runOut(labInventory.pythonCmd, [sc, inp, out, String(semis), String(tempo)], 600000); }
+0379│     else ok = await runOut('ffmpeg', ['-hide_banner', '-y', '-i', inp, '-af', `rubberband=pitch=${Math.pow(2, semis / 12).toFixed(6)}:tempo=${(+tempo).toFixed(6)}:pitchq=quality:transients=crisp`, '-c:a', 'pcm_s24le', out], 600000);
+0380│     if (ok === null || !fs.existsSync(out)) throw new Error('El render falló');
+0381│     return fs.readFileSync(out);
+0382│   } finally { fs.rmSync(work, { recursive: true, force: true }); }
+0383│ }
+0384│ 
+0385│ /* ---------------- API ---------------- */
+0386│ async function api(req, res, url) {
+0387│   const p = url.pathname, m = req.method, me = userOf(req, url);
+0388│   try {
+0389│     if (p === '/api/lab/inventory') {
+0390│       if (!me) return send(res, 401, { error: 'Inicia sesión' });
+0391│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador' });
+0392│       if (url.searchParams.get('refresh') && !labRunning) labInventory = null;
+0393│       if (!labInventory) { labRunning = labRunning || inventory().then((r) => { labInventory = r; labRunning = null; }); await labRunning; }
+0394│       return send(res, 200, labInventory);
+0395│     }
+0396│     if (p === '/api/status') return send(res, 200, { ok: true, app: APP_VERSION, setupNeeded: users.length === 0, version: project.version, demucs: !!DEMUCS, separator: !!SEPARATOR, aiChecking, sepModes: DEMUCS ? (SEPARATOR ? ['4', '6', 'full'] : ['4', '6']) : [], osc: settings.osc });
+0397│     if (p === '/api/setup' && m === 'POST') {
+0398│       if (users.length) return send(res, 403, { error: 'Ya hay un administrador' });
+0399│       if (!isLocal(req)) return send(res, 403, { error: `Crea la cuenta de administrador desde la PC del servidor: abre http://localhost:${PORT}` });
+0400│       const b = await readJson(req); const u = makeUser({ ...b, role: 'admin' }); const tok = newSession(u);
+0401│       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
+0402│     }
+0403│     if (p === '/api/login' && m === 'POST') {
+0404│       const b = await readJson(req);
+0405│       const who = String(b.username || '').toLowerCase().slice(0, 64), ip = clientIp(req);
+0406│       const wait = loginBlocked(ip, who);
+0407│       if (wait) return send(res, 429, { error: `Demasiados intentos. Espera ${Math.ceil(wait / 1000)} s y vuelve a intentar.` }, { 'Retry-After': String(Math.ceil(wait / 1000)) });
+0408│       const u = users.find((x) => x.username.toLowerCase() === who);
+0409│       if (!u || !checkPassword(u, String(b.password || ''))) { loginFailed(ip, who); await new Promise((r) => setTimeout(r, 400)); return send(res, 401, { error: 'Usuario o contraseña incorrectos' }); }
+0410│       loginOk(ip, who);
+0411│       const tok = newSession(u);
+0412│       return send(res, 200, { token: tok, me: publicUser(u, true) }, { 'Set-Cookie': `sonora_token=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
+0413│     }
+0414│     if (!me) return send(res, 401, { error: 'Inicia sesión' });
+0415│     if (p === '/api/logout' && m === 'POST') { delete sessions[tokenOf(req, url)]; save('sessions.json', sessions); return send(res, 200, { ok: true }, { 'Set-Cookie': 'sonora_token=; Path=/; Max-Age=0' }); }
+0416│     // renueva la cookie HttpOnly (también migra a quien llegaba con el token guardado por la 0.15.1 o anteriores)
+0417│     if (p === '/api/me') return send(res, 200, { me: publicUser(me, true) }, { 'Set-Cookie': `sonora_token=${tokenOf(req, url)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000` });
+0418│     if (p === '/api/me/password' && m === 'POST') {
+0419│       const b = await readJson(req);
+0420│       if (!checkPassword(me, String(b.current || ''))) return send(res, 400, { error: 'La contraseña actual no es correcta' });
+0421│       if (!b.password || b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' });
+0422│       Object.assign(me, hashPassword(b.password)); save('users.json', users);
+0423│       const keep = tokenOf(req, url); for (const [k, v] of Object.entries(sessions)) if (v.uid === me.id && k !== keep) delete sessions[k];
+0424│       save('sessions.json', sessions); return send(res, 200, { ok: true });
+0425│     }
+0426│     if (p === '/api/users' && m === 'GET') return send(res, 200, { users: users.map((u) => publicUser(u, me.role === 'admin')), roles: Object.keys(ROLE_DEFAULTS), perms: PERMS, defaults: ROLE_DEFAULTS });
+0427│     if (p === '/api/users' && m === 'POST') {
+0428│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador puede crear usuarios' });
+0429│       const u = makeUser(await readJson(req)); broadcastUsers(); return send(res, 200, { user: publicUser(u, true) });
+0430│     }
+0431│     const um = p.match(/^\/api\/users\/([\w-]+)$/);
+0432│     if (um) {
+0433│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador gestiona usuarios' });
+0434│       const u = users.find((x) => x.id === um[1]); if (!u) return send(res, 404, { error: 'No existe' });
+0435│       if (m === 'PATCH') {
+0436│         const b = await readJson(req);
+0437│         if (b.role && ROLE_DEFAULTS[b.role]) { if (u.role === 'admin' && b.role !== 'admin' && users.filter((x) => x.role === 'admin').length === 1) return send(res, 400, { error: 'Debe quedar al menos un administrador' }); u.role = b.role; if (!b.perms) u.perms = { ...ROLE_DEFAULTS[b.role] }; }
+0438│         if (b.perms) u.perms = Object.fromEntries(PERMS.map((k) => [k, !!b.perms[k]]));
+0439│         if (Array.isArray(b.tracks)) u.tracks = b.tracks.filter((x) => typeof x === 'string').slice(0, 200);
+0440│         if (b.name) u.name = String(b.name).slice(0, 40);
+0441│         if (b.password) { if (b.password.length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' }); Object.assign(u, hashPassword(b.password)); }
+0442│         save('users.json', users); broadcastUsers(); pushMe(u);
+0443│         return send(res, 200, { user: publicUser(u, true) });
+0444│       }
+0445│       if (m === 'DELETE') {
+0446│         if (u.id === me.id) return send(res, 400, { error: 'No puedes eliminarte a ti mismo' });
+0447│         users = users.filter((x) => x !== u); for (const [k, v] of Object.entries(sessions)) if (v.uid === u.id) delete sessions[k];
+0448│         save('users.json', users); save('sessions.json', sessions); broadcastUsers();
+0449│         for (const c of clients) if (c.user.id === u.id) c.close();
+0450│         return send(res, 200, { ok: true });
+0451│       }
+0452│     }
+0453│     if (await assistant.handle(p, m, req, res, me)) return;
+0454│     if (await soundai.handle(p, m, req, res, me)) return;
+0455│     if (await freesound.handle(p, m, req, res, me, url)) return;
+0456│     if (p === '/api/console' && m === 'GET') return send(res, 200, settings.console || { host: '', port: 10023, model: 'x32' });
+0457│     if (p === '/api/console' && m === 'POST') {
+0458│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador configura la consola' });
+0459│       const b = await readJson(req);
+0460│       settings.console = { host: String(b.host || '').trim().slice(0, 64), port: Math.min(65535, Math.max(1, +b.port || 10023)), model: String(b.model || 'x32').slice(0, 20) };
+0461│       save('settings.json', settings); return send(res, 200, settings.console);
+0462│     }
+0463│     if (p === '/api/console/send' && m === 'POST') {
+0464│       if (me.role !== 'admin' && !can(me, 'show') && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso para operar la función' });
+0465│       const b = await readJson(req);
+0466│       try { return send(res, 200, { sent: consoleSend((Array.isArray(b.lines) ? b.lines : String(b.lines || '').split('\n')).slice(0, 64)) }); } catch (e) { return send(res, 400, { error: e.message }); }
+0467│     }
+0468│     if (p === '/api/live/render-info' && m === 'GET') return send(res, 200, await renderEngine());
+0469│     if (p === '/api/live/render' && m === 'POST') {
+0470│       const semis = Math.max(-12, Math.min(12, +url.searchParams.get('semis') || 0)), tempo = Math.max(0.5, Math.min(2, +url.searchParams.get('tempo') || 1));
+0471│       try { const outBuf = await liveRender(await readBody(req, 700 * 1024 * 1024), semis, tempo); res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }); return res.end(outBuf); }
+0472│       catch (e) { return send(res, 400, { error: e.message }); }
+0473│     }
+0474│     if (p === '/api/backups' && m === 'GET') {
+0475│       if (me.role !== 'admin' && !can(me, 'production')) return send(res, 403, { error: 'Sin permiso' });
+0476│       return send(res, 200, { backups: listBackups() });
+0477│     }
+0478│     if (p === '/api/backups' && m === 'POST') {
+0479│       if (me.role !== 'admin' && !can(me, 'production') && !can(me, 'show')) return send(res, 403, { error: 'Sin permiso' });
+0480│       const { why } = await readJson(req);
+0481│       return send(res, 200, { ok: true, name: backupNow(String(why || 'Versión guardada').slice(0, 120)) });
+0482│     }
+0483│     if (p === '/api/backups/restore' && m === 'POST') {
+0484│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador restaura copias' });
+0485│       const { name } = await readJson(req);
+0486│       if (!/^project-[\w-]+\.json$/.test(name || '')) return send(res, 400, { error: 'Copia no válida' });
+0487│       let b; try { b = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch (e) { return send(res, 404, { error: 'No existe esa copia' }); }
+0488│       replaceProject(b.doc, me, 'restauró una copia de seguridad');
+0489│       return send(res, 200, { ok: true });
+0490│     }
+0491│     if (p === '/api/project/new' && m === 'POST') {
+0492│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador crea proyectos' });
+0493│       const { doc } = await readJson(req, 50e6);
+0494│       if (!doc || typeof doc !== 'object') return send(res, 400, { error: 'Proyecto no válido' });
+0495│       replaceProject(doc, me, 'creó un proyecto nuevo');
+0496│       return send(res, 200, { ok: true });
+0497│     }
+0498│     if (p === '/api/settings' && m === 'GET') return send(res, 200, settings);
+0499│     if (p === '/api/settings' && m === 'POST') {
+0500│       if (me.role !== 'admin') return send(res, 403, { error: 'Solo el administrador cambia estos ajustes' });
+0501│       const b = await readJson(req);
+0502│       if (b.osc) {
+0503│         const allow = (Array.isArray(b.osc.allow) ? b.osc.allow : String(b.osc.allow || '').split(/[\s,;]+/)).map((x) => String(x).trim()).filter((x) => /^[0-9a-f:.]{2,45}$/i.test(x)).slice(0, 32);
+0504│         settings.osc = { enabled: !!b.osc.enabled, port: Math.min(65535, Math.max(1024, +b.osc.port || 9000)), allow };
+0505│         startOsc();
+0506│       }
+0507│       save('settings.json', settings); return send(res, 200, settings);
+0508│     }
+0509│     if (p === '/api/separate' && m === 'POST') {
+0510│       if (!DEMUCS) return send(res, 400, { error: aiChecking ? 'Soli todavía está revisando si la IA está instalada; espera unos segundos e intenta de nuevo' : 'La separación con IA no está instalada en el servidor (ver instalar-separacion-ia)' });
+0511│       if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
+0512│       if (separating) return send(res, 409, { error: 'Ya hay una separación en curso; espera a que termine' });
+0513│       const mode = SEP_MODES[url.searchParams.get('mode')] ? url.searchParams.get('mode') : '4';
+0514│       const name = (url.searchParams.get('name') || 'cancion').replace(/[^\w.\- ]+/g, '_').slice(0, 80) || 'cancion';
+0515│       const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sonora-sep-'));
+0516│       const input = path.join(work, name.replace(/\.[^.]+$/, '') + '.wav');
+0517│       try { fs.writeFileSync(input, await readBody(req, 600 * 1024 * 1024)); } catch (e) { fs.rmSync(work, { recursive: true, force: true }); throw e; }
+0518│       const id = crypto.randomBytes(8).toString('hex');
+0519│       const job = { id, mode, state: 'running', progress: 0, msg: 'Preparando…', at: Date.now(), by: me.id };
+0520│       jobs.set(id, job); separating = true;
+0521│       runSeparation(job, input, work, name, me)
+0522│         .catch((e) => Object.assign(job, { state: 'error', error: 'La IA falló: ' + e.message }))
+0523│         .finally(() => { separating = false; job.at = Date.now(); fs.rmSync(work, { recursive: true, force: true }); });
+0524│       return send(res, 202, { job: id });
+0525│     }
+0526│     const sj = p.match(/^\/api\/separate\/([a-f0-9]+)$/);
+0527│     if (sj && m === 'GET') { const j = jobs.get(sj[1]); if (!j) return send(res, 404, { error: 'Trabajo no encontrado' }); const { by, ...pub } = j; void by; return send(res, 200, pub); }
+0528│     if (p === '/api/project' && m === 'GET') return send(res, 200, { version: project.version, doc: project.doc, chat: project.chat.slice(-60) });
+0529│     const am = p.match(/^\/api\/audio\/(.+)$/);
+0530│     if (am) {
+0531│       const id = safeDecode(am[1]); if (!id || !safeId(id)) return send(res, 400, { error: 'id no válido' });
+0532│       if (m === 'GET') {
+0533│         const f = audioPath(id); if (!fs.existsSync(f)) return send(res, 404, { error: 'No existe' });
+0534│         const meta = audioIndex[id] || {};
+0535│         res.writeHead(200, { 'Content-Type': audioType(meta.type), 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'attachment', 'X-Soli-Name': encodeURIComponent(meta.name || id), 'X-Soli-Cat': encodeURIComponent(meta.cat || 'Equipo'), 'Cache-Control': 'private, max-age=31536000, immutable' });
+0536│         return fs.createReadStream(f).pipe(res);
+0537│       }
+0538│       if (m === 'PUT') {
+0539│         if (!can(me, 'upload')) return send(res, 403, { error: 'Sin permiso para subir audio' });
+0540│         if (audioIndex[id]) return send(res, 200, { ok: true, exists: true });
+0541│         const ct = String(req.headers['content-type'] || 'audio/wav').split(';')[0].trim().toLowerCase();
+0542│         if (!ALLOWED_AUDIO.test(ct)) return send(res, 415, { error: 'Solo se aceptan archivos de audio' });
+0543│         const body = await readBody(req, 400 * 1024 * 1024);
+0544│         fs.writeFileSync(audioPath(id), body);
+0545│         audioIndex[id] = { name: url.searchParams.get('name') || id, cat: url.searchParams.get('cat') || 'Equipo', type: ct, by: me.id, at: Date.now(), size: body.length };
+0546│         saveSoon('audio-index.json', () => audioIndex, 200);
+0547│         broadcast({ t: 'audio', id }); // avisa a quien estuviera esperando este audio
+0548│         return send(res, 200, { ok: true });
+0549│       }
+0550│       if (m === 'HEAD') { res.writeHead(audioIndex[id] ? 200 : 404); return res.end(); }
+0551│     }
+0552│     return send(res, 404, { error: 'Ruta no encontrada' });
+0553│   } catch (e) { return send(res, 400, { error: e.message }); }
+0554│ }
+0555│ 
+0556│ /* ---------------- WebSocket (RFC 6455, mínimo) ---------------- */
+0557│ const clients = new Set();
+0558│ function wsAccept(req, socket, user) {
+0559│   const key = req.headers['sec-websocket-key'];
+0560│   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+0561│   socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${accept}`, '', ''].join('\r\n'));
+0562│   socket.setNoDelay(true);
+0563│   const c = { socket, user, buf: Buffer.alloc(0), frag: [], presence: {}, alive: true };
+0564│   c.send = (obj) => { if (!socket.destroyed) socket.write(frame(Buffer.from(JSON.stringify(obj)), 1)); };
+0565│   c.close = () => { try { socket.write(frame(Buffer.alloc(0), 8)); } catch (e) { /* */ } socket.destroy(); };
+0566│   socket.on('data', (d) => { c.buf = Buffer.concat([c.buf, d]); parseFrames(c); });
+0567│   const bye = () => { if (clients.delete(c)) broadcastPresence(); };
+0568│   socket.on('close', bye); socket.on('error', bye);
+0569│   clients.add(c);
+0570│   c.send({ t: 'hello', me: publicUser(user, true), users: users.map((u) => publicUser(u)), version: project.version, online: onlineList() });
+0571│   if (lastCtlState) c.send({ t: 'ctlstate', state: lastCtlState });
+0572│   broadcastPresence();
+0573│ }
+0574│ function frame(payload, opcode) {
+0575│   const n = payload.length; let head;
+0576│   if (n < 126) head = Buffer.from([0x80 | opcode, n]);
+0577│   else if (n < 65536) { head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(n, 2); }
+0578│   else { head = Buffer.alloc(10); head[0] = 0x80 | opcode; head[1] = 127; head.writeBigUInt64BE(BigInt(n), 2); }
+0579│   return Buffer.concat([head, payload]);
+0580│ }
+0581│ function parseFrames(c) {
+0582│   for (;;) {
+0583│     const b = c.buf; if (b.length < 2) return;
+0584│     const fin = b[0] & 0x80, op = b[0] & 0x0f, masked = b[1] & 0x80; let len = b[1] & 0x7f, off = 2;
+0585│     if (len === 126) { if (b.length < 4) return; len = b.readUInt16BE(2); off = 4; }
+0586│     else if (len === 127) { if (b.length < 10) return; len = Number(b.readBigUInt64BE(2)); off = 10; }
+0587│     if (len > 64 * 1024 * 1024) return c.close();
+0588│     const need = off + (masked ? 4 : 0) + len; if (b.length < need) return;
+0589│     let payload = b.subarray(off + (masked ? 4 : 0), need);
+0590│     if (masked) { const mask = b.subarray(off, off + 4); payload = Buffer.from(payload); for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3]; }
+0591│     c.buf = b.subarray(need);
+0592│     if (op === 8) return c.close();
+0593│     if (op === 9) { c.socket.write(frame(payload, 10)); continue; }
+0594│     if (op === 10) { c.alive = true; continue; }
+0595│     if (op === 0 || op === 1) {
+0596│       c.frag.push(payload);
+0597│       if (fin) { const msg = Buffer.concat(c.frag).toString('utf8'); c.frag = []; try { onMessage(c, JSON.parse(msg)); } catch (e) { /* mensaje inválido */ } }
+0598│     }
+0599│   }
+0600│ }
+0601│ setInterval(() => { for (const c of clients) { if (!c.alive) { c.close(); continue; } c.alive = false; try { c.socket.write(frame(Buffer.alloc(0), 9)); } catch (e) { /* */ } } }, 30000);
+0602│ 
+0603│ function onlineList() {
+0604│   const seen = new Map();
+0605│   for (const c of clients) seen.set(c.user.id, { ...publicUser(c.user), ...c.presence });
+0606│   return [...seen.values()];
+0607│ }
+0608│ const broadcast = (obj, except) => { for (const c of clients) if (c !== except) c.send(obj); };
+0609│ const broadcastPresence = () => broadcast({ t: 'presence', online: onlineList() });
+0610│ const broadcastUsers = () => broadcast({ t: 'users', users: users.map((u) => publicUser(u)) });
+0611│ const pushMe = (u) => { for (const c of clients) if (c.user.id === u.id) { c.user = u; c.send({ t: 'me', me: publicUser(u, true) }); } };
+0612│ 
+0613│ /* ---------------- validación de cambios ----------------
+0614│  *  H-03: cada clave sincronizada tiene una forma mínima. Lo que no la cumple se rechaza («reject»)
+0615│  *  y no llega a los demás equipos: un dato dañado no puede romper Live ni Función en la función. */
+0616│ const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+0617│ const SHAPES = { master: 'obj', buses: 'obj', production: 'obj', live: 'obj', pads: 'obj', sampler: 'obj', funcion: 'obj', partitura: 'obj', bpm: 'bpm', sig: 'sig' };
+0618│ function validValue(k, v) {
+0619│   const sh = SHAPES[k];
+0620│   if (sh === 'obj') return v === null || isPlainObj(v);
+0621│   if (sh === 'bpm') return typeof v === 'number' && Number.isFinite(v) && v >= 20 && v <= 999;
+0622│   if (sh === 'sig') return Number.isInteger(v) && v >= 1 && v <= 32;
+0623│   return false;
+0624│ }
+0625│ const validTrack = (t) => t === null || (isPlainObj(t) && (t.clips === undefined || Array.isArray(t.clips)) && (t.name === undefined || typeof t.name === 'string'));
+0626│ const MIX_KEYS = ['volDb', 'pan', 'mute', 'solo', 'fx'];
+0627│ function ownsTrack(u, t) { return can(u, 'allTracks') || (u.tracks || []).includes(t.id) || t.createdBy === u.id; }
+0628│ function trackChangeAllowed(u, old, next) {
+0629│   if (u.role === 'admin') return true;
+0630│   if (!old) return can(u, 'createTracks');
+0631│   if (!ownsTrack(u, old)) return false;
+0632│   if (!next) return can(u, 'createTracks');
+0633│   const keys = new Set([...Object.keys(old), ...Object.keys(next)]);
+0634│   for (const k of keys) {
+0635│     if (k === 'createdBy') continue;
+0636│     if (JSON.stringify(old[k]) === JSON.stringify(next[k])) continue;
+0637│     if (MIX_KEYS.includes(k)) { if (!can(u, 'mix')) return false; } else if (!can(u, 'arrange')) return false;
+0638│   }
+0639│   return true;
+0640│ }
+0641│ function onMessage(c, msg) {
+0642│   const u = c.user, doc = project.doc;
+0643│   if (msg.t === 'patch' && msg.ops) {
+0644│     const ops = msg.ops, ok = {}, rej = {};
+0645│     if (ops.tracks) {
+0646│       for (const [id, next] of Object.entries(ops.tracks)) {
+0647│         if (!/^[\w-]{2,80}$/.test(id)) continue;
+0648│         const old = doc.tracks[id] || null;
+0649│         if (validTrack(next) && trackChangeAllowed(u, old, next)) {
+0650│           if (next) { next.id = id; next.createdBy = old?.createdBy || next.createdBy || u.id; doc.tracks[id] = next; if (!doc.order.includes(id)) doc.order.push(id); }
+0651│           else { delete doc.tracks[id]; doc.order = doc.order.filter((x) => x !== id); }
+0652│           (ok.tracks = ok.tracks || {})[id] = next;
+0653│         } else (rej.tracks = rej.tracks || {})[id] = old;
+0654│       }
+0655│     }
+0656│     if (ops.order && Array.isArray(ops.order)) { if (can(u, 'arrange') && can(u, 'allTracks')) { doc.order = ops.order.filter((id) => doc.tracks[id]); for (const id of Object.keys(doc.tracks)) if (!doc.order.includes(id)) doc.order.push(id); ok.order = doc.order; } else rej.order = doc.order; }
+0657│     const simple = { master: 'master', buses: 'mix', production: 'production', bpm: 'master', sig: 'master', live: 'show', pads: 'show', sampler: 'arrange', funcion: 'show', partitura: 'arrange' };
+0658│     for (const [k, perm] of Object.entries(simple)) {
+0659│       if (!(k in ops)) continue;
+0660│       if (can(u, perm) && validValue(k, ops[k])) { doc[k] = ops[k]; ok[k] = ops[k]; } else rej[k] = doc[k];
+0661│     }
+0662│     if (Object.keys(ok).length) { project.version++; broadcast({ t: 'patch', from: u.id, ops: ok, version: project.version }, c); saveSoon('project.json', () => project); }
+0663│     if (Object.keys(rej).length) c.send({ t: 'reject', ops: rej, version: project.version });
+0664│     c.send({ t: 'ack', version: project.version });
+0665│     return;
+0666│   }
+0667│   if (msg.t === 'presence') { c.presence = { view: String(msg.view || '').slice(0, 20), track: String(msg.track || '').slice(0, 80) }; broadcastPresence(); return; }
+0668│   if (msg.t === 'chat' && typeof msg.text === 'string' && msg.text.trim()) {
+0669│     const m = { from: u.id, name: u.name, color: u.color, text: msg.text.slice(0, 2000), at: Date.now() };
+0670│     project.chat.push(m); if (project.chat.length > 300) project.chat.shift();
+0671│     broadcast({ t: 'chat', msg: m }); saveSoon('project.json', () => project); return;
+0672│   }
+0673│   if (msg.t === 'transport') { broadcast({ t: 'transport', from: u.id, name: u.name, action: msg.action, beat: +msg.beat || 0, bpm: +msg.bpm || 0 }, c); return; }
+0674│   if (msg.t === 'control') { if (can(u, 'show')) broadcast({ t: 'control', from: u.name, pad: msg.pad, release: !!msg.release, action: msg.action, arg: msg.arg, control: msg.control, value: msg.value }, c); return; }
+0675│   if (msg.t === 'ctlstate' && can(u, 'show')) { lastCtlState = msg.state; broadcast({ t: 'ctlstate', state: msg.state }, c); return; }
+0676│   if (msg.t === 'cue' && can(u, 'show')) { broadcast({ t: 'cue', from: u.id, name: u.name, code: String(msg.code).slice(0, 20) }, c); }
+0677│ }
+0678│ 
+0679│ /* ---------------- servidor ---------------- */
+0680│ const server = http.createServer((req, res) => {
+0681│   try {
+0682│     const url = new URL(req.url, 'http://x');
+0683│     if (url.pathname.startsWith('/api/')) return api(req, res, url).catch((e) => { logError('api', e); if (!res.headersSent) send(res, 500, { error: 'Error interno' }); });
+0684│     return serveStatic(req, res, url);
+0685│   } catch (e) { logError('petición', e); if (!res.headersSent) send(res, 400, 'Petición no válida'); }
+0686│ });
+0687│ /** El WebSocket solo se acepta desde la propia página (mismo host) o sin Origin (herramientas). */
+0688│ function originOk(req) {
+0689│   const o = req.headers.origin; if (!o) return true;
+0690│   try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+0691│ }
+0692│ server.on('upgrade', (req, socket) => {
+0693│   try {
+0694│     socket.on('error', () => {});
+0695│     const url = new URL(req.url, 'http://x');
+0696│     if (url.pathname !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') return socket.destroy();
+0697│     if (!originOk(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+0698│     const u = userOf(req, url, true);
+0699│     if (!u) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
+0700│     wsAccept(req, socket, u);
+0701│   } catch (e) { logError('websocket', e); try { socket.destroy(); } catch (err) { /* */ } }
+0702│ });
+0703│ /* ---------------- puente OSC (UDP) ---------------- */
+0704│ const dgram = require('dgram');
+0705│ let oscSock = null; const oscRefused = new Set();
+0706│ function oscString(buf, off) { let end = off; while (end < buf.length && buf[end] !== 0) end++; return [buf.toString('utf8', off, end), (end + 4) & ~3]; }
+0707│ function parseOsc(buf, out = []) {
+0708│   let [addr, off] = oscString(buf, 0);
+0709│   if (addr === '#bundle') { off = 16; while (off + 4 <= buf.length) { const n = buf.readInt32BE(off); off += 4; parseOsc(buf.subarray(off, off + n), out); off += n; } return out; }
+0710│   let tags = ''; if (off < buf.length && buf[off] === 44) { [tags, off] = oscString(buf, off); tags = tags.slice(1); }
+0711│   const args = [];
+0712│   for (const t of tags) {
+0713│     if (t === 'i') { args.push(buf.readInt32BE(off)); off += 4; } else if (t === 'f') { args.push(buf.readFloatBE(off)); off += 4; }
+0714│     else if (t === 's') { let v; [v, off] = oscString(buf, off); args.push(v); } else if (t === 'T') args.push(1); else if (t === 'F') args.push(0);
+0715│     else if (t === 'd') { args.push(buf.readDoubleBE(off)); off += 8; } else if (t === 'h') { off += 8; args.push(0); }
 0716│   }
-0717│   throw e;
-0718│ });
-0719│ server.listen(PORT, HOST, () => {
-0720│   if (OPEN) openBrowser(`http://localhost:${PORT}`);
-0721│   setTimeout(() => detectAI().catch(() => { aiChecking = false; }), 300);
-0722│   const nets = require('os').networkInterfaces();
-0723│   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
-0724│   console.log(`\n  Soli ${APP_VERSION} · servidor de colaboración`);
-0725│   console.log(`  Local:      http://localhost:${PORT}`);
-0726│   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
-0727│   console.log(`  Datos en:   ${DATA}`);
-0728│   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
-0729│   console.log('  Separación IA: revisando en segundo plano…');
-0730│   const as = assistant.status();
-0731│   console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SOLI lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
-0732│   console.log(`  Sonido real: ${freesound.status().configured ? 'Freesound listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido real)'}`);
-0733│   console.log(`  Sonido IA:  ${soundai.status().configured ? 'ElevenLabs listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido con IA)'}`);
-0734│   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
-0735│   console.log('');
-0736│ });
-0737│ process.on('SIGINT', () => { save('project.json', project); save('audio-index.json', audioIndex); process.exit(0); });
+0717│   out.push({ addr, args });
+0718│   return out;
+0719│ }
+0720│ const OSC_MAP = { '/sonora/go': 'cue-go', '/sonora/fade': 'cue-fade', '/sonora/panic': 'cue-panic', '/sonora/live/play': 'live-toggle', '/sonora/live/next': 'live-next-section', '/sonora/live/prev': 'live-prev-section', '/sonora/live/repeat': 'live-repeat', '/sonora/live/song/next': 'live-next-song', '/sonora/live/song/prev': 'live-prev-song', '/sonora/tap': 'tap' };
+0721│ function oscToControl({ addr, args }) {
+0722│   const v = args.length ? +args[0] : 1, a = addr.toLowerCase();
+0723│   let m;
+0724│   if ((m = a.match(/^\/sonora\/pad\/(\d+)$/))) return { pad: +m[1] - 1, value: v > 0 ? Math.min(1, v) : 0, release: v <= 0 };
+0725│   if ((m = a.match(/^\/sonora\/fader\/(.+)$/))) return { control: addr.slice('/sonora/fader/'.length), value: Math.max(0, Math.min(1, v)) };
+0726│   if (v <= 0) return null; // los botones de TouchOSC envían 0 al soltar
+0727│   if ((m = a.match(/^\/sonora\/section\/(\d+)$/))) return { action: 'live-section', arg: +m[1] - 1 };
+0728│   if ((m = a.match(/^\/sonora\/cue\/(.+)$/))) return { action: 'cue-fire', arg: addr.split('/').pop().toUpperCase() };
+0729│   if ((m = a.match(/^\/sonora\/action\/([\w:-]+)$/))) return { action: addr.split('/').pop(), arg: typeof args[0] === 'string' ? args[0] : args[1] };
+0730│   if (OSC_MAP[a]) return { action: OSC_MAP[a] };
+0731│   return null;
+0732│ }
+0733│ function startOsc() {
+0734│   if (oscSock) { try { oscSock.close(); } catch (e) { /* */ } oscSock = null; }
+0735│   if (!settings.osc?.enabled) return;
+0736│   oscSock = dgram.createSocket('udp4');
+0737│   oscSock.on('message', (buf, rinfo) => {
+0738│     const from = String(rinfo?.address || '').replace(/^::ffff:/, ''), allow = settings.osc.allow || [];
+0739│     if (allow.length && !allow.includes(from)) { if (!oscRefused.has(from)) { oscRefused.add(from); logError('osc', `mensaje ignorado de ${from} (no está en la lista de IP permitidas)`); } return; }
+0740│     try { for (const msg of parseOsc(buf)) { const ctl = oscToControl(msg); if (ctl) broadcast({ t: 'control', from: 'OSC', ...ctl }); } } catch (e) { /* paquete inválido */ } });
+0741│   oscSock.on('error', (e) => { console.log('  OSC: ' + e.message); });
+0742│   oscSock.bind(settings.osc.port, () => console.log(`  OSC:        escuchando en UDP ${settings.osc.port}`));
+0743│ }
+0744│ startOsc();
+0745│ 
+0746│ /* ---------------- Envío OSC a la consola (Control Send compartido por Función y Live) ----------------
+0747│  *  Una línea por mensaje: «/ch/01/mix/on 0» o con tipos explícitos «/ch/01/mix/fader ,f 0.75».
+0748│  *  Los números enteros van como i, los decimales como f y el resto como texto. */
+0749│ const oscPad = (b) => Buffer.concat([b, Buffer.alloc(4 - (b.length % 4))]);
+0750│ function encodeOsc(addr, args, tags) {
+0751│   const parts = [oscPad(Buffer.from(addr))];
+0752│   const ts = tags || args.map((a) => (typeof a === 'number' ? (Number.isInteger(a) ? 'i' : 'f') : 's')).join('');
+0753│   parts.push(oscPad(Buffer.from(',' + ts)));
+0754│   args.forEach((a, i) => { const t = ts[i]; if (t === 'i') { const b = Buffer.alloc(4); b.writeInt32BE(Math.round(+a)); parts.push(b); } else if (t === 'f') { const b = Buffer.alloc(4); b.writeFloatBE(+a); parts.push(b); } else parts.push(oscPad(Buffer.from(String(a)))); });
+0755│   return Buffer.concat(parts);
+0756│ }
+0757│ function parseOscLine(line) {
+0758│   const tok = line.trim().match(/"[^"]*"|\S+/g) || [];
+0759│   const addr = tok.shift(); if (!addr || addr[0] !== '/') return null;
+0760│   let tags = null; if (tok[0] && tok[0][0] === ',') tags = tok.shift().slice(1);
+0761│   const args = tok.map((t, i) => { if (t[0] === '"') return t.slice(1, -1); const ty = tags?.[i]; if (ty === 's') return t; if (ty === 'i' || ty === 'f' || /^-?\d+(\.\d+)?$/.test(t)) return ty === 'i' ? parseInt(t, 10) : ty === 'f' ? parseFloat(t) : (t.includes('.') ? parseFloat(t) : parseInt(t, 10)); return t; });
+0762│   if (tags && tags.length !== args.length) tags = null;
+0763│   // con tipos implícitos, un decimal entero («0.0») debe seguir siendo float
+0764│   if (!tags) tags = tok.map((t, i) => (typeof args[i] === 'number' ? (t.includes('.') ? 'f' : 'i') : 's')).join('');
+0765│   return { addr, args, tags };
+0766│ }
+0767│ let sendSock = null;
+0768│ function consoleSend(lines) {
+0769│   const c = settings.console || {}; if (!c.host) throw new Error('Falta la IP de la consola');
+0770│   if (!sendSock) { sendSock = dgram.createSocket('udp4'); sendSock.on('error', () => {}); }
+0771│   const msgs = lines.map(parseOscLine).filter(Boolean);
+0772│   msgs.forEach((m) => sendSock.send(encodeOsc(m.addr, m.args, m.tags), +c.port || 10023, c.host));
+0773│   return msgs.length;
+0774│ }
+0775│ module.exports = { parseOsc, oscToControl, encodeOsc, parseOscLine };
+0776│ 
+0777│ /* --open: abre el navegador (lo usan los lanzadores de doble clic) */
+0778│ const OPEN = process.argv.includes('--open');
+0779│ function openBrowser(u) {
+0780│   const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]];
+0781│   try { const c = spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true, windowsVerbatimArguments: true }); c.on('error', () => console.log('  Abre en el navegador: ' + u)); c.unref(); } catch (e) { console.log('  Abre en el navegador: ' + u); }
+0782│ }
+0783│ server.on('error', (e) => {
+0784│   if (e.code === 'EADDRINUSE') {
+0785│     // ¿quién ocupa el puerto? Si es una versión ANTERIOR de Soli (otra carpeta), avisar en vez de abrirla
+0786│     http.get({ host: '127.0.0.1', port: PORT, path: '/api/status', timeout: 2500 }, (r) => {
+0787│       let b = ''; r.on('data', (d) => { b += d; });
+0788│       r.on('end', () => {
+0789│         let st = null; try { st = JSON.parse(b); } catch (err) { /* no es Soli */ }
+0790│         if (st && st.app === APP_VERSION) {
+0791│           console.log(`\n  Soli ya está abierto en este equipo (puerto ${PORT}).`);
+0792│           if (OPEN) { openBrowser(`http://localhost:${PORT}`); console.log('  Abriendo la ventana del navegador…'); }
+0793│           return setTimeout(() => process.exit(0), 1500);
+0794│         }
+0795│         console.log(st ? `\n  Hay OTRA versión de Soli abierta (${st.app || 'anterior'}) en el puerto ${PORT}.` : `\n  Otro programa está usando el puerto ${PORT}.`);
+0796│         console.log(st ? '  Cierra su ventana negra (o reinicia la PC) y vuelve a abrir «ABRIR SOLI».' : '  Ciérralo o reinicia la PC y vuelve a abrir «ABRIR SOLI».');
+0797│         process.exit(1);
+0798│       });
+0799│     }).on('error', () => { console.log(`\n  El puerto ${PORT} está ocupado. Reinicia la PC y vuelve a abrir «ABRIR SOLI».`); process.exit(1); });
+0800│     return;
+0801│   }
+0802│   throw e;
+0803│ });
+0804│ server.listen(PORT, HOST, () => {
+0805│   if (OPEN) openBrowser(`http://localhost:${PORT}`);
+0806│   setTimeout(() => detectAI().catch(() => { aiChecking = false; }), 300);
+0807│   const nets = require('os').networkInterfaces();
+0808│   const ips = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
+0809│   console.log(`\n  Soli ${APP_VERSION} · servidor de colaboración`);
+0810│   console.log(`  Local:      http://localhost:${PORT}`);
+0811│   ips.forEach((ip) => console.log(`  En la red:  http://${ip}:${PORT}`));
+0812│   console.log(`  Datos en:   ${DATA}`);
+0813│   console.log(`  Celular:    http://<IP de la red>:${PORT}/remote.html`);
+0814│   console.log('  Separación IA: revisando en segundo plano…');
+0815│   const as = assistant.status();
+0816│   console.log(`  Asistente:  ${!as.sdk ? 'falta instalar (ABRIR SOLI lo instala con internet)' : as.configured ? 'listo' : 'instalado; falta la clave (el administrador la pega en ✦ Asistente)'}`);
+0817│   console.log(`  Sonido real: ${freesound.status().configured ? 'Freesound listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido real)'}`);
+0818│   console.log(`  Sonido IA:  ${soundai.status().configured ? 'ElevenLabs listo' : 'sin clave (opcional: el administrador la pega en Diseño → Sonido con IA)'}`);
+0819│   if (!users.length) console.log(`\n  Primera vez: abre la dirección y crea la cuenta de administrador.`);
+0820│   console.log('');
+0821│ });
+0822│ process.on('SIGINT', () => { save('project.json', project); save('audio-index.json', audioIndex); process.exit(0); });
 </file>
 
 <file path="server/soundai.js" lines="67" bytes="4664" sha256="3dcc9a64dbfb124cb5c4a77d18bdcf405e21c8f6f6c733b2432ad1999a6531de">

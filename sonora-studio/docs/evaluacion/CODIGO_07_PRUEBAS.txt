@@ -1,76 +1,101 @@
-SOLI 0.15 · CÓDIGO · VOLUMEN 07 de 07 · PRUEBAS
+SOLI 0.15.2 · CÓDIGO · VOLUMEN 07 de 07 · PRUEBAS
 Formato: cada archivo va entre <file path=… lines=… bytes=… sha256=…> y </file>. Cada línea lleva su número seguido de «│ »;
 ESE PREFIJO NO ES PARTE DEL CÓDIGO. Cita siempre «ruta:línea». Léase junto a CODIGO_00_INDICE.txt y SOLI_ESPECIFICACION.md.
-Archivos de este volumen (45):
-  - pruebas/LEEME.md	21 líneas	1445 bytes	sha256:fedb00813e1dd7f3
+Archivos de este volumen (55):
+  - pruebas/LEEME.md	23 líneas	1859 bytes	sha256:5f1edad392712a27
+  - pruebas/_comun.sh	10 líneas	590 bytes	sha256:8ada46359cbe45e4
   - pruebas/fake-anthropic.js	29 líneas	2616 bytes	sha256:c1b521d9dd8c5e47
   - pruebas/fake-demucs.js	10 líneas	818 bytes	sha256:6e18281fb9f8245f
   - pruebas/fake-eleven.js	21 líneas	1613 bytes	sha256:ad8e1f30f85d2e86
   - pruebas/fake-freesound.js	21 líneas	2035 bytes	sha256:99c1570f143985ca
   - pruebas/fake-separator.js	10 líneas	855 bytes	sha256:06f6e1e453c25de9
   - pruebas/fake-wav.js	3 líneas	542 bytes	sha256:2a4b19fe6126e177
+  - pruebas/fx-mklibs.py	65 líneas	4094 bytes	sha256:f62e71302881a1d5
   - pruebas/fx/C1_destello.musicxml	14 líneas	1105 bytes	sha256:ed833b25f3b77de7
   - pruebas/fx/C1_destello.soli-pieza	101 líneas	1444 bytes	sha256:b0eadf3bb30f5ef8
   - pruebas/fx/compleja.musicxml	56 líneas	8404 bytes	sha256:3af4cc26381ee170
   - pruebas/fx/mxlz/META-INF/container.xml	1 líneas	136 bytes	sha256:bff74b42c5c03bd4
   - pruebas/fx/mxlz/partitura.xml	14 líneas	1105 bytes	sha256:ed833b25f3b77de7
+  - pruebas/libs/Cuerdas DS/Cuerdas.dspreset	8 líneas	287 bytes	sha256:75333aa7cf695a75
+  - pruebas/libs/Mi piano/Mi piano.sfz	6 líneas	243 bytes	sha256:e3c5f53e8d4b1b22
+  - pruebas/libs/Mi piano/leeme.txt	1 líneas	4 bytes	sha256:b221d9dbb083a7f3
   - pruebas/m21.py	13 líneas	644 bytes	sha256:5a0f0779c454bffe
+  - pruebas/mp3in/notas.txt	1 líneas	5 bytes	sha256:133ee989293f9273
   - pruebas/onsets.py	17 líneas	1137 bytes	sha256:27fe9a2aac6841e0
-  - pruebas/run22.sh	9 líneas	790 bytes	sha256:564877cb02909068
-  - pruebas/run23.sh	8 líneas	436 bytes	sha256:d06c7c8d3e723dcb
-  - pruebas/run24.sh	8 líneas	436 bytes	sha256:299ce8635c20d30e
+  - pruebas/run22.sh	9 líneas	701 bytes	sha256:0b07014aceade963
+  - pruebas/run23.sh	8 líneas	278 bytes	sha256:b36d19ec88219932
+  - pruebas/run24.sh	8 líneas	278 bytes	sha256:f3ccd26a0b0703d2
   - pruebas/shots.js	20 líneas	1449 bytes	sha256:45fc8966f0b3acef
-  - pruebas/suite.sh	42 líneas	2823 bytes	sha256:378f259f4f32f685
+  - pruebas/suite.sh	51 líneas	3213 bytes	sha256:23690144cd27cea4
   - pruebas/test-formant.js	26 líneas	2215 bytes	sha256:912b66a01f7e2449
-  - pruebas/test.js	36 líneas	2327 bytes	sha256:3d7ffe1c5912164e
-  - pruebas/test10.js	86 líneas	6954 bytes	sha256:3ada9fb036a76d5c
+  - pruebas/test.js	36 líneas	2357 bytes	sha256:4be3f2e8a759b960
+  - pruebas/test10.js	86 líneas	6984 bytes	sha256:a0797bf380608085
   - pruebas/test11.js	90 líneas	8264 bytes	sha256:6c03b0bc312ae1ee
-  - pruebas/test12.js	76 líneas	6942 bytes	sha256:5defbb062b447d31
-  - pruebas/test13.js	91 líneas	9113 bytes	sha256:4249eb8cbed33c50
-  - pruebas/test14.js	64 líneas	5775 bytes	sha256:0cbd8e0f0bf6e5f5
+  - pruebas/test12.js	76 líneas	6972 bytes	sha256:4a5915467aadc5c4
+  - pruebas/test13.js	91 líneas	9143 bytes	sha256:d5ba6afe4b688b46
+  - pruebas/test14.js	64 líneas	5805 bytes	sha256:432e676d117259c2
   - pruebas/test15.js	69 líneas	6639 bytes	sha256:5998525fc4213368
-  - pruebas/test16.js	27 líneas	2374 bytes	sha256:0ada0b0e6ceb1300
+  - pruebas/test16.js	30 líneas	2734 bytes	sha256:8585cbac360247f9
   - pruebas/test17.js	219 líneas	19528 bytes	sha256:86592cd37cabbb4e
   - pruebas/test18.js	344 líneas	32755 bytes	sha256:ca72a51e190728d4
-  - pruebas/test19.js	163 líneas	19559 bytes	sha256:fd7584b3f975475d
-  - pruebas/test2.js	28 líneas	1573 bytes	sha256:0940206cb6cfc850
-  - pruebas/test20.js	211 líneas	24085 bytes	sha256:4d2f2ebb09c870b3
+  - pruebas/test19.js	163 líneas	19564 bytes	sha256:8309d1e3b576c783
+  - pruebas/test2.js	28 líneas	1603 bytes	sha256:94cbd248a10ffc92
+  - pruebas/test20.js	211 líneas	24092 bytes	sha256:253ab1b3a988baf0
   - pruebas/test21.js	161 líneas	19637 bytes	sha256:2511ede34bac4eb6
   - pruebas/test22.js	205 líneas	24105 bytes	sha256:37692b4385f9acfe
   - pruebas/test23.js	130 líneas	11986 bytes	sha256:31f9947f06cca238
   - pruebas/test24.js	180 líneas	17407 bytes	sha256:6171f4eda5ae2d20
   - pruebas/test25.js	74 líneas	7824 bytes	sha256:6839cbd2d387bd70
-  - pruebas/test3.js	63 líneas	4531 bytes	sha256:6941d303d14ea88b
+  - pruebas/test26.js	90 líneas	9211 bytes	sha256:a8110395834af795
+  - pruebas/test27.js	138 líneas	15908 bytes	sha256:8efcecb75e5390a6
+  - pruebas/test28.js	55 líneas	4832 bytes	sha256:aac703aeda59d92c
+  - pruebas/test29.js	72 líneas	8137 bytes	sha256:c871b81992a77d09
+  - pruebas/test3.js	63 líneas	4561 bytes	sha256:93db54e1ff264bb5
   - pruebas/test4.js	68 líneas	5161 bytes	sha256:08052d68ce8c5609
-  - pruebas/test6.js	139 líneas	12884 bytes	sha256:92812472cf6451c3
+  - pruebas/test6.js	139 líneas	12914 bytes	sha256:d5b2e4b1e7286041
   - pruebas/test7.js	60 líneas	5617 bytes	sha256:0eb98fec8fdfead0
   - pruebas/test8.js	119 líneas	10897 bytes	sha256:8314f14efc9bb493
-  - pruebas/test9.js	110 líneas	9605 bytes	sha256:503aa2c81960d992
-  - pruebas/test_core.js	128 líneas	12793 bytes	sha256:00075b87701d1d34
+  - pruebas/test9.js	110 líneas	9635 bytes	sha256:935878c236cd8f91
+  - pruebas/test_core.js	128 líneas	12798 bytes	sha256:deed7206b3a5719a
 ====================================================================================================
 
-<file path="pruebas/LEEME.md" lines="21" bytes="1445" sha256="fedb00813e1dd7f30d2dd6416a16e9623828b75475c1988a36e6d1e88870e799">
+<file path="pruebas/LEEME.md" lines="23" bytes="1859" sha256="5f1edad392712a27759fb2523475d728fd53030359f5e09b31f0e0292d2b3216">
 0001│ # Pruebas de Soli
 0002│ 
-0003│ Estas pruebas se escribieron durante el desarrollo (0.3 → 0.15) y vivían fuera del repositorio. Aquí están para que se puedan ejecutar y evaluar. **No hay integración continua.**
+0003│ Estas pruebas se escribieron durante el desarrollo (0.3 → 0.15.2) y vivían fuera del repositorio. Aquí están para que se puedan ejecutar y evaluar. **No hay integración continua.**
 0004│ 
 0005│ ## Requisitos
 0006│ - Node.js 20+ con **Playwright** (`npm i playwright` y `npx playwright install chromium`).
 0007│ - Python 3 con `numpy` y `music21` (solo `onsets.py`, `m21.py` y las pruebas de audio de Partitura).
 0008│ 
 0009│ ## Cómo se usan
-0010│ - Cada `testNN.js` abre Soli en Chromium contra un servidor levantado aparte (`PORT=… SONORA_DATA=<carpeta vacía> node ../server/server.js`) y se le pasa la URL como argumento: `node test25.js http://localhost:8300 <carpeta de salida>`.
-0011│ - `suite.sh` levanta los servidores simulados (`fake-*.js`) y todos los servidores necesarios y corre la batería completa. `run22.sh`, `run23.sh`, `run24.sh` hacen lo mismo para una prueba.
-0012│ - `test_core.js` prueba `js/score-core.js` en Node, sin navegador.
-0013│ 
-0014│ ## Advertencia: rutas absolutas
-0015│ Varias pruebas y `suite.sh` tienen la ruta `/home/user/JM-Personal/sonora-studio` y una carpeta de trabajo temporal escritas en el código (`grep -l "JM-Personal\|scratchpad\|claude-0" *`). **Hay que ajustarlas** a tu carpeta antes de ejecutarlas. Mejora pendiente: usar `path.resolve(__dirname, '..')` y variables de entorno.
-0016│ 
-0017│ ## Qué cubre cada una
-0018│ Ver §10 de `docs/evaluacion/SOLI_ESPECIFICACION.md`.
-0019│ 
-0020│ ## `fx/`
-0021│ Archivos de prueba de Partitura (MIDI, MusicXML, MXL, `.soli-pieza`).
+0010│ - **Batería completa:** `bash pruebas/suite.sh` desde cualquier carpeta. Levanta los servidores simulados (`fake-*.js`) y un servidor de Soli por prueba, cada uno con datos vacíos. Resultados en `$SOLI_PRUEBAS_TMP/r12/` (por defecto `/tmp/soli-pruebas/r12/`).
+0011│ - **Una prueba:** levanta un servidor con datos vacíos (`PORT=8300 SONORA_DATA=$(mktemp -d) node server/server.js`) y pásale la URL: `node pruebas/test27.js http://localhost:8300/`. Las de `file://` (`test3`, `test6`, `test9`, `test10`, `test12`–`test14`) no necesitan servidor.
+0012│ - `run22.sh`, `run23.sh`, `run24.sh` levantan lo necesario para esas pruebas. `_comun.sh` define las rutas (desde la ubicación del script) y solo detiene servidores de esta copia.
+0013│ - `test_core.js` prueba `js/score-core.js` en Node, sin navegador. `test-formant.js js/dsp.js` es una medición (sin aserciones).
+0014│ - `test27` necesita una segunda dirección no local (la IP del equipo) para probar el aviso de contexto inseguro y `/api/setup` desde otra IP; `suite.sh` la toma de `hostname -I`.
+0015│ 
+0016│ ## Qué cubre cada una
+0017│ Ver §10 de `docs/evaluacion/SOLI_ESPECIFICACION.md`.
+0018│ 
+0019│ ## `fx/`
+0020│ Archivos de prueba de Partitura (MIDI, MusicXML, MXL, `.soli-pieza`).
+0021│ 
+0022│ ## `mp3in/` y `libs/`
+0023│ Archivos sintéticos (tonos de frecuencia conocida, un MP3 dañado a propósito) para `test21` (MP3 → WAV) y `test22` (librerías SFZ, Decent Sampler y SF2). `libs/` se genera con `python3 fx-mklibs.py libs`.
+</file>
+
+<file path="pruebas/_comun.sh" lines="10" bytes="590" sha256="8ada46359cbe45e499f29ea7a31b1d0f579398e0cb4e7e837b4601d5bb4c2083">
+0001│ # Variables comunes de las pruebas (se carga con «. _comun.sh»).
+0002│ #   R  = carpeta de Soli (la que tiene index.html), calculada desde la ubicación de este script
+0003│ #   P  = carpeta de las pruebas
+0004│ #   SD = carpeta de trabajo temporal (o la que indiques en SOLI_PRUEBAS_TMP)
+0005│ P="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+0006│ R="$(cd "$P/.." && pwd)"
+0007│ SD="${SOLI_PRUEBAS_TMP:-${TMPDIR:-/tmp}/soli-pruebas}"; mkdir -p "$SD"
+0008│ S="$R/server/server.js"
+0009│ # detener solo los servidores de prueba lanzados desde esta copia (nunca otro Soli abierto)
+0010│ parar() { pkill -f "node $S" 2>/dev/null; sleep 0.5; }
 </file>
 
 <file path="pruebas/fake-anthropic.js" lines="29" bytes="2616" sha256="c1b521d9dd8c5e47c4860ecf47fa98b3080144b49a061a2b5828b12a6a706c6b">
@@ -183,6 +208,74 @@ Archivos de este volumen (45):
 0001│ module.exports = (hz) => { const sr = 8000, n = sr, buf = Buffer.alloc(44 + n * 2);
 0002│   buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
 0003│   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(2 * Math.PI * hz * i / sr) * 8000), 44 + i * 2); return buf; };
+</file>
+
+<file path="pruebas/fx-mklibs.py" lines="65" bytes="4094" sha256="f62e71302881a1d569e8a150aab8956c6f3bc4c1446c3a8c95ce23ace06a0012">
+0001│ # Librerías de prueba: SFZ, Decent Sampler y SF2 (con tonos de frecuencia conocida)
+0002│ import os, struct, math, wave, sys
+0003│ OUT = sys.argv[1]
+0004│ def tone(path, freq, secs=1.5, sr=44100, loop=None):
+0005│     n = int(secs * sr)
+0006│     data = b''.join(struct.pack('<h', int(12000 * math.sin(2 * math.pi * freq * i / sr))) for i in range(n))
+0007│     with wave.open(path, 'wb') as w:
+0008│         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(data)
+0009│     if loop:  # añade un chunk smpl con un lazo
+0010│         raw = open(path, 'rb').read()
+0011│         smpl = struct.pack('<9I', 0, 0, int(1e9 / sr), 60, 0, 0, 0, 1, 0) + struct.pack('<6I', 0, 0, loop[0], loop[1] - 1, 0, 0)
+0012│         chunk = b'smpl' + struct.pack('<I', len(smpl)) + smpl
+0013│         raw = raw[:4] + struct.pack('<I', len(raw) - 8 + len(chunk)) + raw[8:] + chunk
+0014│         open(path, 'wb').write(raw)
+0015│ mtof = lambda m: 440 * 2 ** ((m - 69) / 12)
+0016│ # --- SFZ: Mi piano/samples/C3.wav (48), C5.wav (72); C5 con lazo en el WAV ---
+0017│ d = os.path.join(OUT, 'Mi piano'); os.makedirs(os.path.join(d, 'samples'), exist_ok=True)
+0018│ tone(os.path.join(d, 'samples', 'C3.wav'), mtof(48))
+0019│ tone(os.path.join(d, 'samples', 'C5.wav'), mtof(72), loop=(4410, 44100))
+0020│ open(os.path.join(d, 'Mi piano.sfz'), 'w').write("""// piano de prueba
+0021│ <control> default_path=samples/
+0022│ <global> ampeg_release=0.4
+0023│ <group> volume=-3
+0024│ <region> sample=C3.wav lokey=c0 hikey=b3 pitch_keycenter=c3
+0025│ <region> sample=C5.wav lokey=c4 hikey=127 pitch_keycenter=72 loop_mode=loop_continuous
+0026│ """)
+0027│ open(os.path.join(d, 'leeme.txt'), 'w').write('hola')
+0028│ # --- Decent Sampler ---
+0029│ d2 = os.path.join(OUT, 'Cuerdas DS'); os.makedirs(os.path.join(d2, 'Samples'), exist_ok=True)
+0030│ tone(os.path.join(d2, 'Samples', 'A3.wav'), mtof(57))
+0031│ open(os.path.join(d2, 'Cuerdas.dspreset'), 'w').write("""<?xml version="1.0"?>
+0032│ <DecentSampler minVersion="1.0.0" title="Cuerdas de prueba">
+0033│   <groups attack="0.05" release="0.6" volume="-2dB">
+0034│     <group>
+0035│       <sample path="Samples/A3.wav" rootNote="57" loNote="0" hiNote="127" loVel="1" hiVel="127"/>
+0036│     </group>
+0037│   </groups>
+0038│ </DecentSampler>""")
+0039│ # --- SF2: un preset, un instrumento, dos zonas (agudo / grave) ---
+0040│ sr = 22050
+0041│ def sine(freq, n): return [int(10000 * math.sin(2 * math.pi * freq * i / sr)) for i in range(n)]
+0042│ s1, s2 = sine(mtof(60), sr), sine(mtof(36), sr)
+0043│ pad = [0] * 46
+0044│ smpl_data = s1 + pad + s2 + pad
+0045│ smpl = struct.pack('<%dh' % len(smpl_data), *smpl_data)
+0046│ def chunk(cid, data): return cid + struct.pack('<I', len(data)) + data + (b'\0' if len(data) % 2 else b'')
+0047│ def lst(kind, data): return chunk(b'LIST', kind + data)
+0048│ info = lst(b'INFO', chunk(b'ifil', struct.pack('<HH', 2, 1)) + chunk(b'INAM', b'Prueba SF2\0\0'))
+0049│ sdta = lst(b'sdta', chunk(b'smpl', smpl))
+0050│ name = lambda s: s.encode().ljust(20, b'\0')
+0051│ phdr = struct.pack('<20sHHHIII', name('Piano GM'), 0, 0, 0, 0, 0, 0) + struct.pack('<20sHHHIII', name('EOP'), 0, 0, 1, 0, 0, 0)
+0052│ pbag = struct.pack('<HH', 0, 0) + struct.pack('<HH', 1, 0)
+0053│ pmod = b'\0' * 10
+0054│ pgen = struct.pack('<Hh', 41, 0) + struct.pack('<Hh', 0, 0)
+0055│ inst = struct.pack('<20sH', name('Piano'), 0) + struct.pack('<20sH', name('EOI'), 2)
+0056│ ibag = struct.pack('<HH', 0, 0) + struct.pack('<HH', 3, 0) + struct.pack('<HH', 6, 0)
+0057│ imod = b'\0' * 10
+0058│ kr = lambda lo, hi: struct.pack('<HBB', 43, lo, hi)
+0059│ igen = kr(60, 127) + struct.pack('<HH', 54, 1) + struct.pack('<HH', 53, 0) + kr(0, 59) + struct.pack('<Hh', 48, 60) + struct.pack('<HH', 53, 1) + struct.pack('<Hh', 0, 0)
+0060│ L1 = len(s1); st2 = L1 + 46
+0061│ shdr = struct.pack('<20sIIIIIBbHH', name('agudo'), 0, L1, 1000, L1 - 1000, sr, 60, 0, 0, 1) + struct.pack('<20sIIIIIBbHH', name('grave'), st2, st2 + len(s2), st2 + 1000, st2 + len(s2) - 1000, sr, 36, 0, 0, 1) + struct.pack('<20sIIIIIBbHH', name('EOS'), 0, 0, 0, 0, 0, 0, 0, 0, 0)
+0062│ pdta = lst(b'pdta', chunk(b'phdr', phdr) + chunk(b'pbag', pbag) + chunk(b'pmod', pmod) + chunk(b'pgen', pgen) + chunk(b'inst', inst) + chunk(b'ibag', ibag) + chunk(b'imod', imod) + chunk(b'igen', igen) + chunk(b'shdr', shdr))
+0063│ body = b'sfbk' + info + sdta + pdta
+0064│ open(os.path.join(OUT, 'Prueba.sf2'), 'wb').write(b'RIFF' + struct.pack('<I', len(body)) + body)
+0065│ print('ok')
 </file>
 
 <file path="pruebas/fx/C1_destello.musicxml" lines="14" bytes="1105" sha256="ed833b25f3b77de7421cff13f6a76e9420766ddf8a75fd3ba7c8292d71385b14">
@@ -386,6 +479,30 @@ Archivos de este volumen (45):
 0014│ </score-partwise>
 </file>
 
+<file path="pruebas/libs/Cuerdas DS/Cuerdas.dspreset" lines="8" bytes="287" sha256="75333aa7cf695a751e2013fd76ee37930cc3df50ba979779315596a8d56f707a">
+0001│ <?xml version="1.0"?>
+0002│ <DecentSampler minVersion="1.0.0" title="Cuerdas de prueba">
+0003│   <groups attack="0.05" release="0.6" volume="-2dB">
+0004│     <group>
+0005│       <sample path="Samples/A3.wav" rootNote="57" loNote="0" hiNote="127" loVel="1" hiVel="127"/>
+0006│     </group>
+0007│   </groups>
+0008│ </DecentSampler>
+</file>
+
+<file path="pruebas/libs/Mi piano/Mi piano.sfz" lines="6" bytes="243" sha256="e3c5f53e8d4b1b22ce2e319333bdc0188bb220efc4de5ae8bb6cfc1f81a15ab6">
+0001│ // piano de prueba
+0002│ <control> default_path=samples/
+0003│ <global> ampeg_release=0.4
+0004│ <group> volume=-3
+0005│ <region> sample=C3.wav lokey=c0 hikey=b3 pitch_keycenter=c3
+0006│ <region> sample=C5.wav lokey=c4 hikey=127 pitch_keycenter=72 loop_mode=loop_continuous
+</file>
+
+<file path="pruebas/libs/Mi piano/leeme.txt" lines="1" bytes="4" sha256="b221d9dbb083a7f33428d7c2a3c3198ae925614d70210e28716ccaa7cd4ddb79">
+0001│ hola
+</file>
+
 <file path="pruebas/m21.py" lines="13" bytes="644" sha256="5a0f0779c454bffe4d8dafc9bf1bd2749bac90be15a012966f41f4fe1632da54">
 0001│ # Prueba 2 (comparación externa): music21 lee el MIDI original y el que exporta Soli; deben coincidir
 0002│ import sys, json
@@ -400,6 +517,10 @@ Archivos de este volumen (45):
 0011│     return sorted(out), bpm[:1]
 0012│ a = notes(sys.argv[1]); b = notes(sys.argv[2])
 0013│ print(json.dumps({'original': a, 'soli': b, 'igual': a == b}))
+</file>
+
+<file path="pruebas/mp3in/notas.txt" lines="1" bytes="5" sha256="133ee989293f92736301280c6f14c89d521200c17dcdcecca30cd20705332d44">
+0001│ hola
 </file>
 
 <file path="pruebas/onsets.py" lines="17" bytes="1137" sha256="27fe9a2aac6841e0f1ba43bae4b3e51ccc0c81eae1497c1b1c2deedfe660b97d">
@@ -422,38 +543,38 @@ Archivos de este volumen (45):
 0017│ print(json.dumps({'sr': sr, 'n1': first(A, sr, 1e-4), 'n2': first(A[:n] - B[:n], sr, 1e-4), 'fin': first(A[:n] - L[:n], sr, 1e-4)}))
 </file>
 
-<file path="pruebas/run22.sh" lines="9" bytes="790" sha256="564877cb0290906852847f57fe644848cad74c39467c7776f22e860e69e19a74">
+<file path="pruebas/run22.sh" lines="9" bytes="701" sha256="0b07014aceade963b9f1d74f2574016105c68956d1c09a852d1195cc9bef793e">
 0001│ #!/bin/bash
-0002│ SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-0003│ pkill -f "node server/server.js"; pkill -f fake-freesound.js; pkill -f "fake-eleven.js $SP/el22"; sleep 0.6
-0004│ T=$(date +%s); DATA=$(mktemp -d "$SP/srvdata.XXXX"); : > fs22-$T.log; : > el22-$T.log
-0005│ (node fake-freesound.js $SP/fs22-$T.log 8197 > /dev/null 2>&1 &); (node fake-eleven.js $SP/el22-$T.log 8196 > /dev/null 2>&1 &)
-0006│ (cd /home/user/JM-Personal/sonora-studio && PORT=8277 SONORA_DATA=$DATA SONORA_FREESOUND_URL=http://localhost:8197 SONORA_ELEVENLABS_URL=http://localhost:8196 nohup node server/server.js > "$DATA.log" 2>&1 &)
+0002│ . "$(dirname "$0")/_comun.sh"; cd "$SD"
+0003│ parar; pkill -f "$P/fake-freesound.js"; pkill -f "$P/fake-eleven.js $SD/el22"; sleep 0.6
+0004│ T=$(date +%s); DATA=$(mktemp -d "$SD/srvdata.XXXX"); : > fs22-$T.log; : > el22-$T.log
+0005│ (node "$P/fake-freesound.js" "$SD/fs22-$T.log" 8197 > /dev/null 2>&1 &); (node "$P/fake-eleven.js" "$SD/el22-$T.log" 8196 > /dev/null 2>&1 &)
+0006│ (cd "$R" && PORT=8277 SONORA_DATA=$DATA SONORA_FREESOUND_URL=http://localhost:8197 SONORA_ELEVENLABS_URL=http://localhost:8196 nohup node "$S" > "$DATA.log" 2>&1 &)
 0007│ sleep 1.5; mkdir -p h22
-0008│ timeout 600 node test22.js http://localhost:8277 h22 $SP/fs22-$T.log $SP/el22-$T.log
-0009│ R=$?; pkill -f fake-freesound.js; exit $R
+0008│ timeout 600 node "$P/test22.js" http://localhost:8277 h22 "$SD/fs22-$T.log" "$SD/el22-$T.log"
+0009│ R2=$?; pkill -f "$P/fake-freesound.js"; exit $R2
 </file>
 
-<file path="pruebas/run23.sh" lines="8" bytes="436" sha256="d06c7c8d3e723dcb92e1db8228a3e754a89e74757361cf9754d2df386e7c822c">
+<file path="pruebas/run23.sh" lines="8" bytes="278" sha256="b36d19ec882199321e5f8ae6ab083ec69b1d10613dc38ed6df0d7f1bb5d3045e">
 0001│ #!/bin/bash
-0002│ SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-0003│ pkill -f "node server/server.js"; sleep 0.5
-0004│ DATA=$(mktemp -d "$SP/srvdata.XXXX")
-0005│ (cd /home/user/JM-Personal/sonora-studio && PORT=8278 SONORA_DATA=$DATA nohup node server/server.js > "$DATA.log" 2>&1 &)
+0002│ . "$(dirname "$0")/_comun.sh"; cd "$SD"
+0003│ parar
+0004│ DATA=$(mktemp -d "$SD/srvdata.XXXX")
+0005│ (cd "$R" && PORT=8278 SONORA_DATA=$DATA nohup node "$S" > "$DATA.log" 2>&1 &)
 0006│ sleep 1.5; mkdir -p h23
-0007│ timeout 600 node test23.js http://localhost:8278 h23
-0008│ R=$?; pkill -f "node server/server.js"; exit $R
+0007│ timeout 600 node "$P/test23.js" http://localhost:8278 h23
+0008│ R2=$?; parar; exit $R2
 </file>
 
-<file path="pruebas/run24.sh" lines="8" bytes="436" sha256="299ce8635c20d30ec5d58fd2c81edadb5c06d47449de350a9cc98c016179b7ae">
+<file path="pruebas/run24.sh" lines="8" bytes="278" sha256="f3ccd26a0b0703d245bb5a3871147fca128059210eab4be0a165575a453ec2e2">
 0001│ #!/bin/bash
-0002│ SP=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SP
-0003│ pkill -f "node server/server.js"; sleep 0.5
-0004│ DATA=$(mktemp -d "$SP/srvdata.XXXX")
-0005│ (cd /home/user/JM-Personal/sonora-studio && PORT=8278 SONORA_DATA=$DATA nohup node server/server.js > "$DATA.log" 2>&1 &)
+0002│ . "$(dirname "$0")/_comun.sh"; cd "$SD"
+0003│ parar
+0004│ DATA=$(mktemp -d "$SD/srvdata.XXXX")
+0005│ (cd "$R" && PORT=8278 SONORA_DATA=$DATA nohup node "$S" > "$DATA.log" 2>&1 &)
 0006│ sleep 1.5; mkdir -p h24
-0007│ timeout 600 node test24.js http://localhost:8278 h24
-0008│ R=$?; pkill -f "node server/server.js"; exit $R
+0007│ timeout 600 node "$P/test24.js" http://localhost:8278 h24
+0008│ R2=$?; parar; exit $R2
 </file>
 
 <file path="pruebas/shots.js" lines="20" bytes="1449" sha256="45fc8966f0b3acef9e66687f19c9a0f917bbd36c7927390730de383c7def2208">
@@ -479,49 +600,58 @@ Archivos de este volumen (45):
 0020│ })();
 </file>
 
-<file path="pruebas/suite.sh" lines="42" bytes="2823" sha256="378f259f4f32f685a7a794786173c56dbdee3fdf2aa31ed0ff6c398af7c0535f">
+<file path="pruebas/suite.sh" lines="51" bytes="3213" sha256="23690144cd27cea43d5bbed99a9a35c0909b58fa385ba653c4818157ea9f1ded">
 0001│ #!/bin/bash
-0002│ # Batería completa de pruebas de Soli (servidores simulados para IA, Demucs, ElevenLabs)
-0003│ pkill -f "sonora-studio/server/server.js"; pkill -f "node server/server.js"; sleep 0.5
-0004│ SD=/tmp/claude-0/-home-user-JM-Personal/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/scratchpad; cd $SD; S=/home/user/JM-Personal/sonora-studio/server/server.js; T=$(date +%s); mkdir -p r12
-0005│ for f in /home/user/JM-Personal/sonora-studio/js/*.js /home/user/JM-Personal/sonora-studio/server/*.js /home/user/JM-Personal/sonora-studio/sw.js; do node --check $f || echo BAD $f; done; echo SYNTAX DONE
-0006│ : > el-$T.log; : > cl-$T.log
-0007│ (node fake-eleven.js $SD/el-$T.log 8198 > fe.out 2>&1 &); (node fake-anthropic.js $SD/cl-$T.log 8199 > fa.out 2>&1 &)
-0008│ srv() { (cd /home/user/JM-Personal/sonora-studio && env $2 PORT=$1 SONORA_DATA=$SD/z$1-$T node $S > $SD/z$1.log 2>&1 &); }
-0009│ srv 8201 "ANTHROPIC_BASE_URL=http://localhost:8199 SONORA_ELEVENLABS_URL=http://localhost:8198"
-0010│ srv 8202 "ANTHROPIC_BASE_URL=http://localhost:8199"
-0011│ srv 8203 ""; srv 8204 ""; srv 8205 ""; srv 8206 ""; srv 8208 ""; srv 8209 ""; srv 8210 ""
-0012│ sleep 2.5
-0013│ run() { timeout 500 node "$@" > r12/$1.log 2>&1; echo "$1 exit $?  $(tail -1 r12/$1.log)"; }
-0014│ run test19.js http://localhost:8208/ $SD/r12
-0015│ run test20.js http://localhost:8209 $SD/r12
-0016│ run test21.js http://localhost:8210 $SD/r12
-0017│ run test18.js http://localhost:8206/ $SD/r12
-0018│ run test17.js http://localhost:8204/ $SD/r12
-0019│ run test16.js http://localhost:8205/
-0020│ run test15.js $SD/r12 http://localhost:8201/ $SD/el-$T.log $SD/cl-$T.log
-0021│ run test11.js $SD/r12 http://localhost:8202/ $SD/cl-$T.log
-0022│ run test12.js http://localhost:8203/
-0023│ run test13.js $SD/r12
-0024│ run test14.js $SD/r12
-0025│ run test10.js $SD/r12
-0026│ run test9.js $SD/r12
-0027│ run test6.js $SD/r12
-0028│ run test3.js $SD/r12
-0029│ pkill -f "sonora-studio/server/server.js"; pkill -f "node server/server.js"; sleep 0.5
-0030│ (PORT=8098 SONORA_DATA=$SD/y1-$T SONORA_DEMUCS_CMD="node $SD/fake-demucs.js" SONORA_SEPARATOR_CMD="node $SD/fake-separator.js" node $S > y1.log 2>&1 &)
-0031│ (PORT=8099 SONORA_DATA=$SD/y2-$T node $S > y2.log 2>&1 &); sleep 2
-0032│ run test8.js $SD/r12
-0033│ run test4.js $SD/r12
-0034│ pkill -f "sonora-studio/server/server.js"; sleep 0.5
-0035│ (PORT=8099 SONORA_DATA=$SD/y3-$T SONORA_DEMUCS_CMD="node $SD/fake-demucs.js" node $S > y3.log 2>&1 &); sleep 2
-0036│ run test7.js $SD/r12
-0037│ pkill -f "sonora-studio/server/server.js"; pkill -f fake-eleven.js; pkill -f fake-anthropic.js
-0038│ bash run22.sh > r12/test22.js.log 2>&1; echo "test22.js exit $?  $(tail -1 r12/test22.js.log)"
-0039│ bash run23.sh > r12/test23.js.log 2>&1; echo "test23.js exit $?  $(tail -1 r12/test23.js.log)"
-0040│ bash run24.sh > r12/test24.js.log 2>&1; echo "test24.js exit $?  $(tail -1 r12/test24.js.log)"
-0041│ node test_core.js > r12/test_core.log 2>&1; echo "test_core exit $?  $(tail -1 r12/test_core.log)"
-0042│ echo FALLAS:; grep -h "✗" r12/*.log | head -20; echo SUITE DONE
+0002│ # Batería completa de pruebas de Soli (servidores simulados para IA, Demucs, ElevenLabs, Freesound).
+0003│ # Funciona desde cualquier carpeta clonada. Carpeta de trabajo: $SOLI_PRUEBAS_TMP o /tmp/soli-pruebas.
+0004│ # Requisitos: Node 20+ con Playwright (Chromium) y Python 3 con numpy (test24). Ver LEEME.md.
+0005│ . "$(dirname "$0")/_comun.sh"
+0006│ parar; pkill -f "$P/fake-eleven.js"; pkill -f "$P/fake-anthropic.js"
+0007│ cd "$SD"; T=$(date +%s); mkdir -p r12; IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+0008│ for f in "$R"/js/*.js "$R"/server/*.js "$R"/sw.js; do node --check "$f" || echo "BAD $f"; done; echo SYNTAX DONE
+0009│ : > el-$T.log; : > cl-$T.log
+0010│ (node "$P/fake-eleven.js" "$SD/el-$T.log" 8198 > fe.out 2>&1 &); (node "$P/fake-anthropic.js" "$SD/cl-$T.log" 8199 > fa.out 2>&1 &)
+0011│ srv() { (cd "$R" && env $2 PORT=$1 SONORA_DATA="$SD/z$1-$T" node "$S" > "$SD/z$1.log" 2>&1 &); }
+0012│ srv 8201 "ANTHROPIC_BASE_URL=http://localhost:8199 SONORA_ELEVENLABS_URL=http://localhost:8198"
+0013│ srv 8202 "ANTHROPIC_BASE_URL=http://localhost:8199"
+0014│ for port in 8203 8204 8205 8206 8208 8209 8210 8211 8212 8213 8214 8215; do srv $port ""; done
+0015│ sleep 2.5
+0016│ run() { local t="$1"; shift; timeout 500 node "$P/$t" "$@" > "r12/$t.log" 2>&1; echo "$t exit $?  $(tail -1 "r12/$t.log")"; }
+0017│ run test19.js http://localhost:8208/ "$SD/r12"
+0018│ run test20.js http://localhost:8209 "$SD/r12"
+0019│ run test21.js http://localhost:8210 "$SD/r12"
+0020│ run test18.js http://localhost:8206/ "$SD/r12"
+0021│ run test17.js http://localhost:8204/ "$SD/r12"
+0022│ run test16.js http://localhost:8205/
+0023│ run test15.js "$SD/r12" http://localhost:8201/ "$SD/el-$T.log" "$SD/cl-$T.log"
+0024│ run test11.js "$SD/r12" http://localhost:8202/ "$SD/cl-$T.log"
+0025│ run test12.js http://localhost:8203/
+0026│ run test13.js "$SD/r12"
+0027│ run test14.js "$SD/r12"
+0028│ run test10.js "$SD/r12"
+0029│ run test9.js "$SD/r12"
+0030│ run test6.js "$SD/r12"
+0031│ run test3.js "$SD/r12"
+0032│ run test26.js http://localhost:8211/ "$SD/r12"
+0033│ run test25.js http://localhost:8212 "$SD/r12"
+0034│ run test27.js http://localhost:8213/ ${IP:+http://$IP:8213/}
+0035│ run test28.js http://localhost:8214/
+0036│ run test29.js http://localhost:8215/ "$SD/r12"
+0037│ parar
+0038│ (cd "$R" && PORT=8098 SONORA_DATA="$SD/y1-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" SONORA_SEPARATOR_CMD="node $P/fake-separator.js" node "$S" > "$SD/y1.log" 2>&1 &)
+0039│ (cd "$R" && PORT=8099 SONORA_DATA="$SD/y2-$T" node "$S" > "$SD/y2.log" 2>&1 &); sleep 2
+0040│ run test8.js "$SD/r12"
+0041│ run test4.js "$SD/r12"
+0042│ parar
+0043│ (cd "$R" && PORT=8099 SONORA_DATA="$SD/y3-$T" SONORA_DEMUCS_CMD="node $P/fake-demucs.js" node "$S" > "$SD/y3.log" 2>&1 &); sleep 2
+0044│ run test7.js "$SD/r12"
+0045│ parar; pkill -f "$P/fake-eleven.js"; pkill -f "$P/fake-anthropic.js"
+0046│ bash "$P/run22.sh" > r12/test22.js.log 2>&1; echo "test22.js exit $?  $(tail -1 r12/test22.js.log)"
+0047│ bash "$P/run23.sh" > r12/test23.js.log 2>&1; echo "test23.js exit $?  $(tail -1 r12/test23.js.log)"
+0048│ bash "$P/run24.sh" > r12/test24.js.log 2>&1; echo "test24.js exit $?  $(tail -1 r12/test24.js.log)"
+0049│ node "$P/test_core.js" > r12/test_core.log 2>&1; echo "test_core exit $?  $(tail -1 r12/test_core.log)"
+0050│ node "$P/test-formant.js" "$R/js/dsp.js" > r12/test-formant.log 2>&1; echo "test-formant exit $?  (medición, sin aserciones)"
+0051│ echo FALLAS:; grep -h "✗" r12/*.log | head -20; echo SUITE DONE
 </file>
 
 <file path="pruebas/test-formant.js" lines="26" bytes="2215" sha256="912b66a01f7e24490c0ca08af952d8bdc4c1cd88058f2e97a089913ea696e54b">
@@ -553,7 +683,7 @@ Archivos de este volumen (45):
 0026│ const y=out[0][0];let pk=0;for(const v of y)pk=Math.max(pk,Math.abs(v));console.log('pico de los golpes tras estirar (orig 0.8):',pk.toFixed(2));
 </file>
 
-<file path="pruebas/test.js" lines="36" bytes="2327" sha256="3d7ffe1c5912164ed1a0d93c7e71cdb2760fa4b1bdd0d42bba830b38fe8a0d66">
+<file path="pruebas/test.js" lines="36" bytes="2357" sha256="4be3f2e8a759b96041404afe27d9ff7fcce35207fcc811b63cef4a55054c42fd">
 0001│ const { chromium } = require('playwright');
 0002│ (async () => {
 0003│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -561,7 +691,7 @@ Archivos de este volumen (45):
 0005│   const errs = [];
 0006│   p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
 0007│   p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0008│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+0008│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
 0009│   await p.click('#btn-start');
 0010│   await p.waitForSelector('#splash', { state: 'detached', timeout: 30000 });
 0011│   const out = process.argv[2];
@@ -592,7 +722,7 @@ Archivos de este volumen (45):
 0036│ })();
 </file>
 
-<file path="pruebas/test10.js" lines="86" bytes="6954" sha256="3ada9fb036a76d5c7ae556e9a8ba0abb068c68e07faf5c80d2831ff9c636e214">
+<file path="pruebas/test10.js" lines="86" bytes="6984" sha256="a0797bf380608085bc682d93af1f4676cb7dbde32f8fe7383e28c84b8bcc929c">
 0001│ // v0.6: capas de efectos por clip (no destructivas), volumen de clip, bucle
 0002│ const { chromium } = require('playwright');
 0003│ const OUT = process.argv[2];
@@ -601,7 +731,7 @@ Archivos de este volumen (45):
 0006│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 0007│   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 0008│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0009│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(500);
+0009│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(500);
 0010│   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 0011│ 
 0012│   const r = await p.evaluate(async () => {
@@ -774,7 +904,7 @@ Archivos de este volumen (45):
 0090│ })();
 </file>
 
-<file path="pruebas/test12.js" lines="76" bytes="6942" sha256="5defbb062b447d31b6fdf527ebbae9dd8905e2e474134462f6468794d8fa187e">
+<file path="pruebas/test12.js" lines="76" bytes="6972" sha256="4a5915467aadc5c473d39d580e84560a35bb1fb83f276eb0580ba9b0ce6df197">
 0001│ // v0.8: no perder trabajo (refrescar, atrás, empezar otro), proyecto nuevo, copias de seguridad
 0002│ const { chromium } = require('playwright');
 0003│ const [URL] = process.argv.slice(2);
@@ -788,7 +918,7 @@ Archivos de este volumen (45):
 0011│   console.log('— Modo local');
 0012│   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 0013│   const L = await ctx.newPage(); watch(L, 'local');
-0014│   await L.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await L.waitForTimeout(500);
+0014│   await L.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await L.waitForTimeout(500);
 0015│   await L.click('#btn-start'); await L.waitForSelector('#splash', { state: 'detached', timeout: 60000 });
 0016│   await L.evaluate(() => { const t = Sonora.S.tracks[0]; t.name = 'MI TRABAJO'; t.clips.push(Sonora.makeClip(Object.keys(Sonora.S.buffers)[0], 0)); Sonora.renderAll(); });
 0017│   await L.waitForTimeout(3800); // autoguardado cada 3 s
@@ -853,7 +983,7 @@ Archivos de este volumen (45):
 0076│ })();
 </file>
 
-<file path="pruebas/test13.js" lines="91" bytes="9113" sha256="4249eb8cbed33c5014e89913bc9b117651b10be895efdebd196d6f0172fa892a">
+<file path="pruebas/test13.js" lines="91" bytes="9143" sha256="d5ba6afe4b688b46870334ee8d05464b198a3140e4a89e5450ed8e94e6c6b39e">
 0001│ // v0.8: Live con pads de tonalidad · Función = lanzador por capas + cues (Sesión integrada)
 0002│ const { chromium } = require('playwright');
 0003│ const OUT = process.argv[2];
@@ -862,7 +992,7 @@ Archivos de este volumen (45):
 0006│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 0007│   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 0008│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 4).join(' | '))); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0009│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(400);
+0009│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(400);
 0010│   await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(500);
 0011│ 
 0012│   console.log('— Navegación');
@@ -947,7 +1077,7 @@ Archivos de este volumen (45):
 0091│ })();
 </file>
 
-<file path="pruebas/test14.js" lines="64" bytes="5775" sha256="0cbd8e0f0bf6e5f574bcd8e65b98b6571fe2e5a636a08599cdceb4722db41254">
+<file path="pruebas/test14.js" lines="64" bytes="5805" sha256="432e676d117259c22569ba364d93f14ff6cf1dadfc4dc82a8a71d26a69661f86">
 0001│ // v0.8: Arreglo (cabeceras a la derecha) y Máster (inserts, puente, fader)
 0002│ const { chromium } = require('playwright');
 0003│ const OUT = process.argv[2];
@@ -956,7 +1086,7 @@ Archivos de este volumen (45):
 0006│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 0007│   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 0008│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0009│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(400);
+0009│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(400);
 0010│   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 0011│ 
 0012│   console.log('— Arreglo');
@@ -1086,7 +1216,7 @@ Archivos de este volumen (45):
 0069│ })();
 </file>
 
-<file path="pruebas/test16.js" lines="27" bytes="2374" sha256="0ada0b0e6ceb13000faaea72832c59b828bbed5a31e6ac27faed5f28b222558e">
+<file path="pruebas/test16.js" lines="30" bytes="2734" sha256="8585cbac360247f9bd02a8f76f75a91366d9c0e0e127a3b275e941498aeb5395">
 0001│ // Fase 0: el banco de pruebas corre y da resultados (versión corta de cada prueba)
 0002│ const { chromium } = require('playwright');
 0003│ const [URL] = process.argv.slice(2);
@@ -1095,25 +1225,28 @@ Archivos de este volumen (45):
 0006│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 0007│   const p = await b.newPage();
 0008│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
-0009│   await p.goto(URL + 'lab/live-bench.html'); await p.click('#start'); await p.waitForTimeout(800);
-0010│   ok('activa el audio', /Audio activo/.test(await p.textContent('#startMsg')));
-0011│   // T2 corto: 6 s de loop (≈ 0 vueltas completas a 66 BPM con 8 compases = 29 s) → usamos 62 s? acortamos el loop no; usamos 65 s es mucho. Probamos con 31 s
-0012│   await p.evaluate(() => { const s = document.querySelector('#t2dur'); s.append(new Option('31 s', 31)); s.value = 31; });
-0013│   await p.evaluate(() => { const s = document.querySelector('#t4dur'); s.append(new Option('9 s', 9)); s.value = 9; });
-0014│   const t2 = p.evaluate(() => SonoraBench.t2()), t4 = p.evaluate(() => SonoraBench.t4());
-0015│   await p.evaluate(() => SonoraBench.t1());
-0016│   await p.evaluate(() => SonoraBench.t7());
-0017│   await Promise.all([t2, t4]);
-0018│   const R = await p.evaluate(() => SonoraBench.R);
-0019│   ok('T1 expone los canales y pide confirmar dónde suena', R.T1 && R.T1.datos.maxChannelCount >= 1, R.T1?.detalle);
-0020│   ok('T2 loop sin deriva (0 muestras)', R.T2?.estado === 'pasa' && R.T2.datos.desvioMax === 0, R.T2?.detalle);
-0021│   ok('T4 cuenta saltos agendados (worker y página)', R.T4 && R.T4.datos.worker.ok > 0, R.T4?.detalle);
-0022│   ok('T7 inventario con Node y Python del servidor', R.T7 && R.T7.datos.servidor?.node && 'python' in R.T7.datos.servidor, { nav: R.T7?.datos.navegador?.slice(0, 40), srv: R.T7?.datos.servidor });
-0023│   const json = JSON.parse(await p.textContent('#json'));
-0024│   ok('informe JSON con ruta recomendada', json.sonora === 'live-bench-1' && json.rutaRecomendada && Object.keys(json.resultados).length >= 4, { ruta: json.rutaRecomendada });
-0025│   console.log(errs.join('\n') || 'NO ERRORS'); console.log(fails ? 'FALLAS: ' + fails : 'TODO OK');
-0026│   await b.close(); process.exit(fails || errs.length ? 1 : 0);
-0027│ })();
+0009│   // el inventario del servidor (T7) exige sesión de administrador (0.15.2): se crea o se inicia la cuenta antes
+0010│   const setup = await p.request.post(URL + 'api/setup', { data: { username: 'admin', password: 'secreto123', name: 'Admin' } });
+0011│   if (!setup.ok()) await p.request.post(URL + 'api/login', { data: { username: 'admin', password: 'secreto123' } });
+0012│   await p.goto(URL + 'lab/live-bench.html'); await p.click('#start'); await p.waitForTimeout(800);
+0013│   ok('activa el audio', /Audio activo/.test(await p.textContent('#startMsg')));
+0014│   // T2 corto: 6 s de loop (≈ 0 vueltas completas a 66 BPM con 8 compases = 29 s) → usamos 62 s? acortamos el loop no; usamos 65 s es mucho. Probamos con 31 s
+0015│   await p.evaluate(() => { const s = document.querySelector('#t2dur'); s.append(new Option('31 s', 31)); s.value = 31; });
+0016│   await p.evaluate(() => { const s = document.querySelector('#t4dur'); s.append(new Option('9 s', 9)); s.value = 9; });
+0017│   const t2 = p.evaluate(() => SonoraBench.t2()), t4 = p.evaluate(() => SonoraBench.t4());
+0018│   await p.evaluate(() => SonoraBench.t1());
+0019│   await p.evaluate(() => SonoraBench.t7());
+0020│   await Promise.all([t2, t4]);
+0021│   const R = await p.evaluate(() => SonoraBench.R);
+0022│   ok('T1 expone los canales y pide confirmar dónde suena', R.T1 && R.T1.datos.maxChannelCount >= 1, R.T1?.detalle);
+0023│   ok('T2 loop sin deriva (0 muestras)', R.T2?.estado === 'pasa' && R.T2.datos.desvioMax === 0, R.T2?.detalle);
+0024│   ok('T4 cuenta saltos agendados (worker y página)', R.T4 && R.T4.datos.worker.ok > 0, R.T4?.detalle);
+0025│   ok('T7 inventario con Node y Python del servidor', R.T7 && R.T7.datos.servidor?.node && 'python' in R.T7.datos.servidor, { nav: R.T7?.datos.navegador?.slice(0, 40), srv: R.T7?.datos.servidor });
+0026│   const json = JSON.parse(await p.textContent('#json'));
+0027│   ok('informe JSON con ruta recomendada', json.sonora === 'live-bench-1' && json.rutaRecomendada && Object.keys(json.resultados).length >= 4, { ruta: json.rutaRecomendada });
+0028│   console.log(errs.join('\n') || 'NO ERRORS'); console.log(fails ? 'FALLAS: ' + fails : 'TODO OK');
+0029│   await b.close(); process.exit(fails || errs.length ? 1 : 0);
+0030│ })();
 </file>
 
 <file path="pruebas/test17.js" lines="219" bytes="19528" sha256="86592cd37cabbb4e7c0ead493f77e9958b062142bf198877e595f0797ba21db6">
@@ -1685,7 +1818,7 @@ Archivos de este volumen (45):
 0344│ })();
 </file>
 
-<file path="pruebas/test19.js" lines="163" bytes="19559" sha256="fd7584b3f975475da8650c76b3a11b8786176afaba9851fcffbc72af4287494a">
+<file path="pruebas/test19.js" lines="163" bytes="19564" sha256="8309d1e3b576c783be33cc976984d7468ac6e4b12e0e2985ea574c2cb3bac5df">
 0001│ // Header fila 1 (Fases 1–2): criterios de aceptación medibles + capturas
 0002│ const { chromium } = require('playwright');
 0003│ const fs = require('fs');
@@ -1748,7 +1881,7 @@ Archivos de este volumen (45):
 0060│   const bigRadii = C.radii.filter((r) => { const n = parseFloat(r); return !(n === 0 || n === 2 || n === 4) && !/%/.test(r); });
 0061│   ok('radios solo de 0, 2 y 4 px', bigRadii.length === 0, bigRadii);
 0062│   ok('sin sombras, degradados, backdrop-filter ni animaciones', C.bad.length === 0, C.bad);
-0063│   const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+0063│   const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 0064│   ok('en header.css no aparecen gradient (salvo la máscara de borde de la fila 2), backdrop-filter ni box-shadow decorativos', !/gradient/.test(css.replace(/mask-image:[^;]+/g, '')) && !/backdrop-filter/.test(css) && !/box-shadow:\s*(?!none)\S/.test(css.replace(/box-shadow: inset 0 -2px 0 var\(--soli-accent\)/, '')));
 0065│ 
 0066│   console.log('— 4 · El display no se mueve con compases 1, 99 y 999');
@@ -1851,7 +1984,7 @@ Archivos de este volumen (45):
 0163│ })();
 </file>
 
-<file path="pruebas/test2.js" lines="28" bytes="1573" sha256="0940206cb6cfc850e8ecacbbdaf236876c8823f6b82c8f80ae162d9716b84e1e">
+<file path="pruebas/test2.js" lines="28" bytes="1603" sha256="94cbd248a10ffc924efac1a9374ddeee0b9dbb0f01c770be38d30c2858d755f9">
 0001│ const { chromium } = require('playwright');
 0002│ (async () => {
 0003│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -1859,7 +1992,7 @@ Archivos de este volumen (45):
 0005│   const errs = [];
 0006│   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
 0007│   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0008│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+0008│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
 0009│   await p.click('#btn-start');
 0010│   await p.waitForSelector('#splash', { state: 'detached', timeout: 30000 });
 0011│   const getStart = () => p.evaluate(() => Sonora.S.tracks.find((t) => t.name === 'Pad').clips[0].start);
@@ -1882,7 +2015,7 @@ Archivos de este volumen (45):
 0028│ })();
 </file>
 
-<file path="pruebas/test20.js" lines="211" bytes="24085" sha256="4d2f2ebb09c870b34e44cde4b30ab70d93264458de9fe131090ca64c2dacc49a">
+<file path="pruebas/test20.js" lines="211" bytes="24092" sha256="253ab1b3a988baf09449ff6ebd78f19446db4585c614c78eacfb284783425823">
 0001│ // Header Fases 3–4: fila 2, responsive, accesibilidad y QA (criterios §8) + capturas
 0002│ const { chromium } = require('playwright');
 0003│ const fs = require('fs');
@@ -1977,7 +2110,7 @@ Archivos de este volumen (45):
 0092│   ok('sin violeta ni dorado en todo el header', !C.colors.some(([c]) => /139, 108, 255|167, 139, 250|251, 191, 36|221, 214, 254/.test(c)));
 0093│   ok('radios solo de 0, 2 y 4 px (los avatares y el punto son círculos)', C.radii.length === 0, C.radii);
 0094│   ok('sin sombras decorativas, degradados, backdrop-filter ni animaciones (la única sombra es la línea del activo)', C.bad.length === 0, C.bad);
-0095│   const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+0095│   const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 0096│   const grads = (css.match(/[^;{]*gradient[^;]*/g) || []).map((x) => x.trim());
 0097│   ok('en header.css solo hay degradado en la máscara de borde de la navegación (§5.6), sin backdrop-filter ni sombras', grads.every((g) => /^mask-image/.test(g)) && !/backdrop-filter/.test(css) && (css.match(/box-shadow:[^;]+/g) || []).filter((x) => !/:\s*none/.test(x)).every((x) => /inset 0 -2px 0 var\(--soli-accent\)/.test(x)), grads);
 0098│ 
@@ -2086,7 +2219,7 @@ Archivos de este volumen (45):
 0201│ 
 0202│   console.log('— 12 · Sin dependencias nuevas');
 0203│   ok('ninguna petición externa (todo local)', reqs.length === 0, reqs);
-0204│   const pkg = fs.existsSync('/home/user/JM-Personal/sonora-studio/package.json');
+0204│   const pkg = fs.existsSync(require('path').join(__dirname, '..', 'package.json'));
 0205│   ok('sin package.json ni librerías añadidas (iconos Lucide copiados como trazos, aprobado)', !pkg);
 0206│ 
 0207│   await q.close();
@@ -2861,7 +2994,374 @@ Archivos de este volumen (45):
 0074│ })();
 </file>
 
-<file path="pruebas/test3.js" lines="63" bytes="4531" sha256="6941d303d14ea88b1cf89ab9eccc19a0406a5a475c4df1e4f7212cb9dc14c983">
+<file path="pruebas/test26.js" lines="90" bytes="9211" sha256="a8110395834af79529cc1ad4dcf5300045f6ab016112f68049dfc0b7c6403f87">
+0001│ // Separar 0.15.1: descargar todas las pistas (ZIP o sueltas) o solo una; tempo en BPM con pasos de 1 y 5
+0002│ const { chromium } = require('playwright');
+0003│ const [URL, OUT] = process.argv.slice(2);
+0004│ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+0005│ const login = async (p, user, pass, name) => {
+0006│   await p.goto(URL); await p.waitForSelector('#auth-form');
+0007│   if (name && await p.$('input[name=name]')) await p.fill('input[name=name]', name);
+0008│   await p.fill('input[name=username]', user); await p.fill('input[name=password]', pass);
+0009│   await p.click('#auth-form button[type=submit]'); await p.waitForFunction(() => !document.querySelector('#splash') || document.querySelector('#btn-start')?.offsetParent, null, { timeout: 30000 }); await p.waitForTimeout(400);
+0010│   if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); } await p.waitForTimeout(800);
+0011│ };
+0012│ (async () => {
+0013│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+0014│   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+0015│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
+0016│   await login(p, 'admin', 'secreto123', 'Prueba');
+0017│   await p.click('#views button[data-view=stems]'); await p.waitForTimeout(300);
+0018│   // canción sintética: bombo a 120 BPM + bajo + tono agudo (8 s, estéreo)
+0019│   await p.evaluate(async () => {
+0020│     const sr = 44100, n = sr * 8, oc = new OfflineAudioContext(2, n, sr);
+0021│     const buf = oc.createBuffer(2, n, sr);
+0022│     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) { const t = i / sr, bt = t % 0.5; d[i] = 0.6 * Math.exp(-bt * 30) * Math.sin(2 * Math.PI * 60 * bt) + 0.15 * Math.sin(2 * Math.PI * 110 * t) + 0.08 * Math.sin(2 * Math.PI * (c ? 880 : 660) * t); } }
+0023│     const f = new File([Sonora.Engine ? Sonora.Engine.encodeWav(buf) : Engine.encodeWav(buf)], 'Prueba 120.wav', { type: 'audio/wav' });
+0024│     window.__dl = []; Sonora.download = (blob, name) => window.__dl.push({ name, size: blob.size, type: blob.type, blob });
+0025│     await SonoraStems.loadFile(f);
+0026│   });
+0027│   await p.waitForFunction(() => SonoraStems.state.analysis && !SonoraStems.state.busy, null, { timeout: 60000 });
+0028│   const det = await p.evaluate(() => Math.round(SonoraStems.state.analysis.bpm || 0));
+0029│   ok('se detecta el BPM original (≈120)', Math.abs(det - 120) <= 2 || Math.abs(det - 60) <= 1 || Math.abs(det - 240) <= 2, det);
+0030│ 
+0031│   console.log('— Tempo en BPM');
+0032│   const T = await p.evaluate(() => {
+0033│     const q = () => document.querySelector('.mo-tempo');
+0034│     return { label: q().querySelector('small').textContent, steps: [...q().querySelectorAll('button:not(.mo-orig)')].map((x) => x.textContent), val: q().querySelector('.mo-bpm')?.value, unit: q().querySelector('b span')?.textContent.trim() };
+0035│   });
+0036│   ok('el control se llama Tempo y tiene −5 −1 +1 +5', T.label === 'Tempo' && T.steps.join(' ') === '−5 −1 +1 +5', T);
+0037│   ok('muestra un BPM entero editable', T.unit === 'BPM' && String(det) === T.val, T);
+0038│   // fija el original en 120 para que las cuentas sean exactas
+0039│   await p.evaluate(() => { SonoraStems.state.baseBpm = 120; SonoraStems.state.tempo = 1; Sonora.Views.stems.render(); });
+0040│   const click = async (label) => { await p.evaluate((l) => [...document.querySelectorAll('.mo-tempo button')].find((x) => x.textContent === l).click(), label); await p.waitForTimeout(60); return p.evaluate(() => [document.querySelector('.mo-tempo .mo-bpm').value, SonoraStems.state.tempo]); };
+0041│   ok('+1 → 121 BPM', (await click('+1'))[0] === '121');
+0042│   ok('+5 → 126 BPM', (await click('+5'))[0] === '126');
+0043│   ok('−5 → 121 BPM', (await click('−5'))[0] === '121');
+0044│   const r1 = await click('−1');
+0045│   ok('−1 → 120 BPM y la velocidad vuelve exactamente a 1', r1[0] === '120' && r1[1] === 1, r1);
+0046│   await p.fill('.mo-tempo .mo-bpm', '97'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+0047│   const typed = await p.evaluate(() => [document.querySelector('.mo-tempo .mo-bpm').value, SonoraStems.state.tempo, document.querySelector('.mo-chips').textContent]);
+0048│   ok('escribir 97 deja el tempo en 97 BPM (factor 97/120) y el encabezado lo refleja', typed[0] === '97' && Math.abs(typed[1] - 97 / 120) < 1e-9 && typed[2].includes('97'), typed);
+0049│   await p.fill('.mo-tempo .mo-bpm', '400'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+0050│   ok('no pasa de 1,5× el original (180 BPM)', (await p.evaluate(() => document.querySelector('.mo-tempo .mo-bpm').value)) === '180');
+0051│   await p.fill('.mo-tempo .mo-bpm', '20'); await p.press('.mo-tempo .mo-bpm', 'Enter'); await p.waitForTimeout(80);
+0052│   ok('no baja de la mitad del original (60 BPM)', (await p.evaluate(() => document.querySelector('.mo-tempo .mo-bpm').value)) === '60');
+0053│   // aplica de verdad el cambio (vocoder) a 110 BPM y comprueba la duración
+0054│   await p.evaluate(() => SonoraStems.setBpm(110));
+0055│   await p.waitForTimeout(900); await p.waitForFunction(() => !SonoraStems.state.busy, null, { timeout: 120000 });
+0056│   const durs = await p.evaluate(() => [SonoraStems.state.original.duration, SonoraStems.state.mixShifted?.duration]);
+0057│   ok('a 110 BPM el audio dura 120/110 veces más (sin cambiar el tono)', durs[1] && Math.abs(durs[1] / durs[0] - 120 / 110) < 0.01, durs);
+0058│ 
+0059│   console.log('— Separar y descargar');
+0060│   await p.evaluate(() => { SonoraStems.state.method = 'dsp'; return SonoraStems.separate(); });
+0061│   await p.waitForFunction(() => SonoraStems.state.stems && !SonoraStems.state.busy, null, { timeout: 180000 });
+0062│   await p.waitForTimeout(300);
+0063│   const sd = await p.evaluate(() => Object.values(SonoraStems.state.stems).map((b) => +b.duration.toFixed(2)));
+0064│   ok('al separar con el tempo cambiado, las pistas salen ya a 110 BPM', sd.every((d) => Math.abs(d / 8 - 120 / 110) < 0.01), sd);
+0065│   const info = await p.evaluate(() => ({ rows: document.querySelectorAll('.mo-row').length, dl: [...document.querySelectorAll('.mo-row .mo-dl')].map((x) => x.title), opts: [...document.querySelectorAll('.mo-export option, .mo-export optgroup')].map((o) => o.tagName === 'OPTGROUP' ? '[' + o.label + ']' : o.value) }));
+0066│   ok('cada pista tiene su botón de descargar', info.rows > 1 && info.dl.length === info.rows, info.dl);
+0067│   ok('el menú ofrece todas (ZIP / sueltas) y cada pista por separado', info.opts.includes('zip') && info.opts.includes('loose') && info.opts.filter((o) => o.startsWith('one:')).length === info.rows && info.opts.includes('[Solo una pista]'), info.opts);
+0068│   await p.evaluate(() => { window.__dl = []; document.querySelectorAll('.mo-row .mo-dl')[0].click(); });
+0069│   const one = await p.evaluate(() => window.__dl.map((d) => [d.name, d.type, d.size]));
+0070│   ok('el botón de una pista descarga solo esa, en WAV, con el tempo en el nombre', one.length === 1 && /\.wav$/.test(one[0][0]) && /110bpm/.test(one[0][0]) && one[0][2] > 44, one);
+0071│   await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'one:' + Object.keys(SonoraStems.state.stems)[1]; s.dispatchEvent(new Event('change')); });
+0072│   const one2 = await p.evaluate(() => window.__dl.map((d) => d.name));
+0073│   ok('«Solo una pista» desde el menú descarga una', one2.length === 1, one2);
+0074│   await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'zip'; s.dispatchEvent(new Event('change')); });
+0075│   await p.waitForFunction(() => window.__dl.length && !SonoraStems.state.busy, null, { timeout: 60000 });
+0076│   const zip = await p.evaluate(async () => {
+0077│     const d = window.__dl[0], u = new Uint8Array(await d.blob.arrayBuffer()), dv = new DataView(u.buffer);
+0078│     let eocd = u.length - 22; const count = dv.getUint16(eocd + 10, true);
+0079│     const names = []; let off = 0; for (let i = 0; i < count; i++) { const nl = dv.getUint16(off + 26, true), sz = dv.getUint32(off + 18, true); names.push(new TextDecoder().decode(u.slice(off + 30, off + 30 + nl)) + ':' + new TextDecoder().decode(u.slice(off + 30 + nl, off + 34 + nl))); off += 30 + nl + sz; }
+0080│     return { name: d.name, type: d.type, pk: u[0] === 0x50 && u[1] === 0x4b, count, names, stems: Object.keys(SonoraStems.state.stems).length, files: window.__dl.length };
+0081│   });
+0082│   ok('«Todas (ZIP)» descarga UN archivo .zip válido con una WAV por pista', zip.files === 1 && zip.pk && /\.zip$/.test(zip.name) && zip.count === zip.stems && zip.names.every((n) => /\.wav:RIFF$/.test(n)), zip);
+0083│   await p.evaluate(() => { window.__dl = []; const s = document.querySelector('.mo-export'); s.value = 'loose'; s.dispatchEvent(new Event('change')); });
+0084│   await p.waitForTimeout(400 * 10);
+0085│   const loose = await p.evaluate(() => [window.__dl.length, Object.keys(SonoraStems.state.stems).length]);
+0086│   ok('«Todas (archivos sueltos)» descarga una WAV por pista', loose[0] === loose[1], loose);
+0087│   if (OUT) await p.screenshot({ path: `${OUT}/separar_descargas_tempo.png` });
+0088│   ok('sin errores de página', errs.length === 0, errs);
+0089│   console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+0090│ })().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test27.js" lines="138" bytes="15908" sha256="8efcecb75e5390a6e01e3f921bb7a6309474c1c44459f924d6d9969337601aee">
+0001│ // Etapa 2 (0.15.2): el servidor no se cae, audio sin XSS, sesión solo en cookie, parches validados,
+0002│ // límite de intentos, primera cuenta solo local, OSC con IP permitidas, Origin en /ws, registro de errores y aviso de contexto inseguro.
+0003│ // Uso: node test27.js http://localhost:PUERTO/ [http://IP-NO-LOCAL:PUERTO/]
+0004│ const { chromium } = require('playwright');
+0005│ const http = require('http'), net = require('net'), crypto = require('crypto'), dgram = require('dgram');
+0006│ const [BASE, IPBASE] = process.argv.slice(2);
+0007│ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+0008│ const req = (method, p, { body, headers = {}, base = BASE } = {}) => new Promise((res) => { const r = http.request(new URL(p, base), { method, headers }, (s) => { let d = ''; s.on('data', (c) => d += c); s.on('end', () => res({ status: s.statusCode, headers: s.headers, body: d })); }); r.on('error', (e) => res({ status: 0, err: e.message })); if (body) r.write(body); r.end(); });
+0009│ const rawWs = (headers) => new Promise((res) => { const s = net.connect(new URL(BASE).port, '127.0.0.1', () => s.write(`GET /ws HTTP/1.1\r\nHost: localhost:${new URL(BASE).port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n${headers}\r\n`)); s.once('data', (d) => { res(String(d).split('\r\n')[0]); s.destroy(); }); s.on('error', (e) => res('error ' + e.message)); setTimeout(() => res('timeout'), 3000); });
+0010│ const alive = async () => (await req('GET', '/api/status')).status === 200;
+0011│ (async () => {
+0012│   console.log('— T2-05 · Primera cuenta solo desde la PC del servidor');
+0013│   if (IPBASE) { const r = await req('POST', '/api/setup', { base: IPBASE, body: JSON.stringify({ username: 'intruso', password: 'intruso123' }) }); ok('crear el administrador desde otra IP → 403', r.status === 403, r.status); }
+0014│   const setup = await req('POST', '/api/setup', { body: JSON.stringify({ username: 'admin', password: 'secreto123', name: 'Admin' }) });
+0015│   ok('crear el administrador desde localhost → 200', setup.status === 200, setup.status);
+0016│   const cookieOf = (r) => (r.headers['set-cookie'] || []).map((c) => c.split(';')[0]).find((c) => c.startsWith('sonora_token='));
+0017│   const adminCookie = cookieOf(setup), adminTok = adminCookie?.split('=')[1];
+0018│   ok('la sesión llega en una cookie HttpOnly', /HttpOnly/.test((setup.headers['set-cookie'] || []).join()), setup.headers['set-cookie']);
+0019│ 
+0020│   console.log('— T2-01 · El servidor no se cae');
+0021│   for (const [name, p, h] of [['ruta mal codificada', '/%E0%A4%A', {}], ['cookie mal codificada', '/api/status', { Cookie: 'sonora_token=%E0%A4%A' }], ['id de audio mal codificado', '/api/audio/%E0%A4%A', { Cookie: adminCookie }]]) {
+0022│     const r = await req('GET', p, { headers: h }); ok(`${name}: responde (${r.status}) y el servidor sigue vivo`, r.status >= 200 && r.status < 500 && await alive(), r.status);
+0023│   }
+0024│   const w = await rawWs('Cookie: sonora_token=%E0%A4%A\r\n'); ok('WebSocket con cookie mal codificada: 401 y el servidor sigue vivo', /401/.test(w) && await alive(), w);
+0025│ 
+0026│   console.log('— T2-02 · Audio sin XSS');
+0027│   await req('POST', '/api/users', { headers: { Cookie: adminCookie }, body: JSON.stringify({ name: 'Músico', username: 'musico1', password: 'musico123', role: 'musico' }) });
+0028│   const ml = await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'musico123' }) }); const mCookie = cookieOf(ml);
+0029│   const bad = await req('PUT', '/api/audio/t27-html', { headers: { Cookie: mCookie, 'Content-Type': 'text/html' }, body: '<script>document.title="XSS"</script>' });
+0030│   ok('subir un «audio» text/html → 415', bad.status === 415, bad.status);
+0031│   const good = await req('PUT', '/api/audio/t27-ok?name=x', { headers: { Cookie: mCookie, 'Content-Type': 'audio/wav' }, body: 'RIFF' });
+0032│   const got = await req('GET', '/api/audio/t27-ok', { headers: { Cookie: adminCookie } });
+0033│   ok('el audio se sirve con nosniff, sandbox y como adjunto', good.status === 200 && got.headers['x-content-type-options'] === 'nosniff' && /sandbox/.test(got.headers['content-security-policy']) && /attachment/.test(got.headers['content-disposition']) && /^audio\//.test(got.headers['content-type']), { t: got.headers['content-type'] });
+0034│ 
+0035│   console.log('— T2-03 · Token fuera del almacenamiento del navegador');
+0036│   ok('el token en la URL ya no sirve fuera de /ws', (await req('GET', '/api/project?token=' + adminTok)).status === 401);
+0037│   ok('la cookie sí sirve', (await req('GET', '/api/project', { headers: { Cookie: adminCookie } })).status === 200);
+0038│   ok('/ws con Origin ajeno → 403', /403/.test(await rawWs(`Cookie: ${adminCookie}\r\nOrigin: http://evil.example\r\n`)));
+0039│   ok('/ws con el Origin propio → 101', /101/.test(await rawWs(`Cookie: ${adminCookie}\r\nOrigin: ${BASE.replace(/\/$/, '')}\r\n`)));
+0040│   ok('inventario del servidor sin sesión → 401', (await req('GET', '/api/lab/inventory')).status === 401);
+0041│   ok('carpetas de pruebas y del paquete de evaluación no se sirven', (await req('GET', '/pruebas/suite.sh')).status === 404 && (await req('GET', '/docs/evaluacion/SOLI_ESPECIFICACION.md')).status === 404);
+0042│ 
+0043│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+0044│   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+0045│   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+0046│   // migración: un token guardado por la 0.15.1 se usa una vez y se borra
+0047│   await p.goto(BASE); await p.evaluate((t) => localStorage.setItem('sonora_token', t), adminTok); await ctx.clearCookies();
+0048│   await p.reload(); await p.waitForFunction(() => document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled || !document.querySelector('#splash'), null, { timeout: 60000 });
+0049│   const mig = await p.evaluate(() => ({ stored: localStorage.getItem('sonora_token'), auth: !document.querySelector('#auth-form') }));
+0050│   ok('migración: entra con el token antiguo y lo borra del navegador', mig.stored === null && mig.auth, mig);
+0051│   if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0052│   await p.waitForTimeout(800);
+0053│   const st = await p.evaluate(() => ({ ls: Object.keys(localStorage).filter((k) => /token/i.test(k)), tok: SonoraCollab.token(), online: SonoraCollab.online(), cookieVisible: /sonora_token/.test(document.cookie) }));
+0054│   ok('sin token en localStorage ni en JS; la cookie no es legible por scripts; conectado', !st.ls.length && !st.tok && st.online && !st.cookieVisible, st);
+0055│   // tras recargar, la sesión sigue (cookie)
+0056│   await p.reload(); await p.waitForFunction(() => !document.querySelector('#auth-form') && (document.querySelector('#btn-start')?.offsetParent || !document.querySelector('#splash')), null, { timeout: 60000 });
+0057│   ok('al recargar, la sesión se recuerda sin pedir contraseña', !(await p.$('#auth-form')));
+0058│   if (await p.$('#splash')) { await p.waitForFunction(() => !document.querySelector('#btn-start').disabled, null, { timeout: 60000 }); await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0059│   await p.waitForTimeout(1000);
+0060│ 
+0061│   console.log('— T2-04 · Parches con forma inválida');
+0062│   await p.evaluate(() => new Promise((r) => { SonoraCollab.send({ t: 'patch', ops: { funcion: 'basura', live: 42, bpm: 'rápido', tracks: { 'tr-bad': 7 } } }); setTimeout(r, 700); }));
+0063│   const doc = JSON.parse((await req('GET', '/api/project', { headers: { Cookie: adminCookie } })).body).doc;
+0064│   ok('el servidor rechaza valores con forma inválida', typeof doc.funcion !== 'string' && typeof doc.live !== 'number' && typeof doc.bpm === 'number' && !doc.tracks['tr-bad'], { funcion: typeof doc.funcion, live: typeof doc.live, bpm: doc.bpm });
+0065│   const q = await ctx.newPage(); const qerr = []; q.on('pageerror', (e) => qerr.push(e.message));
+0066│   await q.goto(BASE); await q.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+0067│   if (await q.$('#splash')) { await q.click('#btn-start'); await q.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0068│   // un proyecto dañado que ya estuviera guardado: el cliente lo ignora con aviso y Live/Función abren
+0069│   const cl = await q.evaluate(() => { const d = SonoraCollab.cleanDoc({ live: 5, funcion: { cues: [] }, bpm: 'x', tracks: { a: 3, b: { name: 'ok', clips: [] } } }, 'prueba'); return { keys: Object.keys(d).sort(), tracks: Object.keys(d.tracks), toast: [...document.querySelectorAll('.toast, #toast, .toasts > *')].map((t) => t.textContent).join(' | ') }; });
+0070│   ok('el cliente descarta lo dañado de un proyecto, conserva lo válido y lo avisa', cl.keys.join() === 'funcion,tracks' && cl.tracks.join() === 'b' && /datos dañados/.test(cl.toast), cl);
+0071│   for (const v of ['show', 'live']) { await q.click(`#views button[data-view=${v}]`); await q.waitForTimeout(500); }
+0072│   ok('otro equipo abre Live y Función sin errores', qerr.length === 0, qerr.slice(0, 3));
+0073│   await q.close();
+0074│ 
+0075│   console.log('— Borrar una pista desde otro equipo');
+0076│   const q2 = await ctx.newPage(); const q2err = []; q2.on('pageerror', (e) => q2err.push(e.message));
+0077│   await q2.goto(BASE); await q2.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+0078│   if (await q2.$('#splash')) { await q2.click('#btn-start'); await q2.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0079│   const tid = await p.evaluate(() => { const t = Sonora.createTrack('Para borrar'); Sonora.renderAll(); return t.id; });
+0080│   await q2.waitForFunction((id) => !!Sonora.getTrack(id), tid, { timeout: 10000 });
+0081│   await p.evaluate((id) => { Sonora.S.tracks = Sonora.S.tracks.filter((t) => t.id !== id); Sonora.renderAll(); }, tid);
+0082│   await q2.waitForFunction((id) => !Sonora.getTrack(id), tid, { timeout: 10000 }).catch(() => {});
+0083│   ok('la pista borrada en un equipo desaparece en el otro, sin errores', !(await q2.evaluate((id) => !!Sonora.getTrack(id), tid)) && q2err.length === 0, q2err.slice(0, 2));
+0084│   await q2.close();
+0085│ 
+0086│   console.log('— T2-05 · Límite de intentos');
+0087│   const tries = []; for (let i = 0; i < 7; i++) tries.push((await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'mala' + i }) })).status);
+0088│   ok('tras 5 fallos seguidos: 429 con espera', tries.slice(0, 5).every((s) => s === 401) && tries[5] === 429 && tries[6] === 429, tries);
+0089│   const blocked = await req('POST', '/api/login', { body: JSON.stringify({ username: 'musico1', password: 'musico123' }) });
+0090│   ok('mientras dura la espera, ni la contraseña correcta entra (y lo dice)', blocked.status === 429 && /Espera \d+ s/.test(blocked.body), blocked.body);
+0091│   const other = await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) });
+0092│   ok('otro usuario de la misma IP no queda bloqueado', other.status === 200, other.status);
+0093│ 
+0094│   console.log('— T2-06 · OSC solo desde IP permitidas');
+0095│   const port = 9000 + Math.floor(Math.random() * 500);
+0096│   await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: true, port, allow: '10.9.9.9' } }) });
+0097│   const sset = JSON.parse((await req('GET', '/api/settings', { headers: { Cookie: adminCookie } })).body);
+0098│   ok('la lista de IP permitidas se guarda', sset.osc.allow.join() === '10.9.9.9', sset.osc);
+0099│   await p.evaluate(() => { window.__ctl = []; const o = SonoraRemote.execute; SonoraRemote.execute = (m) => { window.__ctl.push(m); }; window.__restore = () => { SonoraRemote.execute = o; }; });
+0100│   const oscMsg = (addr) => { const pad = (b) => Buffer.concat([b, Buffer.alloc(4 - (b.length % 4))]); return Buffer.concat([pad(Buffer.from(addr)), pad(Buffer.from(','))]); };
+0101│   const u = dgram.createSocket('udp4'); await new Promise((r) => u.send(oscMsg('/sonora/go'), port, '127.0.0.1', r)); await p.waitForTimeout(500);
+0102│   ok('un GO por OSC desde una IP no permitida se ignora', (await p.evaluate(() => window.__ctl.length)) === 0);
+0103│   await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: true, port, allow: '127.0.0.1' } }) });
+0104│   await new Promise((r) => setTimeout(r, 300)); await new Promise((r) => u.send(oscMsg('/sonora/go'), port, '127.0.0.1', r)); await p.waitForTimeout(500);
+0105│   ok('desde una IP permitida sí llega', (await p.evaluate(() => window.__ctl.filter((m) => m.action === 'cue-go').length)) === 1);
+0106│   u.close(); await req('POST', '/api/settings', { headers: { Cookie: adminCookie }, body: JSON.stringify({ osc: { enabled: false, port: 9000 } }) }); await p.evaluate(() => window.__restore());
+0107│ 
+0108│   console.log('— T2-08 · Registro de errores');
+0109│   await p.evaluate(() => { setTimeout(() => { throw new Error('error de prueba T2-08'); }, 0); Promise.reject(new Error('promesa de prueba T2-08')); });
+0110│   await p.waitForTimeout(300);
+0111│   const rep = await p.evaluate(() => SonoraLog.report());
+0112│   ok('el informe incluye versión, navegador y los errores de prueba (sin token)', /Informe de Soli 0\.15\.2/.test(rep) && /error de prueba T2-08/.test(rep) && /promesa de prueba T2-08/.test(rep) && !rep.includes(adminTok), rep.split('\n').slice(0, 2));
+0113│   const ab = await p.evaluate(() => { SonoraLayout.openAbout(); const b = [...document.querySelectorAll('.modal .btn')].find((x) => /informe/i.test(x.textContent)); document.querySelector('.modal')?.remove(); return !!b; });
+0114│   ok('«Acerca de» tiene «Copiar informe de errores»', ab);
+0115│   // splash con un error de arranque
+0116│   const ctx2 = await b.newContext(); const s2 = await ctx2.newPage(); await s2.addInitScript(() => { window.addEventListener('DOMContentLoaded', () => setTimeout(() => { throw new Error('fallo simulado al abrir'); }, 0)); });
+0117│   await s2.goto(BASE); await s2.waitForTimeout(1500);
+0118│   ok('un error al abrir se ve en la pantalla de inicio con «Copiar informe»', await s2.evaluate(() => /error/.test(document.querySelector('.splash-errors')?.textContent || '') && !!document.querySelector('.splash-errors button')));
+0119│   await ctx2.close();
+0120│ 
+0121│   console.log('— T2-07 · Aviso de contexto inseguro');
+0122│   if (IPBASE) {
+0123│     const r = await ctx.newPage(); await r.goto(IPBASE); await r.waitForTimeout(1500);
+0124│     const bar = await r.evaluate(() => ({ secure: isSecureContext, text: document.querySelector('.insecure-bar')?.textContent || '' }));
+0125│     ok('por http://IP aparece el aviso con qué se desactiva y cómo abrir por localhost', !bar.secure && /micrófono/.test(bar.text) && /localhost/.test(bar.text), bar);
+0126│     await r.close();
+0127│   }
+0128│   ok('por localhost no hay aviso', !(await p.$('.insecure-bar')));
+0129│ 
+0130│   console.log('— H-22 · Cambiar la contraseña cierra las otras sesiones');
+0131│   const s1 = cookieOf(await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) }));
+0132│   const s2c = cookieOf(await req('POST', '/api/login', { body: JSON.stringify({ username: 'admin', password: 'secreto123' }) }));
+0133│   await req('POST', '/api/me/password', { headers: { Cookie: s1 }, body: JSON.stringify({ current: 'secreto123', password: 'secreto123' }) });
+0134│   ok('la sesión que cambió sigue; la otra se cierra', (await req('GET', '/api/me', { headers: { Cookie: s1 } })).status === 200 && (await req('GET', '/api/me', { headers: { Cookie: s2c } })).status === 401);
+0135│ 
+0136│   ok('sin errores de página', errs.filter((e) => !/T2-08/.test(e)).length === 0, errs);
+0137│   console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+0138│ })().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test28.js" lines="55" bytes="4832" sha256="aac703aeda59d92c2b4c7f97b0e62edecc25c2bdfc87c3d4ea50d6f3a5464bd4">
+0001│ // T2-09 · Función: al recargar o volver a abrir no suena nada solo; la lista, el cursor (en espera) y los audios siguen.
+0002│ // Uso: node test28.js http://localhost:PUERTO/
+0003│ const { chromium } = require('playwright');
+0004│ const [URL] = process.argv.slice(2);
+0005│ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+0006│ const ESC = { cues: [
+0007│   { id: 'Q1', descripcion: 'Ambiente en bucle', subcues: [{ tipo: 'audio', archivo: 'amb.wav', loop: { infinito: true } }] },
+0008│   { id: 'Q2', descripcion: 'Auto-start 1 s después de Q1', activacion: { tipo: 'auto_start', punto: 'despues_del_inicio', retardo_s: 1, ref: 'Q1' }, subcues: [{ tipo: 'audio', archivo: 'golpe.wav' }] },
+0009│   { id: 'Q3', descripcion: 'Siguiente', subcues: [{ tipo: 'audio', archivo: 'golpe.wav' }] },
+0010│ ] };
+0011│ const enter = async (p, first) => {
+0012│   await p.goto(URL);
+0013│   if (first) { await p.waitForSelector('#auth-form'); await p.fill('input[name=name]', 'Op'); await p.fill('input[name=username]', 'admin'); await p.fill('input[name=password]', 'secreto123'); await p.click('#auth-form button[type=submit]'); }
+0014│   await p.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+0015│   if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0016│   await p.waitForTimeout(600); await p.keyboard.press('7'); await p.waitForTimeout(400);
+0017│ };
+0018│ const level = (p) => p.evaluate(() => new Promise((r) => { const an = Sonora.ctx.createAnalyser(); SonoraCues.tap().connect(an); setTimeout(() => { const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; r(Math.sqrt(s / d.length)); }, 300); }));
+0019│ (async () => {
+0020│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+0021│   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+0022│   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept());
+0023│   await enter(p, true);
+0024│   await p.evaluate((ESC) => {
+0025│     const ctx = Sonora.ctx, sr = ctx.sampleRate;
+0026│     const tone = (name, secs, f) => { const n = Math.round(secs * sr), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = 0.3 * Math.sin(2 * Math.PI * f * i / sr); return Sonora.addBuffer(name, buf, 'Pruebas'); };
+0027│     tone('amb.wav', 2, 300); tone('golpe.wav', 3, 700);
+0028│     SonoraCues.importShow(ESC, 'replace');
+0029│   }, ESC);
+0030│   await p.waitForTimeout(400);
+0031│   await p.evaluate(() => SonoraCues.go()); await p.waitForTimeout(1600);
+0032│   const before = await p.evaluate(() => ({ active: SonoraCues.active().map((i) => i.code), cursor: SonoraCues.R.cursor }));
+0033│   ok('antes de recargar: Q1 en bucle y Q2 (auto-start) suenan', before.active.includes('Q1') && before.active.includes('Q2'), before);
+0034│   ok('y hay sonido', (await level(p)) > 0.01);
+0035│   await p.waitForTimeout(1500); // que el cambio llegue al servidor
+0036│ 
+0037│   console.log('— Recargar la página en plena función');
+0038│   await enter(p, false); await p.waitForTimeout(2500);
+0039│   const after = await p.evaluate(() => ({ active: SonoraCues.active().map((i) => i.code), cues: Sonora.S.production.cues.map((c) => c.code), cursor: SonoraCues.R.cursor, states: Sonora.S.production.cues.map((c) => SonoraCues.stateOf?.(c)) }));
+0040│   ok('al volver no suena ninguna cue sola', after.active.length === 0, after.active);
+0041│   ok('silencio en la salida de Función', (await level(p)) < 1e-4);
+0042│   ok('la lista de cues sigue completa', ['Q1', 'Q2', 'Q3'].every((c) => after.cues.includes(c)), after.cues);
+0043│   ok('la cue en espera sigue donde estaba', after.cursor === before.cursor, { antes: before.cursor, despues: after.cursor });
+0044│   await p.evaluate(() => SonoraCues.go()); await p.waitForTimeout(800);
+0045│   const again = await p.evaluate(() => SonoraCues.active().map((i) => i.code));
+0046│   ok('GO después de recargar dispara la cue en espera (y sus audios cargaron)', again.length >= 1, again);
+0047│   await p.evaluate(() => SonoraCues.stopAll('prueba'));
+0048│ 
+0049│   console.log('— Cerrar y volver a abrir (pestaña nueva)');
+0050│   await p.close(); const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push(e.message)); q.on('dialog', (d) => d.accept());
+0051│   await enter(q, false); await q.waitForTimeout(2500);
+0052│   ok('al abrir de nuevo tampoco suena nada solo', (await q.evaluate(() => SonoraCues.active().length)) === 0 && (await level(q)) < 1e-4);
+0053│   ok('sin errores de página', errs.length === 0, errs.slice(0, 3));
+0054│   console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+0055│ })().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test29.js" lines="72" bytes="8137" sha256="c871b81992a77d094cf529dbd70fa7393ae40846b3b6d49694f34deb76bf15ce">
+0001│ // T2-11 · Exportar desde el Arreglo: completo, todas las pistas (ZIP o sueltas), una pista (⤓), por categoría,
+0002│ // región del bucle, 44,1/48 kHz y 16/24/32 bits. Uso: node test29.js http://localhost:PUERTO/ [carpeta de capturas]
+0003│ const { chromium } = require('playwright');
+0004│ const [URL, OUT] = process.argv.slice(2);
+0005│ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓' : '  ✗', n, x !== undefined ? JSON.stringify(x) : ''); };
+0006│ (async () => {
+0007│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+0008│   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+0009│   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+0010│   await p.goto(URL); await p.waitForSelector('#auth-form');
+0011│   if (await p.$('input[name=name]')) await p.fill('input[name=name]', 'Admin');
+0012│   await p.fill('input[name=username]', 'admin'); await p.fill('input[name=password]', 'secreto123'); await p.click('#auth-form button[type=submit]');
+0013│   await p.waitForFunction(() => !document.querySelector('#splash') || (document.querySelector('#btn-start')?.offsetParent && !document.querySelector('#btn-start').disabled), null, { timeout: 60000 });
+0014│   if (await p.$('#splash')) { await p.click('#btn-start'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); }
+0015│   await p.waitForTimeout(600);
+0016│   await p.evaluate(() => {
+0017│     const SN = Sonora, ctx = SN.ctx, sr = ctx.sampleRate;
+0018│     const tone = (name, secs, f) => { const n = Math.round(secs * sr), buf = ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = 0.25 * Math.sin(2 * Math.PI * f * i / sr); } return SN.addBuffer(name, buf, 'Pruebas'); };
+0019│     SN.S.tracks.slice().forEach((t) => { SN.S.tracks = SN.S.tracks.filter((x) => x !== t); });
+0020│     SN.S.bpm = 120; document.querySelector('#bpm').value = 120;
+0021│     const mk = (name, role, f, at) => { const t = SN.createTrack(name, { role }); t.clips.push(SN.makeClip(tone(name + '.wav', 2, f), at)); return t; };
+0022│     mk('Cuerdas', 'soundtrack', 220, 0); mk('Piano', 'soundtrack', 330, 2); mk('Pasos', 'foley', 880, 4);
+0023│     SN.S.loop = { on: true, start: 0, end: 4 };
+0024│     window.__dl = []; Sonora.download = (blob, name) => window.__dl.push({ name, blob });
+0025│     SN.applyAll(); SN.setView('arrange'); SN.renderAll();
+0026│     window.wavInfo = async (blob) => { const dv = new DataView(await blob.arrayBuffer()); return { fmt: dv.getUint16(20, true), ch: dv.getUint16(22, true), sr: dv.getUint32(24, true), bits: dv.getUint16(34, true), frames: dv.getUint32(40, true) / (dv.getUint16(22, true) * dv.getUint16(34, true) / 8) }; };
+0027│     window.unzip = async (blob) => { const u = new Uint8Array(await blob.arrayBuffer()), dv = new DataView(u.buffer); const n = dv.getUint16(u.length - 22 + 10, true), out = []; let off = 0; for (let i = 0; i < n; i++) { const nl = dv.getUint16(off + 26, true), sz = dv.getUint32(off + 18, true); out.push({ name: new TextDecoder().decode(u.slice(off + 30, off + 30 + nl)), blob: new Blob([u.slice(off + 30 + nl, off + 30 + nl + sz)]) }); off += 30 + nl + sz; } return out; };
+0028│   });
+0029│   await p.waitForTimeout(300);
+0030│   const heads = await p.evaluate(() => [...document.querySelectorAll('#arr-rows .th .tdl')].map((x) => x.getAttribute('aria-label')));
+0031│   ok('cada pista tiene su botón ⤓', heads.length === 3, heads);
+0032│   await p.click('#arr-export'); await p.waitForSelector('#arrexport');
+0033│   await p.waitForTimeout(400); if (OUT) await p.screenshot({ path: OUT + '/arreglo_exportar.png' });
+0034│   const opts = await p.evaluate(() => [...document.querySelectorAll('#arrexport .ax-opt b')].map((x) => x.textContent));
+0035│   ok('el diálogo ofrece: completo, todas, una, por categoría, rango, frecuencia y bits', ['Arreglo completo', 'Todas las pistas por separado', 'Solo una pista', 'Por categoría', 'Todo el arreglo', 'Solo la región del bucle', '44,1 kHz', '48 kHz', '16 bits', '24 bits', '32 flotante'].every((x) => opts.includes(x)), opts);
+0036│   ok('«Solo una pista» propone una pista con clips', await p.evaluate(() => !!document.querySelector('#arrexport select').value));
+0037│   const pick = (name, val) => p.evaluate(([n, v]) => { const i = document.querySelector(`#arrexport input[name=${n}][value="${v}"]`); i.checked = true; i.dispatchEvent(new Event('change')); }, [name, val]);
+0038│   const exportNow = async () => { await p.evaluate(() => { window.__dl = []; }); await p.click('#arrexport .modal-actions .btn.primary'); await p.waitForFunction(() => /Listo|No se pudo/.test(document.querySelector('#arrexport .ax-status').textContent), null, { timeout: 60000 }); return p.evaluate(() => document.querySelector('#arrexport .ax-status').textContent); };
+0039│ 
+0040│   console.log('— Todas las pistas');
+0041│   await pick('what', 'tracks'); await pick('pack', 'zip'); await pick('sr', 48000); await pick('bits', 24); await pick('range', 'all');
+0042│   const st1 = await exportNow();
+0043│   const z = await p.evaluate(async () => { const d = window.__dl; const files = await unzip(d[0].blob); return { n: d.length, zip: d[0].name, files: await Promise.all(files.map(async (f) => ({ name: f.name, ...(await wavInfo(f.blob)) }))) }; });
+0044│   ok('un solo ZIP con una WAV por pista (48 kHz, 24 bits)', z.n === 1 && /\.zip$/.test(z.zip) && z.files.length === 3 && z.files.every((f) => f.sr === 48000 && f.bits === 24 && f.fmt === 1), { st1, z });
+0045│   ok('los archivos llevan el orden y el nombre de la pista', z.files.map((f) => f.name).join('|') === '01 Cuerdas.wav|02 Piano.wav|03 Pasos.wav', z.files.map((f) => f.name));
+0046│   await pick('pack', 'loose'); await exportNow();
+0047│   ok('o como archivos sueltos', (await p.evaluate(() => window.__dl.map((d) => d.name))).length === 3);
+0048│ 
+0049│   console.log('— Arreglo completo, región del bucle y formatos');
+0050│   await pick('what', 'mix'); await pick('sr', 44100); await pick('bits', 16); await exportNow();
+0051│   const mix = await p.evaluate(async () => ({ n: window.__dl.length, name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+0052│   ok('completo: un WAV 44,1 kHz / 16 bits', mix.n === 1 && mix.sr === 44100 && mix.bits === 16 && mix.fmt === 1 && /mezcla/.test(mix.name), mix);
+0053│   await pick('range', 'loop'); await exportNow();
+0054│   const lp = await p.evaluate(async () => ({ name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+0055│   ok('solo el bucle: dura exactamente la región (4 tiempos a 120 = 2 s)', lp.frames === 2 * 44100 && /bucle/.test(lp.name), lp);
+0056│   await pick('range', 'all'); await pick('bits', 32); await exportNow();
+0057│   const f32 = await p.evaluate(async () => wavInfo(window.__dl[0].blob));
+0058│   ok('32 bits flotante (formato IEEE)', f32.fmt === 3 && f32.bits === 32, f32);
+0059│   await pick('what', 'roles'); await pick('pack', 'loose'); await pick('bits', 24); await exportNow();
+0060│   ok('por categoría: un stem por categoría usada (ST y FOL)', (await p.evaluate(() => window.__dl.map((d) => d.name.split(' ')[0]).sort().join())) === 'FOL,ST');
+0061│   await p.evaluate(() => document.querySelector('#arrexport').remove());
+0062│ 
+0063│   console.log('— Una pista con su botón ⤓');
+0064│   await p.evaluate(() => { window.__dl = []; }); await p.click('#arr-rows .th .tdl >> nth=1');
+0065│   await p.waitForFunction(() => window.__dl.length === 1, null, { timeout: 30000 });
+0066│   const one = await p.evaluate(async () => ({ name: window.__dl[0].name, ...(await wavInfo(window.__dl[0].blob)) }));
+0067│   ok('⤓ exporta solo esa pista (con el último formato: 44,1 kHz / 24 bits)', one.name === 'Piano.wav' && one.sr === 44100 && one.bits === 24, one);
+0068│   const peak = await p.evaluate(async () => { const buf = await Sonora.ctx.decodeAudioData(await window.__dl[0].blob.arrayBuffer()); let m = 0; buf.getChannelData(0).forEach((v) => { m = Math.max(m, Math.abs(v)); }); return +m.toFixed(3); });
+0069│   ok('la pista sale sin el máster: su nivel es el del canal (0,25 × ley de panorama −3 dB = 0,177)', Math.abs(peak - 0.25 * Math.SQRT1_2) < 0.01, peak);
+0070│   ok('sin errores de página', errs.length === 0, errs);
+0071│   console.log(fails ? `FALLAS: ${fails}` : 'TODO OK'); await b.close(); process.exit(fails ? 1 : 0);
+0072│ })().catch((e) => { console.error(e); process.exit(1); });
+</file>
+
+<file path="pruebas/test3.js" lines="63" bytes="4561" sha256="93db54e1ff264bb5206257fb0741126ee0a90d2bad3b6a614d7af6830f0f4897">
 0001│ const { chromium } = require('playwright');
 0002│ const OUT = process.argv[2];
 0003│ (async () => {
@@ -2870,7 +3370,7 @@ Archivos de este volumen (45):
 0006│   const errs = [];
 0007│   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
 0008│   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0009│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+0009│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
 0010│   await p.waitForTimeout(300);
 0011│   await p.screenshot({ path: OUT + '/v2-splash.png' });
 0012│   await p.click('#btn-start');
@@ -2998,7 +3498,7 @@ Archivos de este volumen (45):
 0068│ })();
 </file>
 
-<file path="pruebas/test6.js" lines="139" bytes="12884" sha256="92812472cf6451c39e3a04355e9d2a9d25b45237fd57461416a7a9f4f4301520">
+<file path="pruebas/test6.js" lines="139" bytes="12914" sha256="d5b2e4b1e728604161f1ea40fc24ab704967dd36b14a274b10ad9140c7818966">
 0001│ const { chromium } = require('playwright');
 0002│ const fs = require('fs');
 0003│ const OUT = process.argv[2];
@@ -3010,7 +3510,7 @@ Archivos de este volumen (45):
 0009│   const errs = [];
 0010│   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')));
 0011│   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0012│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+0012│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
 0013│   await p.waitForTimeout(400);
 0014│   await p.click('#btn-start');
 0015│   await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 });
@@ -3325,7 +3825,7 @@ Archivos de este volumen (45):
 0119│ })();
 </file>
 
-<file path="pruebas/test9.js" lines="110" bytes="9605" sha256="503aa2c81960d9922d2e93fcc624ef480e0014348cfceb39a44e2822e8a16738">
+<file path="pruebas/test9.js" lines="110" bytes="9635" sha256="935878c236cd8f91550062e0d826b3dd0e791f511dc820bcc9a43a9c1855d75d">
 0001│ // v0.5: sin Visual, pantalla limpia, Live estilo Playback, LUFS, sampler «Mis sonidos»
 0002│ const { chromium } = require('playwright');
 0003│ const OUT = process.argv[2];
@@ -3334,7 +3834,7 @@ Archivos de este volumen (45):
 0006│   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 0007│   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 0008│   const errs = []; p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-0009│   await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await p.waitForTimeout(500);
+0009│   await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(500);
 0010│   await p.click('#btn-demo'); await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 }); await p.waitForTimeout(600);
 0011│ 
 0012│   const base = await p.evaluate(() => ({
@@ -3438,10 +3938,10 @@ Archivos de este volumen (45):
 0110│ })();
 </file>
 
-<file path="pruebas/test_core.js" lines="128" bytes="12793" sha256="00075b87701d1d3493238c5c4cca0edebbb031ce6716c2eb6745cff29902df45">
+<file path="pruebas/test_core.js" lines="128" bytes="12798" sha256="deed7206b3a5719a3ec2f35e7d5303fea794ba324b9992018331ed629c3e772c">
 0001│ // Pruebas de aceptación del núcleo de Partitura (Node, sin navegador)
 0002│ const fs = require('fs'), path = require('path');
-0003│ const C = require('/home/user/JM-Personal/sonora-studio/js/score-core.js');
+0003│ const C = require(require('path').join(__dirname, '..', 'js', 'score-core.js'));
 0004│ const FX = path.join(__dirname, 'fx');
 0005│ let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 0006│ const notesOf = (p) => p.pistas.flatMap((t) => t.notas.map((n) => [n.tono, n.tick, n.dur]));

@@ -310,7 +310,7 @@ Aprobada por el propietario («sube, apruebo todo»), incluida T2-03. Cada corre
 | extra | H-11, H-12, H-24 | Inventario del servidor solo para el administrador; `/ws` exige el mismo `Origin`; no se sirven `pruebas/` ni `docs/evaluacion/`. | `test27` | CERRADO |
 | extra | nuevo | Al borrar una pista en un equipo, los demás fallaban al aplicar el cambio (pista `null` en `referencedBuffers`) y no se redibujaban. | `test27` | CERRADO |
 
-**Siguen abiertos:** H-09 (subidas en memoria), H-10 (id de audio sin verificar contra el contenido), H-14 (cancelar separación), H-15 (rendimiento del Arreglo grande), H-16 (documentar adelanto mínimo), H-17 (Partitura en `file://`), H-20 (accesibilidad), H-21 (motores duplicados), H-25 (documento corregido; decisión «stems con máster» pendiente), H-27/L-24, H-28/L-06, H-29 (paquetes regenerados al cerrar esta etapa).
+**Siguen abiertos:** H-09 (subidas en memoria), H-10 (id de audio sin verificar contra el contenido), H-14 (cancelar separación), H-15 (rendimiento del Arreglo grande), H-16 (documentar adelanto mínimo), H-17 (Partitura en `file://`), H-20 (accesibilidad), H-21 (motores duplicados), H-25 (documento corregido; decisión «stems con máster» pendiente), H-27/L-24, H-28/L-06. H-29 cerrado: paquetes regenerados con la 0.15.2 (incluyen `AUDITORIA_INTEGRAL.md`).
 
 **Veredicto tras la Etapa 2:** con condiciones, más suaves:
 - La PC de la función abre por `http://localhost`.

@@ -1,4 +1,4 @@
-SOLI 0.15 · CÓDIGO · VOLUMEN 05 de 07 · PARTITURA: modelo, síntesis, piano roll, vista de partitura, Worker
+SOLI 0.15.2 · CÓDIGO · VOLUMEN 05 de 07 · PARTITURA: modelo, síntesis, piano roll, vista de partitura, Worker
 Formato: cada archivo va entre <file path=… lines=… bytes=… sha256=…> y </file>. Cada línea lleva su número seguido de «│ »;
 ESE PREFIJO NO ES PARTE DEL CÓDIGO. Cita siempre «ruta:línea». Léase junto a CODIGO_00_INDICE.txt y SOLI_ESPECIFICACION.md.
 Archivos de este volumen (6):

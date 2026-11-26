@@ -1,26 +1,26 @@
-SOLI 0.15 · CÓDIGO · VOLUMEN 01 de 07 · BASE: entrada, estilos, lanzadores, documentación
+SOLI 0.15.2 · CÓDIGO · VOLUMEN 01 de 07 · BASE: entrada, estilos, lanzadores, documentación
 Formato: cada archivo va entre <file path=… lines=… bytes=… sha256=…> y </file>. Cada línea lleva su número seguido de «│ »;
 ESE PREFIJO NO ES PARTE DEL CÓDIGO. Cita siempre «ruta:línea». Léase junto a CODIGO_00_INDICE.txt y SOLI_ESPECIFICACION.md.
 Archivos de este volumen (19):
   - ABRIR SOLI.bat	38 líneas	1519 bytes	sha256:86a4f8d5b5ae2ea2
   - Abrir Soli.command	3 líneas	78 bytes	sha256:fc25529650ec1721
-  - README.md	705 líneas	59997 bytes	sha256:a051c430cc5e78a0
+  - README.md	721 líneas	62242 bytes	sha256:6b42f2e1eb09ee57
   - abrir-soli.sh	14 líneas	798 bytes	sha256:d9f17571ca4c39fc
   - config.js	9 líneas	467 bytes	sha256:ce25ad741ab1a0b3
   - css/header.css	173 líneas	18283 bytes	sha256:c45425bdf748484e
-  - css/polish.css	138 líneas	9287 bytes	sha256:904fb75f2014a3c2
+  - css/polish.css	176 líneas	12680 bytes	sha256:bf84074800746f56
   - css/style.css	1508 líneas	137759 bytes	sha256:7c91089c0740a2a3
   - css/tokens.css	49 líneas	2513 bytes	sha256:2d8825acece6e622
   - docs/Sonora_Header_rediseno.md	380 líneas	29689 bytes	sha256:1d61cd0eaa7d0bed
   - docs/partitura/auditoria.md	65 líneas	6695 bytes	sha256:467bbc9446a4b0d0
   - docs/ui/pulido.md	29 líneas	1873 bytes	sha256:b92b56be23c1d3ec
   - icon.svg	10 líneas	424 bytes	sha256:6fa47f4f391fc3d0
-  - index.html	366 líneas	19934 bytes	sha256:d7e9a901004c9517
+  - index.html	370 líneas	20180 bytes	sha256:b8dab66f0bcee656
   - instalar-separacion-ia.bat	37 líneas	1480 bytes	sha256:ac062257525576ee
   - instalar-separacion-ia.sh	12 líneas	775 bytes	sha256:bc9fe4921fab2d1e
   - manifest.webmanifest	12 líneas	375 bytes	sha256:4b6f3339c23fe3fa
-  - remote.html	119 líneas	10762 bytes	sha256:0c6d6f7c4219074d
-  - sw.js	14 líneas	1990 bytes	sha256:80668767e18c2589
+  - remote.html	120 líneas	10786 bytes	sha256:0a1f658dfe73c4fe
+  - sw.js	14 líneas	2025 bytes	sha256:9f33b0d5810fe0ac
 ====================================================================================================
 
 <file path="ABRIR SOLI.bat" lines="38" bytes="1519" sha256="86a4f8d5b5ae2ea22dc62633497892b99fa912a19de905f9487fb6a7d37bd823">
@@ -70,7 +70,7 @@ Archivos de este volumen (19):
 0003│ cd "$(dirname "$0")" && exec sh ./abrir-soli.sh
 </file>
 
-<file path="README.md" lines="705" bytes="59997" sha256="a051c430cc5e78a0b845d7b3a12135b1ecbd511bdbc80484e2f49ea6c5d22628">
+<file path="README.md" lines="721" bytes="62242" sha256="6b42f2e1eb09ee57085125cd36a11c4fe57c8b3161c13755aeb7636e794f47a7">
 0001│ # Soli
 0002│ 
 0003│ > **Antes se llamaba Sonora Studio.** Soli viene de *Soli Deo Gloria*, «solo a Dios la gloria», la firma con que Bach cerraba sus partituras (SDG); y en música, *soli* significa «solos». Los archivos de proyecto ahora son **`.soli`** (los `.sonora` antiguos se siguen abriendo). Por dentro se conservan los nombres técnicos antiguos (variables `SONORA_*`, la base de datos del navegador) para no perder tu trabajo ni tus ajustes.
@@ -133,649 +133,665 @@ Archivos de este volumen (19):
 0060│ 
 0061│ Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 0062│ 
-0063│ ## Lo nuevo (v0.15): interfaz más limpia, ordenada e interactiva
+0063│ ## Lo nuevo (v0.15.2): más seguro y confiable para la función, y exportar en el Arreglo
 0064│ 
-0065│ Un solo sistema visual en todos los módulos (hoy la barra superior y el resto usaban paletas distintas). Todo está en `css/polish.css`, que se carga al final.
-0066│ 
-0067│ - **Un solo acento.** El verde azulado de la barra pasa a toda la app (botones, deslizadores, selección, foco). Quien tenía el violeta de fábrica se pasa solo al nuevo; quien eligió otro color en ⚙ → Color de acento lo conserva. Los colores de las categorías de sonido (Score, Ambiente, Foley…) no cambian: identifican contenido.
-0068│ - **Superficies planas.** Se quitaron degradados y brillos decorativos (botón GO, tecla activa de Live, canal Máster, Piano roll, Pro Tools del Máster).
-0069│ - **Respuesta al tocar.** Todo botón se hunde un poco al pulsarlo (100–160 ms, curva ease-out) y todo control tiene foco visible con el teclado. Las acciones de teclado repetidas (atajos, cambio de módulo) no se animan. Si el sistema pide «reducir movimiento», no hay animaciones.
-0070│ - **Estados vacíos que dicen qué hacer:** Arreglo sin clips, Editor sin clip (botón «Ir al Arreglo») y Piano roll sin notas (Importar archivo / Entrada de notas).
-0071│ - **Arreglo:** el nombre de cada pista deja de ser un bloque de color saturado; el color queda en un cuadrito.
-0072│ - **Partitura:** herramientas del Piano roll agrupadas en dos filas (herramienta · cuadrícula · vista / edición), listas de pistas sin texto cortado y sin barra lateral de color.
-0073│ - **Función:** los botones GO selected / Omitir / Pausa todo ya no se salen del panel.
-0074│ - Texto secundario con contraste ≥ 4,5:1.
-0075│ 
-0076│ Probado con `test25` (acento y migración, estados vacíos, pulsación, foco, movimiento reducido, texto sin recortar, sin errores) y toda la batería anterior.
-0077│ 
-0078│ ## Lo nuevo (v0.14): Partitura (piano roll y partitura), pistas movibles en el Arreglo
-0079│ 
-0080│ ### Arreglo: mover y reordenar pistas
-0081│ - **Arrastra la cabecera de una pista** (o su asa ⋮⋮, a la izquierda) hacia arriba o hacia abajo: una línea marca dónde caerá.
-0082│ - También: **Alt+↑ / Alt+↓** con la pista seleccionada, o el menú **⋯** de la pista: Subir, Bajar, Mover al inicio, Mover al final.
-0083│ - Se deshace con Ctrl+Z y el nuevo orden se sincroniza con el equipo.
-0084│ 
-0085│ ### Partitura (Estudio → Partitura, tecla 9)
-0086│ Un módulo para **crear y editar música al detalle** e **importar MIDI y MusicXML**. Tiene tres vistas de la misma música: **Piano roll**, **Partitura** y **Dividida**.
-0087│ 
-0088│ **Importar.** Botón «Importar…» o arrastra el archivo sobre el módulo. Admite `.mid`, `.midi`, `.musicxml`, `.xml`, `.mxl` y `.soli-pieza`, hasta 20 MB.
-0089│ - Al terminar aparece un **informe** con lo que se importó, lo que se aproximó, lo que se ignoró y los avisos. Se puede guardar como texto.
-0090│ - El MIDI y el MusicXML de una misma música dan las mismas notas, inicios y duraciones.
-0091│ - El DOCTYPE de los MusicXML se ignora: Soli no descarga nada de internet.
-0092│ - Los MIDI SMPTE, los de formato 2 y los MusicXML «timewise» se rechazan con un mensaje claro.
+0065│ - **Exportar en el Arreglo:** botón **⤓ Exportar…** en la barra del Arreglo. Eliges **el arreglo completo**, **todas las pistas por separado** (en un ZIP o sueltas), **solo una pista** o **por categoría**; **todo** o **solo la región del bucle**; **44,1 o 48 kHz** y **16 (con dither), 24 o 32 bits**. Cada pista tiene además su botón **⤓** para bajar solo esa.
+0066│ - **Función al recargar:** si la página se recarga o se cierra en plena función, al volver **no suena nada solo** y queda **en espera la misma cue**. Los audios enlazados por nombre ahora se guardan con el proyecto.
+0067│ - **Seguridad del servidor:** ya no se cae con direcciones mal escritas; los audios subidos no pueden ejecutar código; la sesión solo vive en una cookie protegida (el navegador ya no guarda el token); 5 intentos fallidos de contraseña → espera; la primera cuenta de administrador solo se crea desde la PC del servidor; OSC puede aceptar **solo las IP de tus controles** (⚙ Control remoto); los datos dañados de otro equipo se ignoran con aviso, sin romper Live ni Función.
+0068│ - **Si algo falla al abrir**, la pantalla de inicio lo dice y ofrece **Copiar informe** (también en ⚙ → Acerca de). El servidor guarda sus errores en `server/data/errors.log`.
+0069│ - **Aviso al entrar por la red** (`http://IP`): dice qué desactiva el navegador ahí (micrófono, MIDI, salida de audio…) y que la función se abra con `http://localhost`.
+0070│ - Arreglado: al borrar una pista en un equipo, los otros no se actualizaban.
+0071│ - Las pruebas funcionan desde cualquier carpeta (`bash pruebas/suite.sh`).
+0072│ 
+0073│ ## Lo nuevo (v0.15.1): Separar descarga por pista y tempo en BPM
+0074│ 
+0075│ - **Descargar pistas:** en *Exportar…* eliges **todas** (un solo ZIP, o archivos sueltos) o **solo una** («Solo una pista»). Cada fila tiene además su botón ⤓ para bajar solo esa pista en WAV.
+0076│ - **Tempo en BPM:** la barra de abajo muestra el tempo en BPM (se puede escribir) con botones **−5 −1 +1 +5**. Si el BPM detectado está mal (el doble o la mitad), toca «orig. N» y corrígelo.
+0077│ - Arreglado: si separabas con el tempo o el tono ya cambiados, las pistas podían salir sin ese cambio.
+0078│ 
+0079│ ## Lo nuevo (v0.15): interfaz más limpia, ordenada e interactiva
+0080│ 
+0081│ Un solo sistema visual en todos los módulos (hoy la barra superior y el resto usaban paletas distintas). Todo está en `css/polish.css`, que se carga al final.
+0082│ 
+0083│ - **Un solo acento.** El verde azulado de la barra pasa a toda la app (botones, deslizadores, selección, foco). Quien tenía el violeta de fábrica se pasa solo al nuevo; quien eligió otro color en ⚙ → Color de acento lo conserva. Los colores de las categorías de sonido (Score, Ambiente, Foley…) no cambian: identifican contenido.
+0084│ - **Superficies planas.** Se quitaron degradados y brillos decorativos (botón GO, tecla activa de Live, canal Máster, Piano roll, Pro Tools del Máster).
+0085│ - **Respuesta al tocar.** Todo botón se hunde un poco al pulsarlo (100–160 ms, curva ease-out) y todo control tiene foco visible con el teclado. Las acciones de teclado repetidas (atajos, cambio de módulo) no se animan. Si el sistema pide «reducir movimiento», no hay animaciones.
+0086│ - **Estados vacíos que dicen qué hacer:** Arreglo sin clips, Editor sin clip (botón «Ir al Arreglo») y Piano roll sin notas (Importar archivo / Entrada de notas).
+0087│ - **Arreglo:** el nombre de cada pista deja de ser un bloque de color saturado; el color queda en un cuadrito.
+0088│ - **Partitura:** herramientas del Piano roll agrupadas en dos filas (herramienta · cuadrícula · vista / edición), listas de pistas sin texto cortado y sin barra lateral de color.
+0089│ - **Función:** los botones GO selected / Omitir / Pausa todo ya no se salen del panel.
+0090│ - Texto secundario con contraste ≥ 4,5:1.
+0091│ 
+0092│ Probado con `test25` (acento y migración, estados vacíos, pulsación, foco, movimiento reducido, texto sin recortar, sin errores) y toda la batería anterior.
 0093│ 
-0094│ **Piano roll (al estilo FL Studio).**
-0095│ - **Herramientas:** Lápiz (P), Pincel (B), Seleccionar (E), Borrar (D), Cortar (C) y Unir (J).
-0096│ - **Con el ratón:**
-0097│   - El botón derecho borra.
-0098│   - Mayús+arrastrar copia.
-0099│   - Alt quita la cuadrícula.
-0100│   - Ctrl+arrastrar selecciona.
-0101│   - Rueda: desplazar. Ctrl+rueda: zoom horizontal. Alt+rueda: zoom vertical.
-0102│ - **Cuadrícula:** de 1 compás a 1/64, normal, con puntillo, tresillo, quintillo o septillo. Respeta los cambios de compás.
-0103│ - **Herramientas de edición:**
-0104│   - Cuantizar (Q) con fuerza, ventana y swing, y vista previa.
-0105│   - Humanizar, Legato, Staccato y Resolver superposiciones.
-0106│   - **Variaciones de motivo:** transponer, ×2, ×½, inversión, retrógrado, y pasar a mayor o a menor.
-0107│ - **Atajos:**
-0108│   - ↑/↓ transponen (con Mayús, una octava).
-0109│   - ←/→ mueven por la cuadrícula (con Mayús, un tick).
-0110│   - Ctrl+C, X, V y D copian, cortan, pegan y duplican. Ctrl+A selecciona todo.
-0111│   - Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen sin límite; un arrastre se deshace de una sola vez.
-0112│ - **Carriles:**
-0113│   - Velocity, con «Escalar %».
-0114│   - CC1, CC7, CC10, CC11 y CC64, pitch bend y presión, con «Reducir puntos».
-0115│   - **Tempo:** Mayús+arrastrar dibuja una rampa (accelerando o ritardando).
-0116│ - **La regla:**
-0117│   - Clic: ir a ese punto.
-0118│   - Arrastrar: marcar el bucle.
-0119│   - Botón derecho: marcador, cambio de tempo, de compás o de tonalidad.
-0120│ - **Vista:**
-0121│   - Notas fantasma de las otras pistas; doble clic en una para ir a su pista.
-0122│   - Color por pista, por velocity o por voz.
-0123│   - Resaltar y bloquear a una escala.
-0124│   - Inspector numérico: inicio, duración, tono, velocity, voz y pentagrama.
-0125│   - Deletreo ♯, ♭ o automático.
-0126│ - **Grabar** (●, R) desde el teclado MIDI, con cuenta atrás, metrónomo y cuantizar al grabar opcional.
-0127│ - **Paso a paso:** con el teclado MIDI, el teclado en pantalla o las teclas A W S E D F T G Y H U J K.
-0128│ 
-0129│ **Partitura (al estilo MuseScore y Sibelius).**
-0130│ - La dibuja Verovio, incluido en Soli: funciona sin internet.
-0131│ - Dibuja claves (también con 8va), armaduras, alteraciones, ligaduras, tresillos, voces, dos pentagramas para piano e instrumentos transpositores.
-0132│ - Muestra la partitura en panorámica o en páginas, con tamaño, transposición solo de la vista y sonido real o escrito.
-0133│ - **Clic en una nota** la selecciona también en el piano roll, y al revés.
-0134│ - Durante la reproducción resalta lo que suena y sigue el cabezal.
-0135│ - Se exporta a **SVG**, o a **PDF** con «Imprimir».
-0136│ - **Entrada de notas (N):**
-0137│   - Letras A–G: escriben la nota según la armadura.
-0138│   - 1–7: duración (5 = negra). «.» pone puntillo; 0, silencio.
-0139│   - Mayús+letra: acorde. «+»: ligadura.
-0140│   - ↑/↓: semitono (con Ctrl, octava).
-0141│   - Alt+1–4: voz.
-0142│ 
-0143│ **Sonido.**
-0144│ - Los instrumentos General MIDI están sintetizados en Soli, sin descargas. La percusión va por el canal 10.
-0145│ - También puede usar un **SoundFont (.sf2) tuyo**: Pieza → Sonido.
-0146│ - Suena por el mismo motor de Soli, por defecto en el bus Score; se puede elegir una pista del Arreglo con sus efectos.
-0147│ - Las notas se programan con adelanto: aunque la pantalla se trabe 2 segundos, el audio no se corta.
-0148│ 
-0149│ **Exportar y congelar.**
-0150│ - **Exportar:** MIDI (formato 1, 960 PPQ por defecto, como tu biblioteca de leitmotivs), MusicXML 4.0, `.mxl` y `.soli-pieza`. El `.soli-pieza` guarda todo, sin pérdidas.
-0151│ - **Congelar a audio:** WAV 48 kHz / 24 bits, completo o un archivo por pista. Queda en la biblioteca (categoría «Partitura») y, si quieres, en una pista nueva del Arreglo, listo para Live o un cue de Función.
-0152│ - **Para la función usa el audio congelado:** es lo más fiable.
-0153│ 
-0154│ **Guardado.**
-0155│ - Las piezas viajan con el proyecto (servidor y autoguardado local) y se recuperan al reabrir sin reproducir nada solo.
-0156│ - Cada pieza guarda motivo, variante y «usado en», por ejemplo C1 ↔ SFX-02-01.
-0157│ 
-0158│ **Límites.**
-0159│ - Un navegador no puede abrir plugins VST/AU dentro de la Partitura: exporta el MIDI a tu DAW o congela con el SoundFont.
-0160│ - No incluye maquetación profesional de páginas, partes extraídas, dinámicas ni letra editables, ni abrir `.mscz` o `.sib`. Con MuseScore y Sibelius el intercambio es por MusicXML.
-0161│ 
-0162│ ## Lo nuevo (v0.13): plugins de Native Instruments y Spitfire, «Listo» al terminar, pads de adoración, Diseño más real
-0163│ 
-0164│ ### Plugins de Native Instruments, Spitfire Audio y otras marcas
-0165│ Los plugins VST3 / AU son programas nativos de Windows o Mac y ningún navegador puede abrirlos dentro. Soli los usa igual, de dos formas:
-0166│ - **Plugin externo (Kontakt, Komplete, Spitfire):** en **Instrumento → Sonido**. Soli manda las notas del AKAI (y el sustain, el pitch bend y la rueda) por MIDI a **Kontakt o Komplete Kontrol** abiertos como aplicación, o a cualquier programa que cargue plugins. El sonido vuelve a Soli por un cable de audio virtual y pasa por la pista: efectos, mezcla y grabación.
-0167│   - **«Medir latencia»** mide la ida y vuelta. Al grabar, Soli la descuenta y la toma queda en su lugar.
-0168│   - **«Cómo conectarlo…»** explica la preparación paso a paso para Windows y Mac. Se hace una sola vez: loopMIDI o el controlador IAC para el MIDI, y VB-CABLE o BlackHole para el audio.
-0169│   - Komplete Kontrol también carga instrumentos de otras marcas compatibles con NKS, como muchos de Spitfire.
-0170│ - **Librería SFZ · SF2 · Decent Sampler:** Soli abre directamente estos formatos abiertos (por ejemplo, las librerías de Pianobook y VSCO o los SoundFonts), sin otro programa.
-0171│   - Lee zonas, capas de velocidad, notas alternadas (*round robin*), lazos (también los guardados en el WAV), afinación, volumen, paneo, ataque y relajación.
-0172│   - Las librerías quedan guardadas en el navegador: se vuelven a abrir con «Usar».
-0173│   - Los formatos cerrados (.nki de Kontakt, librerías de Spitfire) solo los abren sus propios programas: para esos está el plugin externo.
-0174│ 
-0175│ ### Al terminar, «Listo»
-0176│ - Las acciones muestran que están trabajando y al terminar dicen **«✓ …»**: exportar la mezcla y los stems, ajustar la biblioteca al tempo, cargar kits, exportar MIDI, medir latencia, abrir librerías, y en Diseño asignar, guardar y llevar al arreglo.
-0177│ - El **conversor MP3 → WAV** termina con **«✓ Listo: N archivos convertidos a WAV»**, dice dónde quedaron y ofrece **Listo**, que cierra la ventana. «Convertir otros» queda aparte, como opción secundaria.
-0178│ - **Separar** muestra «✓ Listo: N pistas separadas». «Separar otra vez» queda como opción secundaria, no como botón principal.
-0179│ - Los avisos de algo terminado salen en verde con ✓, y las ventanas aparecen con una transición suave.
-0180│ 
-0181│ ### Pads de Live estilo adoración (worship)
-0182│ - Los timbres de los pads ya no son osciladores en vivo, que sonaban electrónicos. Cada timbre se **renderiza**:
-0183│   - varias capas desafinadas que respiran despacio;
-0184│   - coro;
-0185│   - *shimmer* de octavas que entra y sale;
-0186│   - reverb larga de catedral;
-0187│   - un bucle de 20 s sin costura.
-0188│ - Timbres: **Adoración (cálido), Shimmer (celestial), Aire (etéreo), Cuerdas suaves, Profundo (oscuro), Órgano suave y Teclas ambiente**. Todos usan raíz, quinta y octava (sin tercera), así que sirven en mayor y en menor.
-0189│ - Se preparan en segundo plano al abrir Live; la primera vez puede tardar unos segundos. Los proyectos anteriores pasan solos al timbre equivalente.
+0094│ ## Lo nuevo (v0.14): Partitura (piano roll y partitura), pistas movibles en el Arreglo
+0095│ 
+0096│ ### Arreglo: mover y reordenar pistas
+0097│ - **Arrastra la cabecera de una pista** (o su asa ⋮⋮, a la izquierda) hacia arriba o hacia abajo: una línea marca dónde caerá.
+0098│ - También: **Alt+↑ / Alt+↓** con la pista seleccionada, o el menú **⋯** de la pista: Subir, Bajar, Mover al inicio, Mover al final.
+0099│ - Se deshace con Ctrl+Z y el nuevo orden se sincroniza con el equipo.
+0100│ 
+0101│ ### Partitura (Estudio → Partitura, tecla 9)
+0102│ Un módulo para **crear y editar música al detalle** e **importar MIDI y MusicXML**. Tiene tres vistas de la misma música: **Piano roll**, **Partitura** y **Dividida**.
+0103│ 
+0104│ **Importar.** Botón «Importar…» o arrastra el archivo sobre el módulo. Admite `.mid`, `.midi`, `.musicxml`, `.xml`, `.mxl` y `.soli-pieza`, hasta 20 MB.
+0105│ - Al terminar aparece un **informe** con lo que se importó, lo que se aproximó, lo que se ignoró y los avisos. Se puede guardar como texto.
+0106│ - El MIDI y el MusicXML de una misma música dan las mismas notas, inicios y duraciones.
+0107│ - El DOCTYPE de los MusicXML se ignora: Soli no descarga nada de internet.
+0108│ - Los MIDI SMPTE, los de formato 2 y los MusicXML «timewise» se rechazan con un mensaje claro.
+0109│ 
+0110│ **Piano roll (al estilo FL Studio).**
+0111│ - **Herramientas:** Lápiz (P), Pincel (B), Seleccionar (E), Borrar (D), Cortar (C) y Unir (J).
+0112│ - **Con el ratón:**
+0113│   - El botón derecho borra.
+0114│   - Mayús+arrastrar copia.
+0115│   - Alt quita la cuadrícula.
+0116│   - Ctrl+arrastrar selecciona.
+0117│   - Rueda: desplazar. Ctrl+rueda: zoom horizontal. Alt+rueda: zoom vertical.
+0118│ - **Cuadrícula:** de 1 compás a 1/64, normal, con puntillo, tresillo, quintillo o septillo. Respeta los cambios de compás.
+0119│ - **Herramientas de edición:**
+0120│   - Cuantizar (Q) con fuerza, ventana y swing, y vista previa.
+0121│   - Humanizar, Legato, Staccato y Resolver superposiciones.
+0122│   - **Variaciones de motivo:** transponer, ×2, ×½, inversión, retrógrado, y pasar a mayor o a menor.
+0123│ - **Atajos:**
+0124│   - ↑/↓ transponen (con Mayús, una octava).
+0125│   - ←/→ mueven por la cuadrícula (con Mayús, un tick).
+0126│   - Ctrl+C, X, V y D copian, cortan, pegan y duplican. Ctrl+A selecciona todo.
+0127│   - Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen sin límite; un arrastre se deshace de una sola vez.
+0128│ - **Carriles:**
+0129│   - Velocity, con «Escalar %».
+0130│   - CC1, CC7, CC10, CC11 y CC64, pitch bend y presión, con «Reducir puntos».
+0131│   - **Tempo:** Mayús+arrastrar dibuja una rampa (accelerando o ritardando).
+0132│ - **La regla:**
+0133│   - Clic: ir a ese punto.
+0134│   - Arrastrar: marcar el bucle.
+0135│   - Botón derecho: marcador, cambio de tempo, de compás o de tonalidad.
+0136│ - **Vista:**
+0137│   - Notas fantasma de las otras pistas; doble clic en una para ir a su pista.
+0138│   - Color por pista, por velocity o por voz.
+0139│   - Resaltar y bloquear a una escala.
+0140│   - Inspector numérico: inicio, duración, tono, velocity, voz y pentagrama.
+0141│   - Deletreo ♯, ♭ o automático.
+0142│ - **Grabar** (●, R) desde el teclado MIDI, con cuenta atrás, metrónomo y cuantizar al grabar opcional.
+0143│ - **Paso a paso:** con el teclado MIDI, el teclado en pantalla o las teclas A W S E D F T G Y H U J K.
+0144│ 
+0145│ **Partitura (al estilo MuseScore y Sibelius).**
+0146│ - La dibuja Verovio, incluido en Soli: funciona sin internet.
+0147│ - Dibuja claves (también con 8va), armaduras, alteraciones, ligaduras, tresillos, voces, dos pentagramas para piano e instrumentos transpositores.
+0148│ - Muestra la partitura en panorámica o en páginas, con tamaño, transposición solo de la vista y sonido real o escrito.
+0149│ - **Clic en una nota** la selecciona también en el piano roll, y al revés.
+0150│ - Durante la reproducción resalta lo que suena y sigue el cabezal.
+0151│ - Se exporta a **SVG**, o a **PDF** con «Imprimir».
+0152│ - **Entrada de notas (N):**
+0153│   - Letras A–G: escriben la nota según la armadura.
+0154│   - 1–7: duración (5 = negra). «.» pone puntillo; 0, silencio.
+0155│   - Mayús+letra: acorde. «+»: ligadura.
+0156│   - ↑/↓: semitono (con Ctrl, octava).
+0157│   - Alt+1–4: voz.
+0158│ 
+0159│ **Sonido.**
+0160│ - Los instrumentos General MIDI están sintetizados en Soli, sin descargas. La percusión va por el canal 10.
+0161│ - También puede usar un **SoundFont (.sf2) tuyo**: Pieza → Sonido.
+0162│ - Suena por el mismo motor de Soli, por defecto en el bus Score; se puede elegir una pista del Arreglo con sus efectos.
+0163│ - Las notas se programan con adelanto: aunque la pantalla se trabe 2 segundos, el audio no se corta.
+0164│ 
+0165│ **Exportar y congelar.**
+0166│ - **Exportar:** MIDI (formato 1, 960 PPQ por defecto, como tu biblioteca de leitmotivs), MusicXML 4.0, `.mxl` y `.soli-pieza`. El `.soli-pieza` guarda todo, sin pérdidas.
+0167│ - **Congelar a audio:** WAV 48 kHz / 24 bits, completo o un archivo por pista. Queda en la biblioteca (categoría «Partitura») y, si quieres, en una pista nueva del Arreglo, listo para Live o un cue de Función.
+0168│ - **Para la función usa el audio congelado:** es lo más fiable.
+0169│ 
+0170│ **Guardado.**
+0171│ - Las piezas viajan con el proyecto (servidor y autoguardado local) y se recuperan al reabrir sin reproducir nada solo.
+0172│ - Cada pieza guarda motivo, variante y «usado en», por ejemplo C1 ↔ SFX-02-01.
+0173│ 
+0174│ **Límites.**
+0175│ - Un navegador no puede abrir plugins VST/AU dentro de la Partitura: exporta el MIDI a tu DAW o congela con el SoundFont.
+0176│ - No incluye maquetación profesional de páginas, partes extraídas, dinámicas ni letra editables, ni abrir `.mscz` o `.sib`. Con MuseScore y Sibelius el intercambio es por MusicXML.
+0177│ 
+0178│ ## Lo nuevo (v0.13): plugins de Native Instruments y Spitfire, «Listo» al terminar, pads de adoración, Diseño más real
+0179│ 
+0180│ ### Plugins de Native Instruments, Spitfire Audio y otras marcas
+0181│ Los plugins VST3 / AU son programas nativos de Windows o Mac y ningún navegador puede abrirlos dentro. Soli los usa igual, de dos formas:
+0182│ - **Plugin externo (Kontakt, Komplete, Spitfire):** en **Instrumento → Sonido**. Soli manda las notas del AKAI (y el sustain, el pitch bend y la rueda) por MIDI a **Kontakt o Komplete Kontrol** abiertos como aplicación, o a cualquier programa que cargue plugins. El sonido vuelve a Soli por un cable de audio virtual y pasa por la pista: efectos, mezcla y grabación.
+0183│   - **«Medir latencia»** mide la ida y vuelta. Al grabar, Soli la descuenta y la toma queda en su lugar.
+0184│   - **«Cómo conectarlo…»** explica la preparación paso a paso para Windows y Mac. Se hace una sola vez: loopMIDI o el controlador IAC para el MIDI, y VB-CABLE o BlackHole para el audio.
+0185│   - Komplete Kontrol también carga instrumentos de otras marcas compatibles con NKS, como muchos de Spitfire.
+0186│ - **Librería SFZ · SF2 · Decent Sampler:** Soli abre directamente estos formatos abiertos (por ejemplo, las librerías de Pianobook y VSCO o los SoundFonts), sin otro programa.
+0187│   - Lee zonas, capas de velocidad, notas alternadas (*round robin*), lazos (también los guardados en el WAV), afinación, volumen, paneo, ataque y relajación.
+0188│   - Las librerías quedan guardadas en el navegador: se vuelven a abrir con «Usar».
+0189│   - Los formatos cerrados (.nki de Kontakt, librerías de Spitfire) solo los abren sus propios programas: para esos está el plugin externo.
 0190│ 
-0191│ ### Diseño: sonidos más reales
-0192│ - Cada sonido de Diseño tiene ahora **«Más real»**:
-0193│   - **Grabación real (Freesound.org):** grabaciones reales con licencias libres. Soli arma la búsqueda a partir del sonido y sus perillas (por ejemplo, «Pasos · piedra» busca «footsteps stone walking»). Puedes escuchar cada resultado y traerlo con **«Usar»**. El crédito (nombre, autor, licencia) queda guardado en el plan de la obra para el programa de mano.
-0194│   - **Con IA (ElevenLabs):** crea una versión realista con una descripción armada desde las mismas perillas.
-0195│   - **Sintético:** el generador de siempre, sin internet, ahora como opción plegada.
-0196│ - **Freesound es gratis:** crea una cuenta en freesound.org, pide la clave en freesound.org/apiv2/apply y el administrador la pega en Diseño → «Más real». La clave queda solo en la PC del servidor.
-0197│ 
-0198│ ## Lo nuevo (v0.12): metales y percusión con el AKAI, MP3 → WAV, barra superior terminada
-0199│ 
-0200│ ### Arreglos de metales desde el piano
-0201│ En **Instrumento → Sonido → Metales**: Trompeta, Trompeta con sordina, Fliscorno, Trombón, Corno francés, Tuba y Sección de metales. Se tocan con el teclado del MPK mini (o el de la pantalla o el del computador).
-0202│ - **Suenan como metales:** el brillo depende de la fuerza con que tocas, el ataque tiene el «labio» y el soplo del instrumento, y el vibrato entra tarde. La **rueda/joystick de modulación** del MPK (CC1) añade vibrato.
-0203│ - **Registro real:** las teclas que el instrumento no alcanza se ven apagadas, y Soli avisa si tocas fuera del registro. La tarjeta «Arreglo para…» muestra el registro cómodo.
-0204│ - **Nota escrita:** al tocar ves la nota que suena y la que se escribe, por ejemplo «Suena Si♭4 · se escribe Do5 (trompeta en Si♭)», y lo mismo para el corno en Fa.
-0205│ - **Partitura:** con «● Grabar en la pista» se graba el audio **y las notas**. Cada toma se exporta a **MIDI** tal como suena (para MuseScore, Sibelius o un DAW) o **ya transportada** para que el trompetista la lea directamente.
+0191│ ### Al terminar, «Listo»
+0192│ - Las acciones muestran que están trabajando y al terminar dicen **«✓ …»**: exportar la mezcla y los stems, ajustar la biblioteca al tempo, cargar kits, exportar MIDI, medir latencia, abrir librerías, y en Diseño asignar, guardar y llevar al arreglo.
+0193│ - El **conversor MP3 → WAV** termina con **«✓ Listo: N archivos convertidos a WAV»**, dice dónde quedaron y ofrece **Listo**, que cierra la ventana. «Convertir otros» queda aparte, como opción secundaria.
+0194│ - **Separar** muestra «✓ Listo: N pistas separadas». «Separar otra vez» queda como opción secundaria, no como botón principal.
+0195│ - Los avisos de algo terminado salen en verde con ✓, y las ventanas aparecen con una transición suave.
+0196│ 
+0197│ ### Pads de Live estilo adoración (worship)
+0198│ - Los timbres de los pads ya no son osciladores en vivo, que sonaban electrónicos. Cada timbre se **renderiza**:
+0199│   - varias capas desafinadas que respiran despacio;
+0200│   - coro;
+0201│   - *shimmer* de octavas que entra y sale;
+0202│   - reverb larga de catedral;
+0203│   - un bucle de 20 s sin costura.
+0204│ - Timbres: **Adoración (cálido), Shimmer (celestial), Aire (etéreo), Cuerdas suaves, Profundo (oscuro), Órgano suave y Teclas ambiente**. Todos usan raíz, quinta y octava (sin tercera), así que sirven en mayor y en menor.
+0205│ - Se preparan en segundo plano al abrir Live; la primera vez puede tardar unos segundos. Los proyectos anteriores pasan solos al timbre equivalente.
 0206│ 
-0207│ ### Percusión y efectos en los pads
-0208│ - Los **16 pads** están ahora también en **Instrumento** (además de Función → Lanzador). Cada golpe responde a la fuerza con que tocas el pad.
-0209│ - **Cargar kit…** pone en el banco A, el B o los 16 pads uno de estos kits, sintetizados dentro de Soli (sin archivos ni internet):
-0210│   - **Batería:** bombo, caja, hi-hats, toms, platos, aro, palmas, pandereta, shaker, cencerro…
-0211│   - **Percusión orquestal:** timbales, bombo de concierto, redoble, platillos, plato en crescendo, gong, triángulo, campana tubular, glockenspiel, woodblock, castañuelas, cajón…
-0212│   - **Efectos de obra:** trueno, campanas de iglesia, puerta, pasos, destello, aparición, latidos, rugido, espadas, multitud, viento, lluvia…
-0213│ - Con **«y en las teclas»** el mismo kit queda también en el teclado (C1 = primer pad).
-0214│ - En **Diseño**, cualquier sonido que generes va a un pad con **«→ Pad…»**.
-0215│ - Cargar un kit se deshace con Ctrl+Z.
-0216│ 
-0217│ ### Convertir MP3 a WAV
-0218│ En **Separar → «Convertir MP3 a WAV…»** (o «MP3 → WAV» con una canción abierta):
-0219│ - **Un archivo, varios o carpetas enteras** (con subcarpetas). Elige o arrastra.
-0220│ - Cada WAV **conserva la frecuencia original** del MP3 (o la que elijas: 44,1 o 48 kHz) y se guarda en **16 bits** (con dither), **24 bits** o **32 bits flotante**.
-0221│ - **Dónde se guarda:** en Chrome o Edge, en una carpeta «WAV» dentro de la carpeta original (repitiendo sus subcarpetas) o en la carpeta que elijas. Si no, en un ZIP o como descarga directa.
-0222│ - Todo se convierte en tu computador; no se sube nada. Si un archivo está dañado se marca y sigue con los demás. Opcional: también M4A, AAC, OGG, OPUS, FLAC y AIFF.
-0223│ 
-0224│ ### Barra superior terminada (fases 3 y 4)
-0225│ - **Segunda fila:** navegación por grupos con una sola marca para la vista activa (línea verde azulada); el número de cada vista va en su tooltip. A la derecha, con iconos: ✦ Asistente · Nuevo · Abrir · ··· · estado · Escucha conjunta · Chat · Usuarios · conectados · tu cuenta. **La lista de conectados ya no te incluye**: tú tienes tu propio botón.
-0226│ - **Pantallas estrechas:** primero se ocultan las etiquetas de grupo, luego el nombre del proyecto. MIDI, Plugins, Remoto y Ayuda pasan a un menú **···**. Exportar queda solo con su icono y se oculta el TIEMPO. Al final la navegación se desplaza (con un borde desvanecido) y la vista activa se mueve sola a la vista. Transporte, posición, BPM y compás no se ocultan nunca.
-0227│ - **Teclado:** Tab recorre las dos filas en orden, con foco visible. Enter activa el botón enfocado. Espacio sigue siendo Play / GO.
-0228│ - Informe y capturas: `docs/diseno_header/informe_final.md`.
-0229│ 
-0230│ ## Lo nuevo (v0.11): se llama Soli y la barra superior es nueva
-0231│ 
-0232│ - **Nuevo nombre:** Soli. Cambian el título, el logo, los lanzadores (`ABRIR SOLI.bat`, `Abrir Soli.command`, `abrir-soli.sh`), los mensajes y la extensión de los proyectos (`.soli`).
-0233│ - **Barra superior, fila 1, rediseñada** según «Soli · Rediseño del Header» (`docs/Sonora_Header_rediseno.md`, fases 1 y 2):
-0234│   - Un solo acento verde azulado para «activo»; rojo solo para grabar. Planos, sin degradados ni sombras.
-0235│   - **Transporte en dos grupos** (Inicio · Stop · Play · Rec · ▾ y Bucle · Metrónomo). Stop queda marcado cuando está parado; Play muestra pausa al reproducir; al grabar se enrojece el borde del display.
-0236│   - **Display unificado:** posición, tiempo, BPM y compás en un solo bloque de ancho fijo.
-0237│   - **Nombre del proyecto y estado de guardado** junto al logo (solo con datos reales: «Sincronizado», «Guardando…», «Guardado 21:55»).
-0238│   - **Iconos SVG** (conjunto Lucide, local) y **tooltips propios** con el atajo; todos los botones solo-icono tienen etiqueta para lectores de pantalla.
-0239│ - **Funciona sin internet:** las fuentes Inter y JetBrains Mono ya van dentro del programa (`fonts/`), no se piden a Google.
-0240│ - Documentación de las fases en `docs/diseno_header/`.
-0241│ 
-0242│ ## Lo nuevo (v0.10): Función, motor de cues para teatro
-0243│ 
-0244│ Basado en la especificación «Soli · Cue Engine para teatro» (inspirada en Show Cue Systems). **Live** queda para tocar con la banda en los servicios; **Obra → Función** es para obras, teatro y presentaciones.
+0207│ ### Diseño: sonidos más reales
+0208│ - Cada sonido de Diseño tiene ahora **«Más real»**:
+0209│   - **Grabación real (Freesound.org):** grabaciones reales con licencias libres. Soli arma la búsqueda a partir del sonido y sus perillas (por ejemplo, «Pasos · piedra» busca «footsteps stone walking»). Puedes escuchar cada resultado y traerlo con **«Usar»**. El crédito (nombre, autor, licencia) queda guardado en el plan de la obra para el programa de mano.
+0210│   - **Con IA (ElevenLabs):** crea una versión realista con una descripción armada desde las mismas perillas.
+0211│   - **Sintético:** el generador de siempre, sin internet, ahora como opción plegada.
+0212│ - **Freesound es gratis:** crea una cuenta en freesound.org, pide la clave en freesound.org/apiv2/apply y el administrador la pega en Diseño → «Más real». La clave queda solo en la PC del servidor.
+0213│ 
+0214│ ## Lo nuevo (v0.12): metales y percusión con el AKAI, MP3 → WAV, barra superior terminada
+0215│ 
+0216│ ### Arreglos de metales desde el piano
+0217│ En **Instrumento → Sonido → Metales**: Trompeta, Trompeta con sordina, Fliscorno, Trombón, Corno francés, Tuba y Sección de metales. Se tocan con el teclado del MPK mini (o el de la pantalla o el del computador).
+0218│ - **Suenan como metales:** el brillo depende de la fuerza con que tocas, el ataque tiene el «labio» y el soplo del instrumento, y el vibrato entra tarde. La **rueda/joystick de modulación** del MPK (CC1) añade vibrato.
+0219│ - **Registro real:** las teclas que el instrumento no alcanza se ven apagadas, y Soli avisa si tocas fuera del registro. La tarjeta «Arreglo para…» muestra el registro cómodo.
+0220│ - **Nota escrita:** al tocar ves la nota que suena y la que se escribe, por ejemplo «Suena Si♭4 · se escribe Do5 (trompeta en Si♭)», y lo mismo para el corno en Fa.
+0221│ - **Partitura:** con «● Grabar en la pista» se graba el audio **y las notas**. Cada toma se exporta a **MIDI** tal como suena (para MuseScore, Sibelius o un DAW) o **ya transportada** para que el trompetista la lea directamente.
+0222│ 
+0223│ ### Percusión y efectos en los pads
+0224│ - Los **16 pads** están ahora también en **Instrumento** (además de Función → Lanzador). Cada golpe responde a la fuerza con que tocas el pad.
+0225│ - **Cargar kit…** pone en el banco A, el B o los 16 pads uno de estos kits, sintetizados dentro de Soli (sin archivos ni internet):
+0226│   - **Batería:** bombo, caja, hi-hats, toms, platos, aro, palmas, pandereta, shaker, cencerro…
+0227│   - **Percusión orquestal:** timbales, bombo de concierto, redoble, platillos, plato en crescendo, gong, triángulo, campana tubular, glockenspiel, woodblock, castañuelas, cajón…
+0228│   - **Efectos de obra:** trueno, campanas de iglesia, puerta, pasos, destello, aparición, latidos, rugido, espadas, multitud, viento, lluvia…
+0229│ - Con **«y en las teclas»** el mismo kit queda también en el teclado (C1 = primer pad).
+0230│ - En **Diseño**, cualquier sonido que generes va a un pad con **«→ Pad…»**.
+0231│ - Cargar un kit se deshace con Ctrl+Z.
+0232│ 
+0233│ ### Convertir MP3 a WAV
+0234│ En **Separar → «Convertir MP3 a WAV…»** (o «MP3 → WAV» con una canción abierta):
+0235│ - **Un archivo, varios o carpetas enteras** (con subcarpetas). Elige o arrastra.
+0236│ - Cada WAV **conserva la frecuencia original** del MP3 (o la que elijas: 44,1 o 48 kHz) y se guarda en **16 bits** (con dither), **24 bits** o **32 bits flotante**.
+0237│ - **Dónde se guarda:** en Chrome o Edge, en una carpeta «WAV» dentro de la carpeta original (repitiendo sus subcarpetas) o en la carpeta que elijas. Si no, en un ZIP o como descarga directa.
+0238│ - Todo se convierte en tu computador; no se sube nada. Si un archivo está dañado se marca y sigue con los demás. Opcional: también M4A, AAC, OGG, OPUS, FLAC y AIFF.
+0239│ 
+0240│ ### Barra superior terminada (fases 3 y 4)
+0241│ - **Segunda fila:** navegación por grupos con una sola marca para la vista activa (línea verde azulada); el número de cada vista va en su tooltip. A la derecha, con iconos: ✦ Asistente · Nuevo · Abrir · ··· · estado · Escucha conjunta · Chat · Usuarios · conectados · tu cuenta. **La lista de conectados ya no te incluye**: tú tienes tu propio botón.
+0242│ - **Pantallas estrechas:** primero se ocultan las etiquetas de grupo, luego el nombre del proyecto. MIDI, Plugins, Remoto y Ayuda pasan a un menú **···**. Exportar queda solo con su icono y se oculta el TIEMPO. Al final la navegación se desplaza (con un borde desvanecido) y la vista activa se mueve sola a la vista. Transporte, posición, BPM y compás no se ocultan nunca.
+0243│ - **Teclado:** Tab recorre las dos filas en orden, con foco visible. Enter activa el botón enfocado. Espacio sigue siendo Play / GO.
+0244│ - Informe y capturas: `docs/diseno_header/informe_final.md`.
 0245│ 
-0246│ ### La lista de cues
+0246│ ## Lo nuevo (v0.11): se llama Soli y la barra superior es nueva
 0247│ 
-0248│ - Cada cue tiene **sub-cues**: audio, control de otras cues (stop, fade-out y stop, soltar bucle, hibernar, reanudar, **PÁNICO**), cambio de nivel, crossfade, ir a, invocar, envío a la consola (OSC o MIDI), acción de Soli (por ejemplo, Live) y nota o memo.
-0249│ - **Activación:** manual (GO), auto-start (después del inicio, después del final o X s antes del final de otra cue, con retardo), tecla rápida (disparo, alternar o mientras se mantiene), invocable (hasta 4 parámetros, `$nombre`) o marcador de otra cue.
-0250│ - **Audio:** inicio y fin, fades con curva lineal o logarítmica, **bucle sin costura** con número de vueltas o infinito y **soltar bucle**, nivel y pan **por zona**, nivel bajo diálogo, envolvente de nivel e inicio relativo o «al terminar el audio anterior» (stinger + cama con un solo GO). Los archivos nunca se modifican.
-0251│ - **Zonas:** frente, sub, laterales, atrás y arriba. En estéreo se mezclan en 1‑2; con una interfaz (o la X32 por USB) de más canales, cada zona sale por sus canales (mapa editable). Máster con mute y dim, y medidores peak y RMS por zona.
-0252│ - **Estados** con color e icono: en espera, agendada, sonando, fundiendo, en pausa, hibernando, terminada, omitida, deshabilitada y error.
-0253│ 
-0254│ ### Operar
-0255│ 
-0256│ | Tecla | Acción |
-0257│ |---|---|
-0258│ | Espacio | GO: dispara la cue en espera y pasa a la siguiente manual |
-0259│ | Enter | Go selected (la cue resaltada, sin mover la espera) |
-0260│ | S | Omitir |
-0261│ | Esc | **STOP ALL** (con rampa de 8 ms, sin chasquido) |
-0262│ | Shift + Esc | Fade All (1 s, configurable) |
-0263│ | Ctrl + U | Pausa y reanudar todo |
-0264│ | Ctrl + Espacio | GO aunque suene una cue exclusiva |
-0265│ | ↑ ↓ Inicio Fin · Ctrl + F | Mover la espera · buscar |
-0266│ | Num + / − / * · Shift + Num − | Máster ±2 dB / 0 dB · mute |
-0267│ | Alt + 1…8 | Banco de teclas rápidas |
-0268│ 
-0269│ - **Modo función** bloquea la edición; **modo ensayo** la permite. Cues **exclusivas** (bloquean GO) y con **confirmación** (dos GO).
-0270│ - Las cues **en vivo** se ven como alerta, con botón de **respaldo**.
-0271│ - Panel **Teclas** (Quick Hits) con volumen, repetir y parar; avisa de teclas repetidas o que chocan con los atajos.
-0272│ - **Avisos:** archivo faltante, pico por encima de −1 dBFS, dispositivo desconectado, audio detenido y pérdida del foco del teclado (barra roja).
-0273│ - **Registro** de todo lo que pasó (exportable a CSV), tiempos de la función, de la escena y lo que le queda a la cue.
-0274│ - **Consola:** en modo **simulado** no se envía nada, solo se registra. GO, STOP ALL, Fade All y demás también se asignan al AKAI o al celular.
-0275│ 
-0276│ ### Preparar
-0277│ 
-0278│ - **Importar** el guion técnico en JSON (campos de la especificación: `id`, `descripcion`, `escena`, `pagina`, `disparo`, `activacion`, `subcues`…) o una tabla CSV. Los archivos se enlazan por nombre con los sonidos del plan o de la biblioteca.
-0279│ - Edición en grupo (nivel, fades, zona, escena), **renumerar** (actualiza las referencias), copiar y pegar, arrastrar para reordenar, deshacer, columnas a elegir e imprimir la lista.
-0280│ - **Guardar versión de ensayo** con nombre, entre las copias de seguridad.
-0281│ - El **lanzador por capas** sigue en la pestaña «Lanzador».
-0282│ 
-0283│ ### Probado
+0248│ - **Nuevo nombre:** Soli. Cambian el título, el logo, los lanzadores (`ABRIR SOLI.bat`, `Abrir Soli.command`, `abrir-soli.sh`), los mensajes y la extensión de los proyectos (`.soli`).
+0249│ - **Barra superior, fila 1, rediseñada** según «Soli · Rediseño del Header» (`docs/Sonora_Header_rediseno.md`, fases 1 y 2):
+0250│   - Un solo acento verde azulado para «activo»; rojo solo para grabar. Planos, sin degradados ni sombras.
+0251│   - **Transporte en dos grupos** (Inicio · Stop · Play · Rec · ▾ y Bucle · Metrónomo). Stop queda marcado cuando está parado; Play muestra pausa al reproducir; al grabar se enrojece el borde del display.
+0252│   - **Display unificado:** posición, tiempo, BPM y compás en un solo bloque de ancho fijo.
+0253│   - **Nombre del proyecto y estado de guardado** junto al logo (solo con datos reales: «Sincronizado», «Guardando…», «Guardado 21:55»).
+0254│   - **Iconos SVG** (conjunto Lucide, local) y **tooltips propios** con el atajo; todos los botones solo-icono tienen etiqueta para lectores de pantalla.
+0255│ - **Funciona sin internet:** las fuentes Inter y JetBrains Mono ya van dentro del programa (`fonts/`), no se piden a Google.
+0256│ - Documentación de las fases en `docs/diseno_header/`.
+0257│ 
+0258│ ## Lo nuevo (v0.10): Función, motor de cues para teatro
+0259│ 
+0260│ Basado en la especificación «Soli · Cue Engine para teatro» (inspirada en Show Cue Systems). **Live** queda para tocar con la banda en los servicios; **Obra → Función** es para obras, teatro y presentaciones.
+0261│ 
+0262│ ### La lista de cues
+0263│ 
+0264│ - Cada cue tiene **sub-cues**: audio, control de otras cues (stop, fade-out y stop, soltar bucle, hibernar, reanudar, **PÁNICO**), cambio de nivel, crossfade, ir a, invocar, envío a la consola (OSC o MIDI), acción de Soli (por ejemplo, Live) y nota o memo.
+0265│ - **Activación:** manual (GO), auto-start (después del inicio, después del final o X s antes del final de otra cue, con retardo), tecla rápida (disparo, alternar o mientras se mantiene), invocable (hasta 4 parámetros, `$nombre`) o marcador de otra cue.
+0266│ - **Audio:** inicio y fin, fades con curva lineal o logarítmica, **bucle sin costura** con número de vueltas o infinito y **soltar bucle**, nivel y pan **por zona**, nivel bajo diálogo, envolvente de nivel e inicio relativo o «al terminar el audio anterior» (stinger + cama con un solo GO). Los archivos nunca se modifican.
+0267│ - **Zonas:** frente, sub, laterales, atrás y arriba. En estéreo se mezclan en 1‑2; con una interfaz (o la X32 por USB) de más canales, cada zona sale por sus canales (mapa editable). Máster con mute y dim, y medidores peak y RMS por zona.
+0268│ - **Estados** con color e icono: en espera, agendada, sonando, fundiendo, en pausa, hibernando, terminada, omitida, deshabilitada y error.
+0269│ 
+0270│ ### Operar
+0271│ 
+0272│ | Tecla | Acción |
+0273│ |---|---|
+0274│ | Espacio | GO: dispara la cue en espera y pasa a la siguiente manual |
+0275│ | Enter | Go selected (la cue resaltada, sin mover la espera) |
+0276│ | S | Omitir |
+0277│ | Esc | **STOP ALL** (con rampa de 8 ms, sin chasquido) |
+0278│ | Shift + Esc | Fade All (1 s, configurable) |
+0279│ | Ctrl + U | Pausa y reanudar todo |
+0280│ | Ctrl + Espacio | GO aunque suene una cue exclusiva |
+0281│ | ↑ ↓ Inicio Fin · Ctrl + F | Mover la espera · buscar |
+0282│ | Num + / − / * · Shift + Num − | Máster ±2 dB / 0 dB · mute |
+0283│ | Alt + 1…8 | Banco de teclas rápidas |
 0284│ 
-0285│ Las pruebas de aceptación de la especificación pasan en el navegador:
-0286│ - 12 sonidos a la vez con fades: sin clics, sin cortes y sin bloquear la interfaz.
-0287│ - Con la interfaz congelada 5 s, un auto-start de +4 s sonó a tiempo (a menos de 1 ms); 100 auto-starts agendados con error < 1 ms.
-0288│ - Bucle: cada vuelta exacta a la muestra, sin hueco, y soltar bucle sigue hasta el final.
-0289│ - Escena I: fade-in de 8 s, BOOM que corta la crecida sin cola, eco que se apaga en 1 s, crossfade de 6 s sin detener lo demás, stinger + cama con un GO.
-0290│ - Nacimiento: tras el PÁNICO hay silencio digital real (< −90 dBFS) y el llanto entra limpio y a tiempo.
-0291│ - Omitir dos cues no rompe el siguiente auto-start; archivo faltante, dispositivo desconectado y pérdida de foco avisan sin caerse.
-0292│ 
-0293│ ## Lo nuevo (v0.9): Live v2, como un reproductor de secuencias profesional
-0294│ 
-0295│ Basado en la especificación «Soli · módulo LIVE v2».
-0296│ 
-0297│ ### Fase 0: banco de pruebas de tu equipo
+0285│ - **Modo función** bloquea la edición; **modo ensayo** la permite. Cues **exclusivas** (bloquean GO) y con **confirmación** (dos GO).
+0286│ - Las cues **en vivo** se ven como alerta, con botón de **respaldo**.
+0287│ - Panel **Teclas** (Quick Hits) con volumen, repetir y parar; avisa de teclas repetidas o que chocan con los atajos.
+0288│ - **Avisos:** archivo faltante, pico por encima de −1 dBFS, dispositivo desconectado, audio detenido y pérdida del foco del teclado (barra roja).
+0289│ - **Registro** de todo lo que pasó (exportable a CSV), tiempos de la función, de la escena y lo que le queda a la cue.
+0290│ - **Consola:** en modo **simulado** no se envía nada, solo se registra. GO, STOP ALL, Fade All y demás también se asignan al AKAI o al celular.
+0291│ 
+0292│ ### Preparar
+0293│ 
+0294│ - **Importar** el guion técnico en JSON (campos de la especificación: `id`, `descripcion`, `escena`, `pagina`, `disparo`, `activacion`, `subcues`…) o una tabla CSV. Los archivos se enlazan por nombre con los sonidos del plan o de la biblioteca.
+0295│ - Edición en grupo (nivel, fades, zona, escena), **renumerar** (actualiza las referencias), copiar y pegar, arrastrar para reordenar, deshacer, columnas a elegir e imprimir la lista.
+0296│ - **Guardar versión de ensayo** con nombre, entre las copias de seguridad.
+0297│ - El **lanzador por capas** sigue en la pestaña «Lanzador».
 0298│ 
-0299│ Antes de mandar audio por varias salidas físicas hay que medir qué permite tu navegador con tu interfaz. Abre **http://localhost:8080/lab/live-bench.html** con Chrome o Edge y la interfaz conectada, y corre las pruebas:
+0299│ ### Probado
 0300│ 
-0301│ | Prueba | Qué mide |
-0302│ |---|---|
-0303│ | T1 Canales | Cuántos canales expone la interfaz; suena un tono por canal y tú marcas dónde salió |
-0304│ | T2 Loop | Un loop de 8 compases a 66 BPM durante 1 o 10 min: el desvío debe ser 0 muestras |
-0305│ | T3 Memoria | 24 (o 48) stems estéreo de 5 min en RAM |
-0306│ | T4 Segundo plano | Si se pierden saltos con la pestaña oculta o minimizada |
-0307│ | T5 MIDI | Precisión de los cues MIDI (con loopMIDI en Windows) |
-0308│ | T6 Dos salidas | Cuánto se separan los relojes de dos interfaces |
-0309│ | T7 Inventario | Navegador, Node, Python y si hay Rubber Band (pedalboard o ffmpeg) |
+0301│ Las pruebas de aceptación de la especificación pasan en el navegador:
+0302│ - 12 sonidos a la vez con fades: sin clics, sin cortes y sin bloquear la interfaz.
+0303│ - Con la interfaz congelada 5 s, un auto-start de +4 s sonó a tiempo (a menos de 1 ms); 100 auto-starts agendados con error < 1 ms.
+0304│ - Bucle: cada vuelta exacta a la muestra, sin hueco, y soltar bucle sigue hasta el final.
+0305│ - Escena I: fade-in de 8 s, BOOM que corta la crecida sin cola, eco que se apaga en 1 s, crossfade de 6 s sin detener lo demás, stinger + cama con un GO.
+0306│ - Nacimiento: tras el PÁNICO hay silencio digital real (< −90 dBFS) y el llanto entra limpio y a tiempo.
+0307│ - Omitir dos cues no rompe el siguiente auto-start; archivo faltante, dispositivo desconectado y pérdida de foco avisan sin caerse.
+0308│ 
+0309│ ## Lo nuevo (v0.9): Live v2, como un reproductor de secuencias profesional
 0310│ 
-0311│ **Copiar informe** da un JSON con la ruta recomendada (**A** canales discretos, **B1** Auto-Pan, **B2** dos interfaces). Pégalo en el chat y eliges la ruta. Mientras tanto, Live usa la ruta B1: monitor a un lado y sala al otro, como la «salida dividida».
+0311│ Basado en la especificación «Soli · módulo LIVE v2».
 0312│ 
-0313│ ### El motor
+0313│ ### Fase 0: banco de pruebas de tu equipo
 0314│ 
-0315│ - Un solo reloj (el del audio). Un Worker despierta al planificador cada 20 ms: no lo frenan las pestañas de fondo.
-0316│ - Cada salto, loop o cambio de sección **se agenda una sección antes**, así que **si la interfaz se congela, el audio salta igual y a tiempo**. Está probado congelando la página 1,5 s justo durante un salto.
-0317│ - Los cambios cruzan en 8 ms: sin clic.
-0318│ 
-0319│ ### Operar
-0320│ 
-0321│ | Tecla | Acción |
-0322│ |---|---|
-0323│ | Espacio | Reproducir / pausar |
-0324│ | Return / Esc | Confirmar / cancelar el salto en cola |
-0325│ | ← → | Mover el salto entre secciones |
-0326│ | Shift + ← → | Canción anterior / siguiente (solo selecciona) |
-0327│ | L | Loop: repetir la sección una vez más (con contador) |
-0328│ | I | Loop infinito (también se puede dejar fijo por sección) |
-0329│ | F | Fade: baja la música; click y guía siguen |
-0330│ | P | Pad de tonalidad on/off |
-0331│ | 1–9 | Seleccionar canción: no interrumpe la que suena |
-0332│ | Shift + número | Crossfade en vivo a esa canción (2 s para cancelar con Esc) |
-0333│ 
-0334│ - **Clic en una sección = EN COLA** (parpadea); **Return** confirma y **Esc** cancela. El salto cae **al final de la sección**, en el **próximo compás** o en el **próximo tiempo**, según elijas.
-0335│ - **Pausa** guarda la posición; **Stop** vuelve al inicio y cancela la cola.
-0336│ - **Modo Escenario:** pantalla grande y oscura con metrónomo visual, secciones grandes, tiempo de la canción y del setlist, siguiente canción, notas del operador y acciones rápidas (silenciar click, bajar música, fade, detener todo). Mantiene la pantalla encendida.
-0337│ - **Stage Lock:** mientras suena, no se puede editar ni reordenar. Se desbloquea con confirmación; el **PÁNICO** nunca se bloquea.
-0338│ - **PÁNICO** con dos pulsaciones: corta Live, Función y los pads a la vez.
-0339│ 
-0340│ ### Preparar canciones
-0341│ 
-0342│ - **Mapa** por compás, con notas y loop infinito por sección. **Arreglo**: el orden en que se tocan, con secciones repetidas o quitadas (‹ › −). **Arreglos con nombre** para reutilizar.
-0343│ - **Tono** −6 a +6 y **tempo** ±20 BPM (admite decimales). Se **pre-renderizan** con **⚙ Preparar**, sin tocar los originales: con **Rubber Band** si tu PC lo tiene (Python `pedalboard` o FFmpeg con `rubberband`), si no, con el motor de Soli. Mientras haya pistas sin preparar, la canción no arranca. La batería y la percusión no se transponen (casilla ♯ por pista).
-0344│ - **Buses:** Click, Guía, Pad, Música, Voces, FX, Ambiente y Aux. Cada uno tiene fader (80 % por defecto), M, S, medidor y zona (sala o monitor). Al agregar pistas, Soli las asigna por nombre («Click», «Drums», «Vox BGV»…).
-0345│ - **Master por canción**, pan por pista.
-0346│ - **Click del motor:** madera, digital, cencerro o aro; subdivisiones; acento; cuenta al iniciar. Si la canción trae click grabado, suena uno de los dos.
-0347│ - **Guía dinámica:** cada sección anuncia la siguiente con su clip (voz grabada o el clip que elijas) un compás antes; si no cabe, no suena y la música no espera.
-0348│ - **Transiciones al terminar:** parar, activar la siguiente, mantenerse, **AutoLink**, **Sobreponer** o **Crossfade** (potencia constante).
-0349│ - **Pads por canción:** manual, con la canción, solo intro, solo final o mantener entre canciones; siguen la tonalidad de la canción que suena.
-0350│ - **Automatizaciones** por compás, instantáneas o graduales (N compases), sobre el volumen o el silencio de cada bus. Al saltar, la mezcla queda en el estado correcto.
-0351│ - **Cues MIDI de salida:** nota, CC o cambio de programa, en 8 buses con nombre (Letras, Luces 1 y 2…), cada uno con su puerto, canal y compensación. Se disparan en cada repetición, una vez, al entrar o al salir.
-0352│ - **✓ Check Show:** archivos faltantes, stems de distinta duración, tono/tempo sin preparar, memoria, salida y MIDI.
-0353│ - **⤓ Registro:** archivo con todo lo que pasó en la función.
-0354│ 
-0355│ ### Función ↔ Live y la consola
-0356│ 
-0357│ - Una cue de Función puede **tocar una canción de Live** («Live: tocar canción…»), saltar de sección, hacer loop, fade o stop.
-0358│ - **Enviar a la consola (OSC):** cada cue puede mandar mensajes a la consola al dispararse, una línea por mensaje (`/ch/01/mix/on 0`, `/main/st/mix/fader ,f 0.75`).
-0359│ - La consola se configura en **🎚 Consola…**: IP y puerto, 10023 en Behringer X32 / Midas M32. Las PreSonus StudioLive no usan este protocolo: con ellas, usa los cues MIDI de Live.
-0360│ 
-0361│ ## Lo nuevo (v0.8)
-0362│ 
-0363│ ### Tu trabajo ya no se pierde
-0364│ 
-0365│ - **Refrescar o cerrar la pestaña** sin querer: el navegador pregunta antes de salir, y Soli guarda lo pendiente en ese momento.
-0366│ - **«Atrás»** (en el navegador o en el botón del mouse) no sale de la app.
-0367│ - Si al volver eliges empezar otro proyecto encima de uno guardado, Soli lo pregunta, y el anterior queda en **Copias de seguridad**.
-0368│ - **Copias de seguridad automáticas** cada 10 minutos (si hubo cambios), y siempre antes de crear o restaurar un proyecto. En el modo equipo las guarda el servidor (`server/data/backups`, las últimas 48); en el modo local, el navegador (las últimas 15). Se recuperan en **⋯ → Copias de seguridad**.
-0369│ 
-0370│ ### Nuevo proyecto
-0371│ 
-0372│ **＋ Nuevo**, junto a **⤒ Abrir**, crea un proyecto:
-0373│ 
-0374│ - vacío, con una pista por categoría;
-0375│ - en blanco;
-0376│ - o con la plantilla de la obra.
-0377│ 
-0378│ El proyecto actual se guarda antes como copia. En el modo equipo lo crea el administrador y todos los conectados pasan al nuevo.
-0379│ 
-0380│ ### Función: lanzador por capas + cues con GO (Sesión quedó integrada aquí)
-0381│ 
-0382│ Función, en «Obra», es ahora el lugar desde donde se tira todo durante la obra:
-0383│ 
-0384│ - **Arriba, el lanzador:** una capa por pista (Score, Soundtrack, Ambientes, Foley, Walla, Voz, SFX) y columnas para cada momento de la obra.
-0385│   - Clic en una celda la dispara; otro clic la para con su fundido.
-0386│   - **▶ en la cabecera de una columna** dispara todas sus celdas a la vez.
-0387│   - Cada capa tiene volumen, **M** (silencio) y **✕** (parar).
-0388│   - Clic derecho en una celda abre sus ajustes: volumen, fade in/out y bucle. Los ambientes van en bucle por defecto.
-0389│   - **Más… → Llenar con los sonidos del plan** coloca automáticamente el audio de cada cue en su escena y su capa.
-0390│ - **Abajo, la lista de cues con GO** (espacio) y el inspector. Los **pads de efectos** (opcionales) también están aquí.
-0391│ - **Fundir todo** (Esc) y **PÁNICO** (Shift+Esc) también detienen el lanzador.
-0392│ 
-0393│ La vista **Sesión** desapareció de «Estudio». Las teclas de las vistas quedan: 1 Arreglo, 2 Mezcla, 3 Editor, 4 Máster, 5 Producción, 6 Diseño, 7 Función, 8 Live.
-0394│ 
-0395│ ### Live: pads de tonalidad
-0396│ 
-0397│ Live ya no tiene pads de efectos: ahora tiene **pads de tonalidad**, el colchón armónico continuo de las apps de secuencias.
-0398│ 
-0399│ - 12 tonalidades. Tocar otra cruza en fundido; tocar la misma la apaga.
-0400│ - Timbres: Cálido, Brillante, Aire (coro), Shimmer, Cuerdas, Órgano suave y Oscuro.
-0401│ - Controles de volumen, fundido (0,2–10 s), tono (oscuro ↔ brillante) y octava.
-0402│ - Suenan raíz + quinta + octava, sin tercera, así que sirven en mayor y en menor.
-0403│ - **Seguir la tonalidad de la canción:** cada canción del setlist tiene ahora su **Tonalidad**; al cambiar de canción, el pad pasa a la suya.
-0404│ - **Mi sonido:** elige un pad grabado por ti y di en qué tonalidad está; Soli lo afina a las 12.
-0405│ - Se pueden asignar al AKAI: «Pad de tonalidad: tocar…», «…la de la canción», «…apagar», «…siguiente timbre» y el volumen en una perilla.
-0406│ 
-0407│ ### Separar, como una app de práctica
+0315│ Antes de mandar audio por varias salidas físicas hay que medir qué permite tu navegador con tu interfaz. Abre **http://localhost:8080/lab/live-bench.html** con Chrome o Edge y la interfaz conectada, y corre las pruebas:
+0316│ 
+0317│ | Prueba | Qué mide |
+0318│ |---|---|
+0319│ | T1 Canales | Cuántos canales expone la interfaz; suena un tono por canal y tú marcas dónde salió |
+0320│ | T2 Loop | Un loop de 8 compases a 66 BPM durante 1 o 10 min: el desvío debe ser 0 muestras |
+0321│ | T3 Memoria | 24 (o 48) stems estéreo de 5 min en RAM |
+0322│ | T4 Segundo plano | Si se pierden saltos con la pestaña oculta o minimizada |
+0323│ | T5 MIDI | Precisión de los cues MIDI (con loopMIDI en Windows) |
+0324│ | T6 Dos salidas | Cuánto se separan los relojes de dos interfaces |
+0325│ | T7 Inventario | Navegador, Node, Python y si hay Rubber Band (pedalboard o ffmpeg) |
+0326│ 
+0327│ **Copiar informe** da un JSON con la ruta recomendada (**A** canales discretos, **B1** Auto-Pan, **B2** dos interfaces). Pégalo en el chat y eliges la ruta. Mientras tanto, Live usa la ruta B1: monitor a un lado y sala al otro, como la «salida dividida».
+0328│ 
+0329│ ### El motor
+0330│ 
+0331│ - Un solo reloj (el del audio). Un Worker despierta al planificador cada 20 ms: no lo frenan las pestañas de fondo.
+0332│ - Cada salto, loop o cambio de sección **se agenda una sección antes**, así que **si la interfaz se congela, el audio salta igual y a tiempo**. Está probado congelando la página 1,5 s justo durante un salto.
+0333│ - Los cambios cruzan en 8 ms: sin clic.
+0334│ 
+0335│ ### Operar
+0336│ 
+0337│ | Tecla | Acción |
+0338│ |---|---|
+0339│ | Espacio | Reproducir / pausar |
+0340│ | Return / Esc | Confirmar / cancelar el salto en cola |
+0341│ | ← → | Mover el salto entre secciones |
+0342│ | Shift + ← → | Canción anterior / siguiente (solo selecciona) |
+0343│ | L | Loop: repetir la sección una vez más (con contador) |
+0344│ | I | Loop infinito (también se puede dejar fijo por sección) |
+0345│ | F | Fade: baja la música; click y guía siguen |
+0346│ | P | Pad de tonalidad on/off |
+0347│ | 1–9 | Seleccionar canción: no interrumpe la que suena |
+0348│ | Shift + número | Crossfade en vivo a esa canción (2 s para cancelar con Esc) |
+0349│ 
+0350│ - **Clic en una sección = EN COLA** (parpadea); **Return** confirma y **Esc** cancela. El salto cae **al final de la sección**, en el **próximo compás** o en el **próximo tiempo**, según elijas.
+0351│ - **Pausa** guarda la posición; **Stop** vuelve al inicio y cancela la cola.
+0352│ - **Modo Escenario:** pantalla grande y oscura con metrónomo visual, secciones grandes, tiempo de la canción y del setlist, siguiente canción, notas del operador y acciones rápidas (silenciar click, bajar música, fade, detener todo). Mantiene la pantalla encendida.
+0353│ - **Stage Lock:** mientras suena, no se puede editar ni reordenar. Se desbloquea con confirmación; el **PÁNICO** nunca se bloquea.
+0354│ - **PÁNICO** con dos pulsaciones: corta Live, Función y los pads a la vez.
+0355│ 
+0356│ ### Preparar canciones
+0357│ 
+0358│ - **Mapa** por compás, con notas y loop infinito por sección. **Arreglo**: el orden en que se tocan, con secciones repetidas o quitadas (‹ › −). **Arreglos con nombre** para reutilizar.
+0359│ - **Tono** −6 a +6 y **tempo** ±20 BPM (admite decimales). Se **pre-renderizan** con **⚙ Preparar**, sin tocar los originales: con **Rubber Band** si tu PC lo tiene (Python `pedalboard` o FFmpeg con `rubberband`), si no, con el motor de Soli. Mientras haya pistas sin preparar, la canción no arranca. La batería y la percusión no se transponen (casilla ♯ por pista).
+0360│ - **Buses:** Click, Guía, Pad, Música, Voces, FX, Ambiente y Aux. Cada uno tiene fader (80 % por defecto), M, S, medidor y zona (sala o monitor). Al agregar pistas, Soli las asigna por nombre («Click», «Drums», «Vox BGV»…).
+0361│ - **Master por canción**, pan por pista.
+0362│ - **Click del motor:** madera, digital, cencerro o aro; subdivisiones; acento; cuenta al iniciar. Si la canción trae click grabado, suena uno de los dos.
+0363│ - **Guía dinámica:** cada sección anuncia la siguiente con su clip (voz grabada o el clip que elijas) un compás antes; si no cabe, no suena y la música no espera.
+0364│ - **Transiciones al terminar:** parar, activar la siguiente, mantenerse, **AutoLink**, **Sobreponer** o **Crossfade** (potencia constante).
+0365│ - **Pads por canción:** manual, con la canción, solo intro, solo final o mantener entre canciones; siguen la tonalidad de la canción que suena.
+0366│ - **Automatizaciones** por compás, instantáneas o graduales (N compases), sobre el volumen o el silencio de cada bus. Al saltar, la mezcla queda en el estado correcto.
+0367│ - **Cues MIDI de salida:** nota, CC o cambio de programa, en 8 buses con nombre (Letras, Luces 1 y 2…), cada uno con su puerto, canal y compensación. Se disparan en cada repetición, una vez, al entrar o al salir.
+0368│ - **✓ Check Show:** archivos faltantes, stems de distinta duración, tono/tempo sin preparar, memoria, salida y MIDI.
+0369│ - **⤓ Registro:** archivo con todo lo que pasó en la función.
+0370│ 
+0371│ ### Función ↔ Live y la consola
+0372│ 
+0373│ - Una cue de Función puede **tocar una canción de Live** («Live: tocar canción…»), saltar de sección, hacer loop, fade o stop.
+0374│ - **Enviar a la consola (OSC):** cada cue puede mandar mensajes a la consola al dispararse, una línea por mensaje (`/ch/01/mix/on 0`, `/main/st/mix/fader ,f 0.75`).
+0375│ - La consola se configura en **🎚 Consola…**: IP y puerto, 10023 en Behringer X32 / Midas M32. Las PreSonus StudioLive no usan este protocolo: con ellas, usa los cues MIDI de Live.
+0376│ 
+0377│ ## Lo nuevo (v0.8)
+0378│ 
+0379│ ### Tu trabajo ya no se pierde
+0380│ 
+0381│ - **Refrescar o cerrar la pestaña** sin querer: el navegador pregunta antes de salir, y Soli guarda lo pendiente en ese momento.
+0382│ - **«Atrás»** (en el navegador o en el botón del mouse) no sale de la app.
+0383│ - Si al volver eliges empezar otro proyecto encima de uno guardado, Soli lo pregunta, y el anterior queda en **Copias de seguridad**.
+0384│ - **Copias de seguridad automáticas** cada 10 minutos (si hubo cambios), y siempre antes de crear o restaurar un proyecto. En el modo equipo las guarda el servidor (`server/data/backups`, las últimas 48); en el modo local, el navegador (las últimas 15). Se recuperan en **⋯ → Copias de seguridad**.
+0385│ 
+0386│ ### Nuevo proyecto
+0387│ 
+0388│ **＋ Nuevo**, junto a **⤒ Abrir**, crea un proyecto:
+0389│ 
+0390│ - vacío, con una pista por categoría;
+0391│ - en blanco;
+0392│ - o con la plantilla de la obra.
+0393│ 
+0394│ El proyecto actual se guarda antes como copia. En el modo equipo lo crea el administrador y todos los conectados pasan al nuevo.
+0395│ 
+0396│ ### Función: lanzador por capas + cues con GO (Sesión quedó integrada aquí)
+0397│ 
+0398│ Función, en «Obra», es ahora el lugar desde donde se tira todo durante la obra:
+0399│ 
+0400│ - **Arriba, el lanzador:** una capa por pista (Score, Soundtrack, Ambientes, Foley, Walla, Voz, SFX) y columnas para cada momento de la obra.
+0401│   - Clic en una celda la dispara; otro clic la para con su fundido.
+0402│   - **▶ en la cabecera de una columna** dispara todas sus celdas a la vez.
+0403│   - Cada capa tiene volumen, **M** (silencio) y **✕** (parar).
+0404│   - Clic derecho en una celda abre sus ajustes: volumen, fade in/out y bucle. Los ambientes van en bucle por defecto.
+0405│   - **Más… → Llenar con los sonidos del plan** coloca automáticamente el audio de cada cue en su escena y su capa.
+0406│ - **Abajo, la lista de cues con GO** (espacio) y el inspector. Los **pads de efectos** (opcionales) también están aquí.
+0407│ - **Fundir todo** (Esc) y **PÁNICO** (Shift+Esc) también detienen el lanzador.
 0408│ 
-0409│ - La canción arriba con su **BPM, tonalidad y duración**; el tipo de separación en una lista y **⤓ Exportar…** (pistas WAV, mezcla con tus niveles, → Live, → Arreglo, biblioteca).
-0410│ - Una fila por instrumento con su onda, que se ilumina mientras suena, más M, S, volumen y panorama. Clic en la onda para saltar.
-0411│ - **Barra inferior fija:**
-0412│   - reproducir (también con Espacio) y línea de tiempo;
-0413│   - **Tono − / +** y **Velocidad − / +**, que se aplican solos;
-0414│   - **Voz natural** (cambia de nota sin cambiar el timbre) y **Original** para volver.
-0415│ 
-0416│ ### Máster, como un canal de mezcla
-0417│ 
-0418│ - **A la izquierda, el canal máster:**
-0419│   - **Inserts A–E:** EQ, Saturación, Compresor, Imagen estéreo, Limitador. Clic en uno abre su ventana; **⏻** lo puentea sin perder sus ajustes, y la exportación también lo respeta.
-0420│   - I/O, preset y **fader vertical** junto a los medidores L/R; doble clic en el fader lo vuelve a 0 dB.
-0421│   - Pico, RMS y pico máximo.
-0422│ - **A la derecha:** analizador, ventana del plugin, loudness (LUFS) y exportación.
-0423│ 
-0424│ ### Arreglo, como un DAW de clips
-0425│ 
-0426│ - Las **cabeceras de pista van a la derecha**.
-0427│   - Cada una tiene la barra de color con el nombre, el **activador numerado** (amarillo = suena; clic = silenciar), **S**, **●** (grabar), la categoría y el volumen en dB.
-0428│ - La línea de tiempo empieza en el borde izquierdo.
-0429│ - Los clips tienen la barra de título de su color y la onda oscura.
-0430│ 
-0431│ ### Diseño: sonidos creados con IA
-0432│ 
-0433│ **✦ Sonido con IA (describe)**: escribes lo que quieres oír («pasos de soldados romanos sobre piedra con eco») y la IA de efectos de sonido de **ElevenLabs** lo crea.
-0434│ 
-0435│ - Pide 1 a 3 **tomas** de hasta 30 s, elige la mejor y asígnala a la obra como cualquier otro sonido.
-0436│ - Marca **En bucle** para los ambientes.
-0437│ - **Libre ↔ Literal** controla cuánto se apega al texto.
-0438│ - **✦ Mejorar con Claude** convierte tu descripción en un prompt detallado en inglés. Necesita el asistente activado.
-0439│ - Al abrir un sonido desde Producción, la descripción del plan ya viene escrita.
-0440│ 
-0441│ **Activarlo (una vez, el administrador):** crea una cuenta en elevenlabs.io (el plan gratis trae créditos de prueba). En tu perfil, ve a «API Keys» y crea una clave con permiso de **Sound Effects**. Pégala en **Diseño → ✦ Sonido con IA**.
-0442│ 
-0443│ La clave se guarda solo en la PC del servidor (`server/data/soundai.json`). Cada segundo de sonido usa unos 40 créditos de ElevenLabs. Los generadores propios de Diseño siguen en la lista para quien los quiera.
-0444│ 
-0445│ ## Lo nuevo (v0.7): asistente con Claude dentro de Soli
+0409│ La vista **Sesión** desapareció de «Estudio». Las teclas de las vistas quedan: 1 Arreglo, 2 Mezcla, 3 Editor, 4 Máster, 5 Producción, 6 Diseño, 7 Función, 8 Live.
+0410│ 
+0411│ ### Live: pads de tonalidad
+0412│ 
+0413│ Live ya no tiene pads de efectos: ahora tiene **pads de tonalidad**, el colchón armónico continuo de las apps de secuencias.
+0414│ 
+0415│ - 12 tonalidades. Tocar otra cruza en fundido; tocar la misma la apaga.
+0416│ - Timbres: Cálido, Brillante, Aire (coro), Shimmer, Cuerdas, Órgano suave y Oscuro.
+0417│ - Controles de volumen, fundido (0,2–10 s), tono (oscuro ↔ brillante) y octava.
+0418│ - Suenan raíz + quinta + octava, sin tercera, así que sirven en mayor y en menor.
+0419│ - **Seguir la tonalidad de la canción:** cada canción del setlist tiene ahora su **Tonalidad**; al cambiar de canción, el pad pasa a la suya.
+0420│ - **Mi sonido:** elige un pad grabado por ti y di en qué tonalidad está; Soli lo afina a las 12.
+0421│ - Se pueden asignar al AKAI: «Pad de tonalidad: tocar…», «…la de la canción», «…apagar», «…siguiente timbre» y el volumen en una perilla.
+0422│ 
+0423│ ### Separar, como una app de práctica
+0424│ 
+0425│ - La canción arriba con su **BPM, tonalidad y duración**; el tipo de separación en una lista y **⤓ Exportar…** (pistas WAV, mezcla con tus niveles, → Live, → Arreglo, biblioteca).
+0426│ - Una fila por instrumento con su onda, que se ilumina mientras suena, más M, S, volumen y panorama. Clic en la onda para saltar.
+0427│ - **Barra inferior fija:**
+0428│   - reproducir (también con Espacio) y línea de tiempo;
+0429│   - **Tono − / +** y **Velocidad − / +**, que se aplican solos;
+0430│   - **Voz natural** (cambia de nota sin cambiar el timbre) y **Original** para volver.
+0431│ 
+0432│ ### Máster, como un canal de mezcla
+0433│ 
+0434│ - **A la izquierda, el canal máster:**
+0435│   - **Inserts A–E:** EQ, Saturación, Compresor, Imagen estéreo, Limitador. Clic en uno abre su ventana; **⏻** lo puentea sin perder sus ajustes, y la exportación también lo respeta.
+0436│   - I/O, preset y **fader vertical** junto a los medidores L/R; doble clic en el fader lo vuelve a 0 dB.
+0437│   - Pico, RMS y pico máximo.
+0438│ - **A la derecha:** analizador, ventana del plugin, loudness (LUFS) y exportación.
+0439│ 
+0440│ ### Arreglo, como un DAW de clips
+0441│ 
+0442│ - Las **cabeceras de pista van a la derecha**.
+0443│   - Cada una tiene la barra de color con el nombre, el **activador numerado** (amarillo = suena; clic = silenciar), **S**, **●** (grabar), la categoría y el volumen en dB.
+0444│ - La línea de tiempo empieza en el borde izquierdo.
+0445│ - Los clips tienen la barra de título de su color y la onda oscura.
 0446│ 
-0447│ El botón **✦ Asistente** (arriba a la derecha) abre un panel para hacer consultas y pedir textos sin salir de la app. El asistente ve tu plan de producción, tus pistas, los efectos de cada clip y lo que tengas seleccionado, así que puedes preguntarle:
+0447│ ### Diseño: sonidos creados con IA
 0448│ 
-0449│ - «¿Qué me falta para la función?»: assets y cues pendientes por escena, y los próximos pasos.
-0450│ - «Receta para una risa de Satanás en catedral»: generador, capas de efectos, valores y orden.
-0451│ - «Ordena este guion técnico»: pega el texto o adjúntalo con 📎 y lo devuelve en tablas por escena (cues, assets por categoría y pendientes).
-0452│ - La hoja de cues para el operador, un plan de grabación o una revisión de la mezcla.
-0453│ 
-0454│ La lista **Consultas rápidas** tiene estas preguntas listas. **Normal / Rápido / A fondo** elige cuánto piensa: «A fondo» tarda y cuesta más. Si desmarcas **Incluir el proyecto**, la pregunta va sin datos de la obra. Cada respuesta se puede **Copiar** o **Descargar .md**, y la conversación queda guardada en tu navegador. ⟲ empieza una nueva.
-0455│ 
-0456│ **Activarlo (una vez, lo hace el administrador):**
-0457│ 
-0458│ 1. La primera vez que abres `ABRIR SOLI` con internet, se instala solo el componente del asistente (el SDK oficial de Claude). Si no hay internet, Soli abre igual y lo instala la próxima vez.
-0459│ 2. Entra a [platform.claude.com](https://platform.claude.com), agrega créditos y crea una clave en «API Keys». **La API se paga por uso y es aparte de la suscripción de claude.ai.**
-0460│ 3. En Soli: ✦ Asistente → pega la clave → Guardar. Soli la comprueba antes de guardarla.
-0461│ 
-0462│ La clave se guarda solo en la PC del servidor (`server/data/assistant.json`). El navegador y el equipo nunca la reciben, y solo el administrador puede cambiarla o quitarla (⚙). Los demás miembros pueden hacer consultas, y el costo va a la cuenta de esa clave.
-0463│ 
-0464│ El asistente usa Claude Opus 5.5. Si Claude rechaza una consulta por seguridad, Soli reintenta automáticamente con un modelo de respaldo (función «fallbacks» de la API). No recuerda las conversaciones de otros chats: solo lo que hay en el panel y el contexto del proyecto.
-0465│ 
-0466│ ### Los efectos afectan solo lo que eliges
-0467│ 
-0468│ - Una capa en la pestaña **Clip** suena solo en ese clip: una distorsión en el clip de la guitarra no toca la voz ni las otras pistas.
-0469│ - La pestaña **Pista** afecta solo a esa pista.
-0470│ - El **Máster** afecta a todo.
+0449│ **✦ Sonido con IA (describe)**: escribes lo que quieres oír («pasos de soldados romanos sobre piedra con eco») y la IA de efectos de sonido de **ElevenLabs** lo crea.
+0450│ 
+0451│ - Pide 1 a 3 **tomas** de hasta 30 s, elige la mejor y asígnala a la obra como cualquier otro sonido.
+0452│ - Marca **En bucle** para los ambientes.
+0453│ - **Libre ↔ Literal** controla cuánto se apega al texto.
+0454│ - **✦ Mejorar con Claude** convierte tu descripción en un prompt detallado en inglés. Necesita el asistente activado.
+0455│ - Al abrir un sonido desde Producción, la descripción del plan ya viene escrita.
+0456│ 
+0457│ **Activarlo (una vez, el administrador):** crea una cuenta en elevenlabs.io (el plan gratis trae créditos de prueba). En tu perfil, ve a «API Keys» y crea una clave con permiso de **Sound Effects**. Pégala en **Diseño → ✦ Sonido con IA**.
+0458│ 
+0459│ La clave se guarda solo en la PC del servidor (`server/data/soundai.json`). Cada segundo de sonido usa unos 40 créditos de ElevenLabs. Los generadores propios de Diseño siguen en la lista para quien los quiera.
+0460│ 
+0461│ ## Lo nuevo (v0.7): asistente con Claude dentro de Soli
+0462│ 
+0463│ El botón **✦ Asistente** (arriba a la derecha) abre un panel para hacer consultas y pedir textos sin salir de la app. El asistente ve tu plan de producción, tus pistas, los efectos de cada clip y lo que tengas seleccionado, así que puedes preguntarle:
+0464│ 
+0465│ - «¿Qué me falta para la función?»: assets y cues pendientes por escena, y los próximos pasos.
+0466│ - «Receta para una risa de Satanás en catedral»: generador, capas de efectos, valores y orden.
+0467│ - «Ordena este guion técnico»: pega el texto o adjúntalo con 📎 y lo devuelve en tablas por escena (cues, assets por categoría y pendientes).
+0468│ - La hoja de cues para el operador, un plan de grabación o una revisión de la mezcla.
+0469│ 
+0470│ La lista **Consultas rápidas** tiene estas preguntas listas. **Normal / Rápido / A fondo** elige cuánto piensa: «A fondo» tarda y cuesta más. Si desmarcas **Incluir el proyecto**, la pregunta va sin datos de la obra. Cada respuesta se puede **Copiar** o **Descargar .md**, y la conversación queda guardada en tu navegador. ⟲ empieza una nueva.
 0471│ 
-0472│ Esto está comprobado en las pruebas de esta versión.
+0472│ **Activarlo (una vez, lo hace el administrador):**
 0473│ 
-0474│ ## Lo nuevo (v0.6): efectos por clip, en capas
-0475│ 
-0476│ Es como en Premiere: haz **clic en un clip** del Arreglo y el panel de abajo muestra la pestaña **Clip**.
+0474│ 1. La primera vez que abres `ABRIR SOLI` con internet, se instala solo el componente del asistente (el SDK oficial de Claude). Si no hay internet, Soli abre igual y lo instala la próxima vez.
+0475│ 2. Entra a [platform.claude.com](https://platform.claude.com), agrega créditos y crea una clave en «API Keys». **La API se paga por uso y es aparte de la suscripción de claude.ai.**
+0476│ 3. En Soli: ✦ Asistente → pega la clave → Guardar. Soli la comprueba antes de guardarla.
 0477│ 
-0478│ | Qué | Cómo |
-0479│ |---|---|
-0480│ | **Volumen del clip** | Perilla «Volumen» (−40 a +12 dB), independiente del volumen de la pista |
-0481│ | **Fundidos en los bordes** | Perillas «Fade in / Fade out», o arrastra las esquinas superiores del clip |
-0482│ | **Recortar** | Arrastra los bordes izquierdo o derecho del clip, o usa «Dividir» en el cursor |
-0483│ | **Duplicar** | Botón «Duplicar», o Alt + arrastrar el clip |
-0484│ | **Loop** | Marca «Repetir (loop)» y arrastra el borde derecho: el sonido se repite tanto como lo alargues |
-0485│ | **Capas de efectos** | «+ Agregar efecto…»: Reverb de sala, Reverb catedral, Eco, Ecualizador, Filtro, Teléfono/radio, Distorsión, Chorus, Trémolo, Auto-pan y los plugins que instales |
-0486│ 
-0487│ **Las capas no tocan el audio.** Se aplican al reproducir y al exportar, así que:
-0488│ 
-0489│ - **◉** apaga o enciende una capa: el efecto deja de sonar, pero la capa y sus ajustes quedan guardados.
-0490│ - **◀ ▶** cambian el orden (no es lo mismo eco y luego catedral que catedral y luego eco).
-0491│ - **✕** quita la capa. El audio original sigue intacto y no hace falta deshacer nada.
-0492│ 
-0493│ La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplican después de los del clip. El **Editor**, en cambio, sirve para cambios que sí crean audio nuevo: recortar, cambiar el tono, voces procesadas. Esos quedan en **Versiones**, así que también se pueden revertir.
-0494│ 
-0495│ ## Lo nuevo (v0.5): más ordenado
-0496│ 
-0497│ | Qué | Dónde | Notas |
-0498│ |---|---|---|
-0499│ | **Visual quitado** | — | Soli se enfoca en el sonido. La proyección queda para un programa dedicado. |
-0500│ | **Sesión oculta** | Integrada en Función (v0.8) | Su cuadrícula es ahora el lanzador por capas de Función. |
-0501│ | **Pantalla limpia** | Todo el programa | La biblioteca y el panel de la pista solo aparecen donde se usan (Arreglo, Mezcla, Producción). El Editor y el Máster quedan despejados, como en Pro Tools. |
-0502│ | **Más listas desplegables** | Editor, Máster, Instrumento, Live, pistas | El Editor tiene 6 acciones a la vista y el resto en los menús Ganancia, Tono, Voz y Efectos. Presets, sonidos y «Agregar canción» son listas. Cada pista tiene un menú ⋯ (renombrar, duplicar, exportar, eliminar con confirmación). |
-0503│ | **Live como Playback** | Live | Setlist a la izquierda; la canción y sus secciones al centro; las pistas abajo; los pads plegados. Salida, click y guía se configuran en su propia ventana (🎧). |
-0504│ | **Loudness (LUFS)** | Máster → «Medir loudness» | Mide en LUFS integrados (EBU R128), pico real y rango, y compara con el objetivo: streaming −14, voz −16, sala −18, cine −23. El botón «Ajustar salida» corrige la ganancia. |
-0505│ | **Techo del máster corregido** | Máster | Antes la ganancia de salida se sumaba después del limitador y la mezcla exportada podía pasar de 0 dBFS. Ahora el orden es ganancia → limitador → techo, y ninguna muestra supera el techo. |
-0506│ | **Mis sonidos (sampler)** | Instrumento → Sonido → 🔌 Mis sonidos | Toca tus propias grabaciones o archivos con el teclado o los pads (detalle abajo). |
-0507│ | **Importar carpeta** | Biblioteca → 📁 Carpeta | Importa un pack de sonidos completo; cada subcarpeta queda como categoría. |
+0478│ La clave se guarda solo en la PC del servidor (`server/data/assistant.json`). El navegador y el equipo nunca la reciben, y solo el administrador puede cambiarla o quitarla (⚙). Los demás miembros pueden hacer consultas, y el costo va a la cuenta de esa clave.
+0479│ 
+0480│ El asistente usa Claude Opus 5.5. Si Claude rechaza una consulta por seguridad, Soli reintenta automáticamente con un modelo de respaldo (función «fallbacks» de la API). No recuerda las conversaciones de otros chats: solo lo que hay en el panel y el contexto del proyecto.
+0481│ 
+0482│ ### Los efectos afectan solo lo que eliges
+0483│ 
+0484│ - Una capa en la pestaña **Clip** suena solo en ese clip: una distorsión en el clip de la guitarra no toca la voz ni las otras pistas.
+0485│ - La pestaña **Pista** afecta solo a esa pista.
+0486│ - El **Máster** afecta a todo.
+0487│ 
+0488│ Esto está comprobado en las pruebas de esta versión.
+0489│ 
+0490│ ## Lo nuevo (v0.6): efectos por clip, en capas
+0491│ 
+0492│ Es como en Premiere: haz **clic en un clip** del Arreglo y el panel de abajo muestra la pestaña **Clip**.
+0493│ 
+0494│ | Qué | Cómo |
+0495│ |---|---|
+0496│ | **Volumen del clip** | Perilla «Volumen» (−40 a +12 dB), independiente del volumen de la pista |
+0497│ | **Fundidos en los bordes** | Perillas «Fade in / Fade out», o arrastra las esquinas superiores del clip |
+0498│ | **Recortar** | Arrastra los bordes izquierdo o derecho del clip, o usa «Dividir» en el cursor |
+0499│ | **Duplicar** | Botón «Duplicar», o Alt + arrastrar el clip |
+0500│ | **Loop** | Marca «Repetir (loop)» y arrastra el borde derecho: el sonido se repite tanto como lo alargues |
+0501│ | **Capas de efectos** | «+ Agregar efecto…»: Reverb de sala, Reverb catedral, Eco, Ecualizador, Filtro, Teléfono/radio, Distorsión, Chorus, Trémolo, Auto-pan y los plugins que instales |
+0502│ 
+0503│ **Las capas no tocan el audio.** Se aplican al reproducir y al exportar, así que:
+0504│ 
+0505│ - **◉** apaga o enciende una capa: el efecto deja de sonar, pero la capa y sus ajustes quedan guardados.
+0506│ - **◀ ▶** cambian el orden (no es lo mismo eco y luego catedral que catedral y luego eco).
+0507│ - **✕** quita la capa. El audio original sigue intacto y no hace falta deshacer nada.
 0508│ 
-0509│ ### Mis sonidos: tus sonidos como instrumento
+0509│ La pestaña **Pista** sigue teniendo los efectos de toda la pista, que se aplican después de los del clip. El **Editor**, en cambio, sirve para cambios que sí crean audio nuevo: recortar, cambiar el tono, voces procesadas. Esos quedan en **Versiones**, así que también se pueden revertir.
 0510│ 
-0511│ 1. Ve a **Instrumento** y en **Sonido** elige **🔌 Mis sonidos (sampler)**.
-0512│ 2. Agrega sonidos: de la biblioteca (lista «+ Agregar un sonido…») o con **Importar archivos**.
-0513│ 3. Elige el modo:
-0514│    - **Cromático:** el sonido se afina en todas las teclas, como un piano hecho con tu sonido. Si el nombre del archivo trae la nota («Violin A4.wav», «Flauta Do4», «Bajo 36»), se ubica solo. Con varios sonidos, cada tecla usa el más cercano, como un instrumento multimuestra.
-0515│    - **Kit:** un sonido por tecla. El primero queda en C1, que es el pad A1 del AKAI MPK mini; el siguiente en C#1, que es el pad A2, y así.
-0516│ 4. Ajusta el ataque, la relajación y el volumen. Activa «Repetir en bucle» para pads o drones largos.
-0517│ 
-0518│ Lo que tocas pasa por la pista destino (con sus efectos) y se puede grabar. La configuración se guarda con el proyecto y la ve todo el equipo.
-0519│ 
-0520│ **Plugins en JavaScript:** además de «Mis sonidos», 🔌 → «Instalar plugin (.js)» agrega efectos o instrumentos escritos para Soli. Hay un ejemplo comentado en `plugins/`. Los VST y AU no se pueden cargar en un navegador.
-0521│ 
-0522│ ## Novedades de v0.4
-0523│ 
-0524│ | Qué | Dónde | Notas |
-0525│ |---|---|---|
-0526│ | **Abrir con doble clic** | `ABRIR SOLI.bat` / `.command` | Arranca el servidor y abre el navegador. Si ya estaba abierto, solo abre la ventana. |
-0527│ | **El controlador MIDI como controlador general** | 🎹 → «Asignar un control del aparato a una función» | Cualquier tecla, pad o perilla hace lo que le asignes: más de 45 funciones de botón y 30 continuas (detalle abajo). |
-0528│ | **Separación completa** | Separar → «IA · Completa» | Voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. Se instala una vez con `instalar-separacion-ia`. |
-0529│ | **Grabación de calidad** | ▾ junto al botón ● | Sin pérdida (24 bits). Eliges la entrada de la interfaz, ves el medidor, tienes cuenta previa, compensación de latencia, tomas y punch con el bucle. |
-0530│ | **Tono sin deformar** | Separar y Editor | Conserva los formantes en las voces y cuida los golpes de la batería al estirar. |
-0531│ | **Edición no destructiva** | Editor → Versiones | Cada edición crea una versión. El original nunca se borra y puedes volver a cualquier versión. |
-0532│ | **Pads para efectos** | Live → Pads (plegado: ▸ para abrirlo) | 4 capas que suenan a la vez, cada una con su volumen. Por pad: volumen, fundido al parar, modo exclusivo. Cualquier pad puede llevar otra función. |
+0511│ ## Lo nuevo (v0.5): más ordenado
+0512│ 
+0513│ | Qué | Dónde | Notas |
+0514│ |---|---|---|
+0515│ | **Visual quitado** | — | Soli se enfoca en el sonido. La proyección queda para un programa dedicado. |
+0516│ | **Sesión oculta** | Integrada en Función (v0.8) | Su cuadrícula es ahora el lanzador por capas de Función. |
+0517│ | **Pantalla limpia** | Todo el programa | La biblioteca y el panel de la pista solo aparecen donde se usan (Arreglo, Mezcla, Producción). El Editor y el Máster quedan despejados, como en Pro Tools. |
+0518│ | **Más listas desplegables** | Editor, Máster, Instrumento, Live, pistas | El Editor tiene 6 acciones a la vista y el resto en los menús Ganancia, Tono, Voz y Efectos. Presets, sonidos y «Agregar canción» son listas. Cada pista tiene un menú ⋯ (renombrar, duplicar, exportar, eliminar con confirmación). |
+0519│ | **Live como Playback** | Live | Setlist a la izquierda; la canción y sus secciones al centro; las pistas abajo; los pads plegados. Salida, click y guía se configuran en su propia ventana (🎧). |
+0520│ | **Loudness (LUFS)** | Máster → «Medir loudness» | Mide en LUFS integrados (EBU R128), pico real y rango, y compara con el objetivo: streaming −14, voz −16, sala −18, cine −23. El botón «Ajustar salida» corrige la ganancia. |
+0521│ | **Techo del máster corregido** | Máster | Antes la ganancia de salida se sumaba después del limitador y la mezcla exportada podía pasar de 0 dBFS. Ahora el orden es ganancia → limitador → techo, y ninguna muestra supera el techo. |
+0522│ | **Mis sonidos (sampler)** | Instrumento → Sonido → 🔌 Mis sonidos | Toca tus propias grabaciones o archivos con el teclado o los pads (detalle abajo). |
+0523│ | **Importar carpeta** | Biblioteca → 📁 Carpeta | Importa un pack de sonidos completo; cada subcarpeta queda como categoría. |
+0524│ 
+0525│ ### Mis sonidos: tus sonidos como instrumento
+0526│ 
+0527│ 1. Ve a **Instrumento** y en **Sonido** elige **🔌 Mis sonidos (sampler)**.
+0528│ 2. Agrega sonidos: de la biblioteca (lista «+ Agregar un sonido…») o con **Importar archivos**.
+0529│ 3. Elige el modo:
+0530│    - **Cromático:** el sonido se afina en todas las teclas, como un piano hecho con tu sonido. Si el nombre del archivo trae la nota («Violin A4.wav», «Flauta Do4», «Bajo 36»), se ubica solo. Con varios sonidos, cada tecla usa el más cercano, como un instrumento multimuestra.
+0531│    - **Kit:** un sonido por tecla. El primero queda en C1, que es el pad A1 del AKAI MPK mini; el siguiente en C#1, que es el pad A2, y así.
+0532│ 4. Ajusta el ataque, la relajación y el volumen. Activa «Repetir en bucle» para pads o drones largos.
 0533│ 
-0534│ ### El controlador MIDI (AKAI MPK mini)
+0534│ Lo que tocas pasa por la pista destino (con sus efectos) y se puede grabar. La configuración se guarda con el proyecto y la ve todo el equipo.
 0535│ 
-0536│ Conéctalo por USB y abre 🎹. El preajuste ya trae esto:
+0536│ **Plugins en JavaScript:** además de «Mis sonidos», 🔌 → «Instalar plugin (.js)» agrega efectos o instrumentos escritos para Soli. Hay un ejemplo comentado en `plugins/`. Los VST y AU no se pueden cargar en un navegador.
 0537│ 
-0538│ - **Pads A1–A8:** efectos (Impacto, Whoosh, Riser, Downlifter, Braaam, Sub Drop, Drone en loop, Campanas).
-0539│ - **Pads B1–B8:** GO, Fundir, Pánico, Play/pausa, Live ▶/■, Siguiente sección, Repetir, Parar pads.
-0540│ - **Perillas K1–K8:** máster, volumen de la pista seleccionada, bus SFX, bus Ambiente, capa 1 y capa 2 de pads, volumen de secuencia y de guía en Live.
-0541│ - **Teclas:** tocan el Instrumento. El joystick afina (pitch bend) y el pedal hace sustain.
-0542│ 
-0543│ **Para asignar otra cosa:** en 🎹 eliges la función, pulsas **Aprender** y tocas la tecla, el pad o mueves la perilla. Lo que asignas ahí manda sobre todo lo demás: una tecla del teclado puede ser «Reproducir» en lugar de una nota. Las funciones disponibles:
-0544│ 
-0545│ - **Transporte:** reproducir, play/pausa, detener, grabar, bucle, metrónomo, un compás atrás o adelante, ir al inicio, deshacer, rehacer.
-0546│ - **Pistas:** siguiente, anterior, mute, solo, armar. Perillas: volumen y paneo de la pista seleccionada, y volumen de las pistas 1 a 8.
-0547│ - **Instrumento:** sonido siguiente o anterior, elegir sonido, arpegiador on/off, octava + y −, sustain, grabar. Perillas: filtro y volumen.
-0548│ - **Mezcla:** máster y volumen de cada bus de categoría. También silenciar una categoría.
-0549│ - **Función:** GO, fundir todo, pánico, disparar una cue concreta.
-0550│ - **Live, pads y vistas:** reproducir y parar, cambiar sección o canción, tocar o parar pads y capas, ir a una vista.
+0538│ ## Novedades de v0.4
+0539│ 
+0540│ | Qué | Dónde | Notas |
+0541│ |---|---|---|
+0542│ | **Abrir con doble clic** | `ABRIR SOLI.bat` / `.command` | Arranca el servidor y abre el navegador. Si ya estaba abierto, solo abre la ventana. |
+0543│ | **El controlador MIDI como controlador general** | 🎹 → «Asignar un control del aparato a una función» | Cualquier tecla, pad o perilla hace lo que le asignes: más de 45 funciones de botón y 30 continuas (detalle abajo). |
+0544│ | **Separación completa** | Separar → «IA · Completa» | Voz principal, coros, batería, bajo, guitarras, piano, vientos y otros. Se instala una vez con `instalar-separacion-ia`. |
+0545│ | **Grabación de calidad** | ▾ junto al botón ● | Sin pérdida (24 bits). Eliges la entrada de la interfaz, ves el medidor, tienes cuenta previa, compensación de latencia, tomas y punch con el bucle. |
+0546│ | **Tono sin deformar** | Separar y Editor | Conserva los formantes en las voces y cuida los golpes de la batería al estirar. |
+0547│ | **Edición no destructiva** | Editor → Versiones | Cada edición crea una versión. El original nunca se borra y puedes volver a cualquier versión. |
+0548│ | **Pads para efectos** | Live → Pads (plegado: ▸ para abrirlo) | 4 capas que suenan a la vez, cada una con su volumen. Por pad: volumen, fundido al parar, modo exclusivo. Cualquier pad puede llevar otra función. |
+0549│ 
+0550│ ### El controlador MIDI (AKAI MPK mini)
 0551│ 
-0552│ Si tus perillas giran sin tope (encoders), elige «Relativa» en su fila.
+0552│ Conéctalo por USB y abre 🎹. El preajuste ya trae esto:
 0553│ 
-0554│ ### Grabar
-0555│ 
-0556│ 1. Arma la pista con ● en su cabecera. Si no hay ninguna armada, Soli crea una pista «Grabación».
-0557│ 2. En **▾**, junto al botón de grabar, elige la entrada (tu interfaz y la entrada 1, la 2 o las dos en estéreo). Revisa que el medidor no llegue al rojo.
-0558│ 3. Pulsa ● o la tecla R. Con la cuenta previa suenan 1 o 2 compases de click antes de grabar.
-0559│ 4. ¿No salió? Graba encima. Cada intento queda como **toma** del mismo clip, y en Editor → Versiones eliges la mejor.
-0560│ 5. Para regrabar solo una parte, marca un **bucle** (L): la grabación se detiene sola al final del bucle.
-0561│ 
-0562│ Se graba sin compresión y se guarda en WAV de 24 bits. La latencia se corrige sola. Si al escuchar la toma la notas un poco corrida respecto al click, ajusta los ms en **▾**.
-0563│ 
-0564│ ### Edición no destructiva
-0565│ 
-0566│ Nada de lo que haces en el Editor borra audio. Cada operación (normalizar, recortar, cambiar el tono, procesar la voz…) crea una **versión nueva** del clip. La barra **Versiones** muestra todas: Original, Tono +2, Normalizado… Un clic vuelve a cualquiera, y «↺ Volver al original» deshace todo de golpe. Además, el archivo que importas nunca se modifica, y Ctrl+Z sigue funcionando.
+0554│ - **Pads A1–A8:** efectos (Impacto, Whoosh, Riser, Downlifter, Braaam, Sub Drop, Drone en loop, Campanas).
+0555│ - **Pads B1–B8:** GO, Fundir, Pánico, Play/pausa, Live ▶/■, Siguiente sección, Repetir, Parar pads.
+0556│ - **Perillas K1–K8:** máster, volumen de la pista seleccionada, bus SFX, bus Ambiente, capa 1 y capa 2 de pads, volumen de secuencia y de guía en Live.
+0557│ - **Teclas:** tocan el Instrumento. El joystick afina (pitch bend) y el pedal hace sustain.
+0558│ 
+0559│ **Para asignar otra cosa:** en 🎹 eliges la función, pulsas **Aprender** y tocas la tecla, el pad o mueves la perilla. Lo que asignas ahí manda sobre todo lo demás: una tecla del teclado puede ser «Reproducir» en lugar de una nota. Las funciones disponibles:
+0560│ 
+0561│ - **Transporte:** reproducir, play/pausa, detener, grabar, bucle, metrónomo, un compás atrás o adelante, ir al inicio, deshacer, rehacer.
+0562│ - **Pistas:** siguiente, anterior, mute, solo, armar. Perillas: volumen y paneo de la pista seleccionada, y volumen de las pistas 1 a 8.
+0563│ - **Instrumento:** sonido siguiente o anterior, elegir sonido, arpegiador on/off, octava + y −, sustain, grabar. Perillas: filtro y volumen.
+0564│ - **Mezcla:** máster y volumen de cada bus de categoría. También silenciar una categoría.
+0565│ - **Función:** GO, fundir todo, pánico, disparar una cue concreta.
+0566│ - **Live, pads y vistas:** reproducir y parar, cambiar sección o canción, tocar o parar pads y capas, ir a una vista.
 0567│ 
-0568│ ## Novedades anteriores (v0.3)
+0568│ Si tus perillas giran sin tope (encoders), elige «Relativa» en su fila.
 0569│ 
-0570│ | Qué | Dónde | Notas |
-0571│ |---|---|---|
-0572│ | **Separar pistas, tono y tempo** | Estudio → *Separar* | mp3, wav, m4a, flac, ogg y mp4 (audio del video). Voz · Batería · Bajo · Otros, con mezclador propio. Detecta BPM y tonalidad. |
-0573│ | **Instrumento + arpegiador** | Estudio → *Instrumento* | 9 sonidos, arpegiador sincronizado al tempo, teclado en pantalla, del computador o MIDI; graba en una pista. |
-0574│ | **Plugins** | 🔌 en la barra y en el panel de cada pista | 5 efectos incluidos + los tuyos en `.js` (ejemplo en `plugins/`). |
-0575│ | **Importar guion técnico** | Obra → *Producción* → «Importar guion técnico» | Lee `.docx`, `.txt` o `.md` y arma escenas, catálogos y cues. |
-0576│ | **Live** | Escenario → *Live* | Setlist, secciones con salto en cola, click, voces guía y salida dividida guía/secuencia. |
-0577│ | **Pads** | En Live | 16 pads con funciones asignables (2 bancos de 8, como el AKAI MPK mini). |
-0578│ | **MIDI** | 🎹 en la barra | Teclas → Instrumento, pads → Pads, perillas → volúmenes; modo «Aprender». |
-0579│ | **Control desde el celular y OSC** | 📱 en la barra | Página web para el celular y puente OSC (TouchOSC, etc.). Requiere el servidor. |
-0580│ | **Interfaz personalizable** | ⚙ en la barra | Temas, acento, tamaño, paneles que se mueven y redimensionan; se guarda por usuario. |
-0581│ | **Autoguardado** | Modo local | El proyecto se guarda solo en el navegador; al volver aparece «Continuar». |
-0582│ 
-0583│ ### Separación de pistas
-0584│ 
-0585│ | Método | Pistas | Necesita |
-0586│ |---|---|---|
-0587│ | Rápida | voz, batería, bajo, otros | nada, funciona en el navegador |
-0588│ | IA · 4 pistas | voz, batería, bajo, otros | separación con IA instalada |
-0589│ | IA · 6 pistas | + guitarras, piano y teclados | separación con IA instalada |
-0590│ | **IA · Completa** | voz principal, **coros**, batería, bajo, guitarras, piano, **vientos**, otros | separación con IA instalada |
-0591│ 
-0592│ **Para instalar la IA (una sola vez):**
-0593│ 
-0594│ 1. Instala **Python** desde https://www.python.org/downloads/. En Windows, marca «Add python.exe to PATH» en el instalador.
-0595│ 2. Doble clic en **`instalar-separacion-ia.bat`** (en Mac o Linux: `instalar-separacion-ia.sh`). Instala Demucs y audio-separator, los mismos tipos de modelo que usan las apps comerciales.
-0596│ 3. Vuelve a abrir Soli. La primera separación descarga los modelos (varios cientos de MB).
-0597│ 
-0598│ La separación corre en la PC donde abriste Soli, con barra de progreso. Sin tarjeta gráfica, la completa tarda varios minutos por canción. Soli le envía el audio ya decodificado, así que sirve igual para mp3, m4a o el audio de un video mp4.
-0599│ 
-0600│ **Límites honestos:**
-0601│ 
-0602│ - **Violines y cuerdas:** no existe un modelo libre fiable para aislarlos, así que quedan dentro de «Otros». Si en el futuro consigues un modelo de cuerdas compatible con audio-separator, actívalo con la variable `SONORA_STRINGS_MODEL=<archivo del modelo>` y aparecerá su pista.
-0603│ - **Coros:** la separación entre voz principal y coros funciona mejor cuando los coros están en armonía o paneados.
-0604│ - **Método rápido:** funciona mejor cuando la voz está al centro de una mezcla estéreo. Con archivos mono o mezclas densas deja restos; sirve para ensayar, no iguala a la IA.
-0605│ 
-0606│ ### Cambiar el tono sin deformar
+0570│ ### Grabar
+0571│ 
+0572│ 1. Arma la pista con ● en su cabecera. Si no hay ninguna armada, Soli crea una pista «Grabación».
+0573│ 2. En **▾**, junto al botón de grabar, elige la entrada (tu interfaz y la entrada 1, la 2 o las dos en estéreo). Revisa que el medidor no llegue al rojo.
+0574│ 3. Pulsa ● o la tecla R. Con la cuenta previa suenan 1 o 2 compases de click antes de grabar.
+0575│ 4. ¿No salió? Graba encima. Cada intento queda como **toma** del mismo clip, y en Editor → Versiones eliges la mejor.
+0576│ 5. Para regrabar solo una parte, marca un **bucle** (L): la grabación se detiene sola al final del bucle.
+0577│ 
+0578│ Se graba sin compresión y se guarda en WAV de 24 bits. La latencia se corrige sola. Si al escuchar la toma la notas un poco corrida respecto al click, ajusta los ms en **▾**.
+0579│ 
+0580│ ### Edición no destructiva
+0581│ 
+0582│ Nada de lo que haces en el Editor borra audio. Cada operación (normalizar, recortar, cambiar el tono, procesar la voz…) crea una **versión nueva** del clip. La barra **Versiones** muestra todas: Original, Tono +2, Normalizado… Un clic vuelve a cualquiera, y «↺ Volver al original» deshace todo de golpe. Además, el archivo que importas nunca se modifica, y Ctrl+Z sigue funcionando.
+0583│ 
+0584│ ## Novedades anteriores (v0.3)
+0585│ 
+0586│ | Qué | Dónde | Notas |
+0587│ |---|---|---|
+0588│ | **Separar pistas, tono y tempo** | Estudio → *Separar* | mp3, wav, m4a, flac, ogg y mp4 (audio del video). Voz · Batería · Bajo · Otros, con mezclador propio. Detecta BPM y tonalidad. |
+0589│ | **Instrumento + arpegiador** | Estudio → *Instrumento* | 9 sonidos, arpegiador sincronizado al tempo, teclado en pantalla, del computador o MIDI; graba en una pista. |
+0590│ | **Plugins** | 🔌 en la barra y en el panel de cada pista | 5 efectos incluidos + los tuyos en `.js` (ejemplo en `plugins/`). |
+0591│ | **Importar guion técnico** | Obra → *Producción* → «Importar guion técnico» | Lee `.docx`, `.txt` o `.md` y arma escenas, catálogos y cues. |
+0592│ | **Live** | Escenario → *Live* | Setlist, secciones con salto en cola, click, voces guía y salida dividida guía/secuencia. |
+0593│ | **Pads** | En Live | 16 pads con funciones asignables (2 bancos de 8, como el AKAI MPK mini). |
+0594│ | **MIDI** | 🎹 en la barra | Teclas → Instrumento, pads → Pads, perillas → volúmenes; modo «Aprender». |
+0595│ | **Control desde el celular y OSC** | 📱 en la barra | Página web para el celular y puente OSC (TouchOSC, etc.). Requiere el servidor. |
+0596│ | **Interfaz personalizable** | ⚙ en la barra | Temas, acento, tamaño, paneles que se mueven y redimensionan; se guarda por usuario. |
+0597│ | **Autoguardado** | Modo local | El proyecto se guarda solo en el navegador; al volver aparece «Continuar». |
+0598│ 
+0599│ ### Separación de pistas
+0600│ 
+0601│ | Método | Pistas | Necesita |
+0602│ |---|---|---|
+0603│ | Rápida | voz, batería, bajo, otros | nada, funciona en el navegador |
+0604│ | IA · 4 pistas | voz, batería, bajo, otros | separación con IA instalada |
+0605│ | IA · 6 pistas | + guitarras, piano y teclados | separación con IA instalada |
+0606│ | **IA · Completa** | voz principal, **coros**, batería, bajo, guitarras, piano, **vientos**, otros | separación con IA instalada |
 0607│ 
-0608│ Soli usa un *phase vocoder* con enganche de fase. Al transponer conserva la duración, y al cambiar la velocidad conserva el tono. Además:
+0608│ **Para instalar la IA (una sola vez):**
 0609│ 
-0610│ - **Formantes:** con «Voces naturales» activado, la voz cambia de nota sin cambiar su timbre, así que no suena a ardilla al subir ni a monstruo al bajar. En Separar se aplica solo a las pistas de voz y coros; los instrumentos se transponen tal cual.
-0611│ - **Golpes:** en los transitorios (batería, ataques) la fase se reinicia, para que al estirar no suenen «lavados».
-0612│ - **Sin pérdida acumulada:** siempre se calcula desde el original, por muchas veces que cambies el tono.
+0610│ 1. Instala **Python** desde https://www.python.org/downloads/. En Windows, marca «Add python.exe to PATH» en el instalador.
+0611│ 2. Doble clic en **`instalar-separacion-ia.bat`** (en Mac o Linux: `instalar-separacion-ia.sh`). Instala Demucs y audio-separator, los mismos tipos de modelo que usan las apps comerciales.
+0612│ 3. Vuelve a abrir Soli. La primera separación descarga los modelos (varios cientos de MB).
 0613│ 
-0614│ Hasta ±3 o ±4 semitonos el resultado es muy natural. Con cambios de una octava se nota el proceso, como en cualquier programa.
+0614│ La separación corre en la PC donde abriste Soli, con barra de progreso. Sin tarjeta gráfica, la completa tarda varios minutos por canción. Soli le envía el audio ya decodificado, así que sirve igual para mp3, m4a o el audio de un video mp4.
 0615│ 
-0616│ ### Live: reproducir secuencias
+0616│ **Límites honestos:**
 0617│ 
-0618│ 1. Agrega una canción: pistas sueltas (stems), desde *Separar* o desde el *Arreglo*.
-0619│ 2. Pon el **BPM** correcto y marca las **secciones** (Intro, Verso, Coro…) con «+ Marcar aquí» mientras suena, o en «Editar secciones» por número de compás.
-0620│ 3. En la función, toca una sección: queda **en cola** (parpadea) y entra **al terminar la sección actual** (o en el próximo compás, o de inmediato). «Repetir sección» la mantiene en bucle.
-0621│ 4. **Salida dividida:** la guía (click y voces) sale por un lado y la secuencia, en mono, por el otro. Con un cable en Y o una interfaz de 2 salidas mandas la guía a los in‑ear y la secuencia a la consola. Las **voces guía** se graban con tu voz (1,5 s cada una); si no grabas, suenan dos tonos de aviso.
-0622│ 
-0623│ ### MIDI (AKAI MPK mini)
-0624│ 
-0625│ Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado). Ver «El controlador MIDI» arriba para asignar funciones.
-0626│ 
-0627│ ### Control desde el celular y OSC
-0628│ 
-0629│ Con el servidor iniciado: en la PC de la función abre 📱 y activa «Este equipo recibe el control remoto». En el celular abre `http://IP-del-servidor:8080/remote.html`. Para apps OSC, el administrador activa el puerto UDP (9000 por defecto) en ese mismo diálogo, donde está la lista de direcciones (`/sonora/go`, `/sonora/pad/1`, `/sonora/section/2`…).
-0630│ 
-0631│ ### Plugins
-0632│ 
-0633│ Soli corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una API de plugins en JavaScript (Web Audio). `plugins/ejemplo-eco-pingpong.js` está comentado paso a paso. Instala solo plugins de confianza: son código.
-0634│ 
-0635│ ### Donaciones (preparado, apagado)
-0636│ 
-0637│ `config.js` tiene `support.url` (enlace de donación) y `support.reminder` (recordatorio amable cada N aperturas, al estilo WinRAR). Hoy están vacíos: no aparece nada. `SonoraEdition.has()` es el único punto donde una edición futura consultaría una licencia; hoy siempre devuelve verdadero y ninguna función depende de un pago.
+0618│ - **Violines y cuerdas:** no existe un modelo libre fiable para aislarlos, así que quedan dentro de «Otros». Si en el futuro consigues un modelo de cuerdas compatible con audio-separator, actívalo con la variable `SONORA_STRINGS_MODEL=<archivo del modelo>` y aparecerá su pista.
+0619│ - **Coros:** la separación entre voz principal y coros funciona mejor cuando los coros están en armonía o paneados.
+0620│ - **Método rápido:** funciona mejor cuando la voz está al centro de una mezcla estéreo. Con archivos mono o mezclas densas deja restos; sirve para ensayar, no iguala a la IA.
+0621│ 
+0622│ ### Cambiar el tono sin deformar
+0623│ 
+0624│ Soli usa un *phase vocoder* con enganche de fase. Al transponer conserva la duración, y al cambiar la velocidad conserva el tono. Además:
+0625│ 
+0626│ - **Formantes:** con «Voces naturales» activado, la voz cambia de nota sin cambiar su timbre, así que no suena a ardilla al subir ni a monstruo al bajar. En Separar se aplica solo a las pistas de voz y coros; los instrumentos se transponen tal cual.
+0627│ - **Golpes:** en los transitorios (batería, ataques) la fase se reinicia, para que al estirar no suenen «lavados».
+0628│ - **Sin pérdida acumulada:** siempre se calcula desde el original, por muchas veces que cambies el tono.
+0629│ 
+0630│ Hasta ±3 o ±4 semitonos el resultado es muy natural. Con cambios de una octava se nota el proceso, como en cualquier programa.
+0631│ 
+0632│ ### Live: reproducir secuencias
+0633│ 
+0634│ 1. Agrega una canción: pistas sueltas (stems), desde *Separar* o desde el *Arreglo*.
+0635│ 2. Pon el **BPM** correcto y marca las **secciones** (Intro, Verso, Coro…) con «+ Marcar aquí» mientras suena, o en «Editar secciones» por número de compás.
+0636│ 3. En la función, toca una sección: queda **en cola** (parpadea) y entra **al terminar la sección actual** (o en el próximo compás, o de inmediato). «Repetir sección» la mantiene en bucle.
+0637│ 4. **Salida dividida:** la guía (click y voces) sale por un lado y la secuencia, en mono, por el otro. Con un cable en Y o una interfaz de 2 salidas mandas la guía a los in‑ear y la secuencia a la consola. Las **voces guía** se graban con tu voz (1,5 s cada una); si no grabas, suenan dos tonos de aviso.
 0638│ 
-0639│ ### Instalar como aplicación
+0639│ ### MIDI (AKAI MPK mini)
 0640│ 
-0641│ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Soli» (ícono en la barra de direcciones): queda con su propio ícono y ventana.
+0641│ Conéctalo por USB y abre 🎹. Viene preajustado: pads en el canal 10 (notas 36–51), perillas K1–K8 (CC 70–77) y sustain. Si tu MPK usa otro programa, usa «Aprender». Requiere Chrome o Edge (Safari y Firefox tienen soporte MIDI limitado). Ver «El controlador MIDI» arriba para asignar funciones.
 0642│ 
-0643│ ## Vistas
+0643│ ### Control desde el celular y OSC
 0644│ 
-0645│ **Escenario**
-0646│ - **9 · Live**: ver arriba.
-0647│ 
-0648│ **Obra**
-0649│ - **5 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
-0650│ - **6 · Diseño**: **✦ Sonido con IA** (ElevenLabs, ver v0.8) y 28 generadores procedurales (viento, noche, fogata, sala de piedra con los 3 estados de AMB-01, templo, multitud/walla, susurros, risas, pasos, puerta, taller, pergaminos, apariciones celestiales, barridos de luz y sombra, latidos, rugidos, espadas, choque con corte seco…), con capas. También tiene **Narración**: teleprompter con el texto de Isaías, grabación de tomas, procesos de voz (narrador, celestial, tinieblas, fuera de escena) y una voz de referencia del sistema.
-0651│ - **7 · Función**: lanzador por capas (la antigua Sesión) y reproductor de cues para el operador. Botón **GO** (Espacio), cue en espera con su disparo («“Sin Dios”») y la siguiente, protección contra doble GO, cue de **SILENCIO** (FX-46) que corta todo, resaltado de la **cadena clave del choque al nacimiento**, fundidos, bucles, encadenado, **Fundir todo** (Esc) y **Pánico** (Shift+Esc).
+0645│ Con el servidor iniciado: en la PC de la función abre 📱 y activa «Este equipo recibe el control remoto». En el celular abre `http://IP-del-servidor:8080/remote.html`. Para apps OSC, el administrador activa el puerto UDP (9000 por defecto) en ese mismo diálogo, donde está la lista de direcciones (`/sonora/go`, `/sonora/pad/1`, `/sonora/section/2`…).
+0646│ 
+0647│ ### Plugins
+0648│ 
+0649│ Soli corre en el navegador y **no puede cargar VST/AU**. En su lugar tiene una API de plugins en JavaScript (Web Audio). `plugins/ejemplo-eco-pingpong.js` está comentado paso a paso. Instala solo plugins de confianza: son código.
+0650│ 
+0651│ ### Donaciones (preparado, apagado)
 0652│ 
-0653│ **Estudio**
-0654│ - **1 · Arreglo**: multipista; cada pista tiene una categoría (SC, ST, AMB, FOL, WAL, VOZ, SFX) que la envía a su bus.
-0655│ - **2 · Mezcla**: canales, **buses por categoría** y máster.
-0656│ - **3 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
-0657│ - **4 · Máster**: canal máster con inserts A–E, fader y medidores; presets, exportación de la mezcla y de **stems por pista o por categoría**.
-0658│ - **Instrumento** y **Separar**: ver arriba.
-0659│ 
-0660│ ## Sobre las recetas y los generadores
-0661│ 
-0662│ Las recetas ✦ son **sugerencias** de Soli para empezar. El guion no las define: se proponen a partir de su descripción de cada sonido. Sirven para ensayar y como base de diseño. Para lo que el guion marca como clave, conviene grabar o usar audio real con licencia: el **llanto del bebé (FX-47)** sintético es solo un marcador de ensayo. Los leitmotivs los compones y tocas tú (Fase 1 del guion).
+0653│ `config.js` tiene `support.url` (enlace de donación) y `support.reminder` (recordatorio amable cada N aperturas, al estilo WinRAR). Hoy están vacíos: no aparece nada. `SonoraEdition.has()` es el único punto donde una edición futura consultaría una licencia; hoy siempre devuelve verdadero y ninguna función depende de un pago.
+0654│ 
+0655│ ### Instalar como aplicación
+0656│ 
+0657│ Con el servidor iniciado, Chrome y Edge ofrecen «Instalar Soli» (ícono en la barra de direcciones): queda con su propio ícono y ventana.
+0658│ 
+0659│ ## Vistas
+0660│ 
+0661│ **Escenario**
+0662│ - **9 · Live**: ver arriba.
 0663│ 
-0664│ ## Estructura
-0665│ 
-0666│ ```
-0667│ sonora-studio/
-0668│ ├── index.html · remote.html (celular) · config.js · css/style.css · css/tokens.css · css/header.css
-0669│ ├── fonts/ · icons/      Inter, JetBrains Mono y licencias (Lucide) locales
-0670│ ├── js/engine.js         motor de audio, canales, máster, biblioteca, WAV
-0671│ ├── js/dsp.js            worker: tono/tempo, separación, BPM y tonalidad
-0672│ ├── js/sfxgen.js         generadores de diseño sonoro y procesos de voz
-0673│ ├── js/obra-template.js  plan de la obra (guion técnico v3)
-0674│ ├── js/app.js            estudio: arreglo, sesión, mezcla, editor, máster
-0675│ ├── js/plugins.js        API de plugins y efectos incluidos
-0676│ ├── js/clipfx.js         capas de efectos por clip (eco, salas, filtro, EQ…)
-0677│ ├── js/production.js     Producción, Diseño y Función
-0678│ ├── js/script-import.js  importar guion técnico (.docx / .txt)
-0679│ ├── js/ui.js (estados trabajando → ✓ listo) · realsound.js (Freesound e IA en Diseño)
-0680│ ├── js/stems.js · instrument.js · sampler.js · pads.js · kits.js (kits de percusión y efectos) · convert.js (MP3 → WAV) · extplug.js (plugins externos y librerías SFZ/SF2/Decent Sampler) · live.js · midi.js
-0681│ ├── js/remote.js         receptor del control remoto
-0682│ ├── js/layout.js         personalización, «Acerca de», edición
-0683│ ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
-0684│ ├── js/loudness.js       medición LUFS del máster
-0685│ ├── js/store.js          autoguardado local (IndexedDB)
-0686│ ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
-0687│ ├── js/launcher.js       Función: lanzador por capas
-0688│ ├── js/icons.js · js/tooltip.js   iconos SVG y tooltips de la barra superior
-0689│ ├── js/score-core.js     Partitura: modelo, deshacer, MIDI, MusicXML, MXL, .soli-pieza (sin DOM; también corre en Node)
-0690│ ├── js/score-synth.js    Partitura: instrumentos General MIDI, SoundFont, planificador y congelado
-0691│ ├── js/partitura.js · pianoroll.js · scoreview.js · score-worker.js   Partitura: interfaz, piano roll, partitura (Verovio) y Worker
-0692│ ├── vendor/verovio/      Verovio 6.4.1 (LGPL-3.0), dibuja la partitura sin internet
-0693│ ├── js/keypads.js        Live: pads de tonalidad (timbres de adoración renderizados)
-0694│ ├── js/cueengine.js      Función: motor de cues para teatro
-0695│ ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
-0696│ ├── js/soundai.js        Diseño: sonido con IA
-0697│ ├── js/assistant.js      panel ✦ Asistente (consultas con Claude)
-0698│ ├── plugins/             ejemplo de plugin
-0699│ ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
-0700│ ├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
-0701│ ├── server/soundai.js    sonido con IA: guarda la clave y llama a ElevenLabs
-0702│ ├── server/freesound.js  sonidos reales: guarda la clave y busca/descarga en Freesound
-0703│ ├── ABRIR SOLI.bat · Abrir Soli.command · abrir-soli.sh   abrir con doble clic
-0704│ └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
-0705│ ```
+0664│ **Obra**
+0665│ - **5 · Producción**: tablero con los 78 sonidos de la obra (leitmotivs, AMB-01…11, ST-00…20, TR-01…03, VOZ y las cues FX que llevan pista). Cada uno tiene estado, responsable, audio vinculado y una **receta sugerida** ✦. También incluye mapa de escenas, lista de cues, leitmotivs y su evolución, decisiones pendientes y una **Guía para empezar**.
+0666│ - **6 · Diseño**: **✦ Sonido con IA** (ElevenLabs, ver v0.8) y 28 generadores procedurales (viento, noche, fogata, sala de piedra con los 3 estados de AMB-01, templo, multitud/walla, susurros, risas, pasos, puerta, taller, pergaminos, apariciones celestiales, barridos de luz y sombra, latidos, rugidos, espadas, choque con corte seco…), con capas. También tiene **Narración**: teleprompter con el texto de Isaías, grabación de tomas, procesos de voz (narrador, celestial, tinieblas, fuera de escena) y una voz de referencia del sistema.
+0667│ - **7 · Función**: lanzador por capas (la antigua Sesión) y reproductor de cues para el operador. Botón **GO** (Espacio), cue en espera con su disparo («“Sin Dios”») y la siguiente, protección contra doble GO, cue de **SILENCIO** (FX-46) que corta todo, resaltado de la **cadena clave del choque al nacimiento**, fundidos, bucles, encadenado, **Fundir todo** (Esc) y **Pánico** (Shift+Esc).
+0668│ 
+0669│ **Estudio**
+0670│ - **1 · Arreglo**: multipista; cada pista tiene una categoría (SC, ST, AMB, FOL, WAL, VOZ, SFX) que la envía a su bus.
+0671│ - **2 · Mezcla**: canales, **buses por categoría** y máster.
+0672│ - **3 · Editor**: edición por muestras, con procesos de voz, cambio de tono que conserva la duración y loop sin costura.
+0673│ - **4 · Máster**: canal máster con inserts A–E, fader y medidores; presets, exportación de la mezcla y de **stems por pista o por categoría**.
+0674│ - **Instrumento** y **Separar**: ver arriba.
+0675│ 
+0676│ ## Sobre las recetas y los generadores
+0677│ 
+0678│ Las recetas ✦ son **sugerencias** de Soli para empezar. El guion no las define: se proponen a partir de su descripción de cada sonido. Sirven para ensayar y como base de diseño. Para lo que el guion marca como clave, conviene grabar o usar audio real con licencia: el **llanto del bebé (FX-47)** sintético es solo un marcador de ensayo. Los leitmotivs los compones y tocas tú (Fase 1 del guion).
+0679│ 
+0680│ ## Estructura
+0681│ 
+0682│ ```
+0683│ sonora-studio/
+0684│ ├── index.html · remote.html (celular) · config.js · css/style.css · css/tokens.css · css/header.css
+0685│ ├── fonts/ · icons/      Inter, JetBrains Mono y licencias (Lucide) locales
+0686│ ├── js/engine.js         motor de audio, canales, máster, biblioteca, WAV
+0687│ ├── js/dsp.js            worker: tono/tempo, separación, BPM y tonalidad
+0688│ ├── js/sfxgen.js         generadores de diseño sonoro y procesos de voz
+0689│ ├── js/obra-template.js  plan de la obra (guion técnico v3)
+0690│ ├── js/app.js            estudio: arreglo, sesión, mezcla, editor, máster
+0691│ ├── js/plugins.js        API de plugins y efectos incluidos
+0692│ ├── js/clipfx.js         capas de efectos por clip (eco, salas, filtro, EQ…)
+0693│ ├── js/production.js     Producción, Diseño y Función
+0694│ ├── js/script-import.js  importar guion técnico (.docx / .txt)
+0695│ ├── js/ui.js (estados trabajando → ✓ listo) · realsound.js (Freesound e IA en Diseño)
+0696│ ├── js/stems.js · instrument.js · sampler.js · pads.js · kits.js (kits de percusión y efectos) · convert.js (MP3 → WAV) · extplug.js (plugins externos y librerías SFZ/SF2/Decent Sampler) · live.js · midi.js
+0697│ ├── js/remote.js         receptor del control remoto
+0698│ ├── js/layout.js         personalización, «Acerca de», edición
+0699│ ├── js/recorder.js       grabación sin pérdida, entrada, latencia, tomas
+0700│ ├── js/loudness.js       medición LUFS del máster
+0701│ ├── js/store.js          autoguardado local (IndexedDB)
+0702│ ├── js/collab.js         acceso, permisos, sincronización, autoguardado, copias de seguridad
+0703│ ├── js/launcher.js       Función: lanzador por capas
+0704│ ├── js/icons.js · js/tooltip.js   iconos SVG y tooltips de la barra superior
+0705│ ├── js/score-core.js     Partitura: modelo, deshacer, MIDI, MusicXML, MXL, .soli-pieza (sin DOM; también corre en Node)
+0706│ ├── js/score-synth.js    Partitura: instrumentos General MIDI, SoundFont, planificador y congelado
+0707│ ├── js/partitura.js · pianoroll.js · scoreview.js · score-worker.js   Partitura: interfaz, piano roll, partitura (Verovio) y Worker
+0708│ ├── vendor/verovio/      Verovio 6.4.1 (LGPL-3.0), dibuja la partitura sin internet
+0709│ ├── js/keypads.js        Live: pads de tonalidad (timbres de adoración renderizados)
+0710│ ├── js/cueengine.js      Función: motor de cues para teatro
+0711│ ├── lab/live-bench.html  Fase 0: banco de pruebas del navegador y la interfaz
+0712│ ├── js/soundai.js        Diseño: sonido con IA
+0713│ ├── js/assistant.js      panel ✦ Asistente (consultas con Claude)
+0714│ ├── plugins/             ejemplo de plugin
+0715│ ├── server/server.js     servidor: equipo, audio, OSC, separación IA (Node.js)
+0716│ ├── server/assistant.js  asistente: guarda la clave y habla con la API de Claude (SDK oficial)
+0717│ ├── server/soundai.js    sonido con IA: guarda la clave y llama a ElevenLabs
+0718│ ├── server/freesound.js  sonidos reales: guarda la clave y busca/descarga en Freesound
+0719│ ├── ABRIR SOLI.bat · Abrir Soli.command · abrir-soli.sh   abrir con doble clic
+0720│ └── instalar-separacion-ia.bat / .sh                             instalar la IA (opcional)
+0721│ ```
 </file>
 
 <file path="abrir-soli.sh" lines="14" bytes="798" sha256="d9f17571ca4c39fc235a33078669ea22ed0f5c2810be90a59ee9fc68476c5206">
@@ -983,7 +999,7 @@ Archivos de este volumen (19):
 0173│ @media (prefers-reduced-motion: reduce) { .topbar *, .viewbar *, .soli-tip { transition: none !important; } }
 </file>
 
-<file path="css/polish.css" lines="138" bytes="9287" sha256="904fb75f2014a3c2cb3cad93c05d423263bc3d32e4841a1fb2a1949595190bd6">
+<file path="css/polish.css" lines="176" bytes="12680" sha256="bf84074800746f565763504bf16103359df1a40e7c3f76018403570aa861d98f">
 0001│ /* =========================================================================
 0002│  * SOLI 0.15 — Capa de pulido: un solo sistema visual en toda la app.
 0003│  * Se carga la última. Reglas:
@@ -1122,6 +1138,44 @@ Archivos de este volumen (19):
 0136│ 
 0137│ /* la barra superior conserva su foco hacia dentro */
 0138│ html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tabindex]):focus-visible { outline-offset: -2px; }
+0139│ 
+0140│ /* ---------- Separar: descarga por pista y tempo en BPM (0.15.1) ---------- */
+0141│ .mo-row { grid-template-columns: 170px 62px 1fr 210px 32px; }
+0142│ .mo-dl { width: 30px; height: 30px; border-radius: 8px; font-size: 15px; }
+0143│ @media (max-width: 900px) { .mo-row { grid-template-columns: 1fr 62px 32px; } .mo-wave, .mo-vol { grid-column: 1 / -1; } }
+0144│ .mo-tempo button { width: auto; min-width: 30px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+0145│ .mo-tempo button.x5 { font-weight: 600; }
+0146│ .mo-tempo b { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+0147│ .mo-tempo .mo-bpm { width: 56px; height: 26px; padding: 0 4px; text-align: center; font: 600 13px/1 var(--soli-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; }
+0148│ .mo-tempo .mo-orig { height: 22px; min-width: 0; padding: 0 6px; font-size: 10px; color: var(--muted); background: transparent; border: 1px dashed var(--line2); }
+0149│ .mo-tempo .mo-orig:hover { color: var(--text); }
+0150│ 
+0151│ /* ---------- Diagnóstico y avisos (0.15.2) ---------- */
+0152│ .splash-errors { margin-top: 12px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--soli-warning, #f5b84b); }
+0153│ .insecure-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; max-width: min(880px, calc(100vw - 32px)); display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--panel, #171a20); border: 1px solid var(--soli-warning, #f5b84b); color: var(--text, #e8ebf0); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+0154│ .insecure-bar b { color: var(--soli-warning, #f5b84b); white-space: nowrap; }
+0155│ .insecure-bar .icon-btn { flex: none; }
+0156│ .warn-osc { color: var(--soli-warning, #f5b84b); }
+0157│ 
+0158│ /* ---------- Arreglo: exportar (0.15.2) ---------- */
+0159│ .th .tdl { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; }
+0160│ .th .tdl:hover { color: var(--text); border-color: var(--line2); background: var(--bg2); }
+0161│ .ax-card { width: min(620px, calc(100vw - 32px)); }
+0162│ .ax-card h4.mini { margin: 14px 0 6px; }
+0163│ .ax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+0164│ .ax-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+0165│ .ax-row[hidden] { display: none; }
+0166│ .ax-lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+0167│ .ax-opt { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; min-width: 0; }
+0168│ .ax-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+0169│ .ax-opt.off { opacity: .45; cursor: not-allowed; }
+0170│ .ax-opt input { margin-top: 2px; accent-color: var(--accent); }
+0171│ .ax-opt span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+0172│ .ax-opt b { font-size: 13px; font-weight: 600; }
+0173│ .ax-opt small { font-size: 11px; color: var(--muted); }
+0174│ .ax-opt select { max-width: 100%; }
+0175│ .ax-status { margin-top: 12px; }
+0176│ @media (max-width: 640px) { .ax-grid { grid-template-columns: 1fr; } }
 </file>
 
 <file path="css/style.css" lines="1508" bytes="137759" sha256="7c91089c0740a2a35a9866c4c87340f118fd0118a017b3fb3711cf7570c8b97d">
@@ -3183,7 +3237,7 @@ Archivos de este volumen (19):
 0010│ </svg>
 </file>
 
-<file path="index.html" lines="366" bytes="19934" sha256="d7e9a901004c95178c848b555e5dfe18143bf262d64c54de6ce5ca17971604b3">
+<file path="index.html" lines="370" bytes="20180" sha256="b8dab66f0bcee6568622f6d0993971617dbb2bb300471f954146eb4ea65b6848">
 0001│ <!doctype html>
 0002│ <html lang="es">
 0003│ <head>
@@ -3320,236 +3374,240 @@ Archivos de este volumen (19):
 0134│         <button class="btn" id="btn-dup" title="Duplicar (Ctrl+D)">⧉ Duplicar</button>
 0135│         <button class="btn" id="btn-del" title="Borrar (Supr)">✕ Borrar</button>
 0136│         <button class="btn" id="btn-edit" title="Abrir en editor (E)">✎ Editar clip</button>
-0137│         <span class="grow"></span>
-0138│         <span class="hint">Clic en un clip: su volumen, fundidos, loop y capas de efectos aparecen abajo · Bordes: recortar · Esquinas: fundidos · Alt+arrastrar: duplicar</span>
-0139│       </div>
-0140│       <div class="arr-wrap">
-0141│       <div class="arr-scroll" id="arr-scroll">
-0142│         <div class="arr-inner" id="arr-inner">
-0143│           <div class="ruler-row"><div class="corner">PISTAS</div><canvas id="ruler" height="28"></canvas></div>
-0144│           <div id="arr-rows"></div>
-0145│           <div class="loop-region" id="loop-region"></div>
-0146│           <div class="playhead" id="playhead"></div>
-0147│         </div>
-0148│       </div>
-0149│       <div class="arr-empty" id="arr-empty" hidden><div class="empty-card"><b>El arreglo está vacío</b><p>Arrastra un sonido de la biblioteca a una pista, o suelta aquí archivos de audio.</p><button class="btn primary" id="arr-import">Importar audio</button></div></div>
+0137│         <span class="sep"></span>
+0138│         <button class="btn" id="arr-export" title="Exportar el arreglo completo, todas las pistas o solo una">⤓ Exportar…</button>
+0139│         <span class="grow"></span>
+0140│         <span class="hint">Clic en un clip: su volumen, fundidos, loop y capas de efectos aparecen abajo · Bordes: recortar · Esquinas: fundidos · Alt+arrastrar: duplicar</span>
+0141│       </div>
+0142│       <div class="arr-wrap">
+0143│       <div class="arr-scroll" id="arr-scroll">
+0144│         <div class="arr-inner" id="arr-inner">
+0145│           <div class="ruler-row"><div class="corner">PISTAS</div><canvas id="ruler" height="28"></canvas></div>
+0146│           <div id="arr-rows"></div>
+0147│           <div class="loop-region" id="loop-region"></div>
+0148│           <div class="playhead" id="playhead"></div>
+0149│         </div>
 0150│       </div>
-0151│     </div>
-0152│ 
-0153│     <!-- ============ SESIÓN ============ -->
-0154│     <div id="view-session" class="view">
-0155│       <div class="toolbar">
-0156│         <button class="btn" id="btn-add-track2">＋ Pista</button>
-0157│         <button class="btn" id="btn-stop-all">■ Detener todos los clips</button>
-0158│         <label>Cuantizar lanzamiento <select id="quant"><option value="1">1 compás</option><option value="0.25">1 tiempo</option><option value="0">Ninguna</option></select></label>
-0159│         <span class="sep"></span>
-0160│         <button class="btn" id="btn-capture" title="Pasa lo que suena en sesión al arreglo, en la posición del cursor">⇩ Capturar escena al arreglo</button>
-0161│         <span class="grow"></span>
-0162│         <span class="hint">Clic en un clip para lanzarlo (cuantizado) · Clic derecho para vaciar · Las escenas lanzan una fila completa</span>
-0163│       </div>
-0164│       <div class="session-scroll"><div id="session-grid" class="session-grid"></div></div>
-0165│     </div>
-0166│ 
-0167│     <!-- ============ MEZCLADOR ============ -->
-0168│     <div id="view-mixer" class="view">
-0169│       <div class="mixer-scroll"><div id="mixer" class="mixer"></div></div>
-0170│     </div>
-0171│ 
-0172│     <!-- ============ EDITOR ============ -->
-0173│     <div id="view-editor" class="view">
-0174│       <div class="ed-head">
-0175│         <div>
-0176│           <h2 id="ed-title">Editor de diseño sonoro</h2>
-0177│           <div class="ed-info" id="ed-info">Haz doble clic en un clip del arreglo para editarlo aquí.</div>
-0178│         </div>
-0179│         <div class="ed-transport">
-0180│           <button class="btn" id="ed-play">▶ Escuchar selección</button>
-0181│           <button class="btn" id="ed-stop">■</button>
-0182│           <button class="btn" id="ed-selall">Seleccionar todo</button>
-0183│         </div>
-0184│       </div>
-0185│       <div class="ed-tools" id="ed-tools">
-0186│         <div class="ed-quick">
-0187│           <button data-op="crop" title="Deja solo la selección">Recortar</button>
-0188│           <button data-op="cut" title="Borra la selección y une lo demás">Eliminar</button>
-0189│           <button data-op="silence">Silenciar</button>
-0190│           <button data-op="normalize">Normalizar</button>
-0191│           <button data-op="fadeIn">Fade in</button>
-0192│           <button data-op="fadeOut">Fade out</button>
-0193│         </div>
-0194│         <details class="ed-menu"><summary>Ganancia ▾</summary><div class="ed-menu-list">
-0195│           <button data-op="gainUp">Subir 3 dB</button>
-0196│           <button data-op="gainDown">Bajar 3 dB</button>
-0197│           <button data-op="mono">Convertir a mono</button>
-0198│           <button data-op="phase">Invertir fase</button>
-0199│           <button data-op="dc">Quitar DC</button>
-0200│         </div></details>
-0201│         <details class="ed-menu"><summary>Tono ▾</summary><div class="ed-menu-list">
-0202│           <span class="ed-menu-note">Sin deformar (misma duración)</span>
-0203│           <div class="ed-menu-row"><button data-op="pt:-12">−12</button><button data-op="pt:-2">−2</button><button data-op="pt:-1">−1</button><button data-op="pt:1">+1</button><button data-op="pt:2">+2</button><button data-op="pt:12">+12</button></div>
-0204│           <label class="check ed-check" title="Para voces: cambia la nota sin cambiar el timbre (no suena a ardilla ni a monstruo)"><input type="checkbox" id="ed-formants" checked> Conservar formantes (voces)</label>
-0205│           <span class="ed-menu-note">Efecto de cinta (cambia la duración)</span>
-0206│           <button data-op="pitchDown12">Cinta lenta (−12, el doble de largo)</button>
-0207│           <button data-op="pitchUp12">Cinta rápida (+12, la mitad)</button>
-0208│         </div></details>
-0209│         <details class="ed-menu"><summary>Voz ▾</summary><div class="ed-menu-list">
-0210│           <button data-op="vozNarrador">Narrador</button>
-0211│           <button data-op="vozCelestial">Voz celestial</button>
-0212│           <button data-op="vozTinieblas">Voz de tinieblas</button>
-0213│           <button data-op="vozFuera">Fuera de escena</button>
-0214│           <button data-op="denoise">Puerta de ruido</button>
-0215│         </div></details>
-0216│         <details class="ed-menu"><summary>Efectos ▾</summary><div class="ed-menu-list">
-0217│           <button data-op="reverse">Invertir (al revés)</button>
-0218│           <button data-op="reverb">Imprimir reverb</button>
-0219│           <button data-op="reverseReverb">Reverb invertida</button>
-0220│           <button data-op="stutter">Stutter ×4</button>
-0221│           <button data-op="lofi">Lo‑Fi</button>
-0222│           <button data-op="loopify" title="Funde el final con el principio para un loop sin salto">Loop sin costura</button>
-0223│         </div></details>
-0224│       </div>
-0225│       <div class="ed-versions" id="ed-versions"></div>
-0226│       <div class="ed-canvas-wrap" id="ed-wrap">
-0227│         <canvas id="ed-canvas"></canvas>
-0228│         <div class="ed-empty" id="ed-empty"><div class="empty-card"><b>Ningún clip seleccionado</b><p>Haz doble clic en un clip del Arreglo para abrirlo aquí y editarlo.</p><button class="btn primary" id="ed-goarr">Ir al Arreglo</button></div></div>
-0229│       </div>
-0230│       <div class="ed-bottom">
-0231│         <canvas id="ed-spectrum"></canvas>
-0232│       </div>
-0233│     </div>
-0234│ 
-0235│     <!-- ============ OBRA ============ -->
-0236│     <div id="view-production" class="view scroll"></div>
-0237│     <div id="view-design" class="view design"></div>
-0238│     <div id="view-show" class="view show"></div>
-0239│     <div id="view-instrument" class="view scroll padded"></div>
-0240│     <div id="view-score" class="view ptv"></div>
-0241│     <div id="view-stems" class="view scroll padded"></div>
-0242│     <div id="view-live" class="view scroll stage"></div>
-0243│ 
-0244│     <!-- ============ MÁSTER ============ -->
-0245│     <div id="view-master" class="view">
-0246│       <div class="pt-wrap">
-0247│         <!-- tira de canal del máster: inserts, salida, fader y medidores -->
-0248│         <aside class="pt-strip" aria-label="Canal máster">
-0249│           <div class="pt-sec"><em>Inserts A–E</em><div id="pt-inserts" class="pt-inserts"></div></div>
-0250│           <div class="pt-sec"><em>I/O</em><div class="pt-io"><span>Entrada</span><b>Mezcla</b><span>Salida</span><b id="pt-out">Out 1–2</b></div></div>
-0251│           <div class="pt-sec pt-auto"><em>Preset</em>
-0252│             <select id="master-preset">
-0253│               <option value="">— Personalizado —</option>
-0254│               <option value="flat">Plano (sin procesar)</option>
-0255│               <option value="cinema">Cinemático</option>
-0256│               <option value="trailer">Tráiler (fuerte)</option>
-0257│               <option value="stream">Streaming / redes</option>
-0258│               <option value="warm">Cálido / Vintage</option>
-0259│               <option value="ambient">Ambiental amplio</option>
-0260│             </select>
-0261│           </div>
-0262│           <div class="pt-fadersec">
-0263│             <div class="pt-scale"><span>+12</span><span>+6</span><span>0</span><span>−6</span><span>−12</span><span>−24</span></div>
-0264│             <input type="range" id="pt-fader" class="pt-fader" min="-24" max="12" step="0.1" value="0" title="Volumen de salida del máster (doble clic: 0 dB)">
-0265│             <canvas id="master-meter" width="90" height="240"></canvas>
-0266│           </div>
-0267│           <div class="pt-vol"><b id="pt-vol-val">0.0</b><span>dB</span></div>
-0268│           <div class="readouts">
-0269│             <div><span>Pico</span><b id="ro-peak">-∞</b></div>
-0270│             <div><span>RMS</span><b id="ro-rms">-∞</b></div>
-0271│             <div><span>Pico máx.</span><b id="ro-hold">-∞</b></div>
-0272│           </div>
-0273│           <div class="pt-name">Master 1</div>
-0274│         </aside>
-0275│         <main class="pt-main">
-0276│           <div class="master-spec"><canvas id="master-spectrum"></canvas><div class="spec-label">Analizador de espectro · Bus máster</div></div>
-0277│           <div class="master-chain" id="master-chain"></div>
-0278│           <div id="loudness" class="loudness"></div>
-0279│           <div class="master-export">
-0280│             <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
-0281│             <button class="btn" id="btn-stems">⤓ Stems por pista</button>
-0282│             <button class="btn" id="btn-stems-role">⤓ Stems por categoría</button>
-0283│             <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
-0284│           </div>
-0285│         </main>
-0286│       </div>
-0287│     </div>
-0288│   </section>
-0289│ </div>
-0290│ 
-0291│ <!-- ============ PANEL DE DISPOSITIVOS ============ -->
-0292│ <footer class="devices" id="devices"></footer>
-0293│ 
-0294│ <div id="toast"></div>
-0295│ <div id="help" class="modal hidden">
-0296│   <div class="modal-card">
-0297│     <h2>Atajos de teclado</h2>
-0298│     <div class="keys">
-0299│       <div><kbd>Espacio</kbd> Reproducir / pausa</div>
-0300│       <div><kbd>Inicio</kbd> Volver al inicio</div>
-0301│       <div><kbd>R</kbd> Grabar</div>
-0302│       <div><kbd>L</kbd> Bucle</div>
-0303│       <div><kbd>M</kbd> Metrónomo</div>
-0304│       <div><kbd>S</kbd> Dividir clip en cursor</div>
-0305│       <div><kbd>E</kbd> Editar clip seleccionado</div>
-0306│       <div><kbd>Ctrl+D</kbd> Duplicar clip</div>
-0307│       <div><kbd>Supr</kbd> Borrar clip</div>
-0308│       <div><kbd>Ctrl+Z</kbd> Deshacer</div>
-0309│       <div><kbd>Ctrl+Shift+Z</kbd> Rehacer</div>
-0310│       <div><kbd>1‑9, 0</kbd> Cambiar vista</div>
-0311│       <div><kbd>1‑9</kbd> en Live: ir a sección</div>
-0312│       <div><kbd>R</kbd> en Live: repetir sección</div>
-0313│       <div><kbd>A W S E D…</kbd> en Instrumento: tocar</div>
-0314│       <div><kbd>Espacio</kbd> en Función: GO</div>
-0315│       <div><kbd>Esc</kbd> en Función: fundir todo</div>
-0316│       <div><kbd>Shift+Esc</kbd> en Función: pánico</div>
-0317│       <div><kbd>+ / −</kbd> Zoom</div>
-0318│       <div><kbd>Doble clic</kbd> en perilla: valor por defecto</div>
-0319│       <div><kbd>Shift+arrastrar</kbd> perilla: ajuste fino</div>
-0320│     </div>
-0321│     <button class="btn primary" id="help-close">Cerrar</button>
-0322│   </div>
-0323│ </div>
-0324│ 
-0325│ <script src="config.js"></script>
-0326│ <script src="js/store.js"></script>
-0327│ <script src="js/icons.js"></script>
-0328│ <script src="js/tooltip.js"></script>
-0329│ <script src="js/ui.js"></script>
-0330│   <script src="js/engine.js"></script>
-0331│ <script src="js/sfxgen.js"></script>
-0332│ <script src="js/dsp.js"></script>
-0333│ <script src="js/obra-template.js"></script>
-0334│ <script src="js/app.js"></script>
-0335│   <script src="js/recorder.js"></script>
-0336│   <script src="js/loudness.js"></script>
-0337│ <script src="js/plugins.js"></script>
-0338│ <script src="js/clipfx.js"></script>
-0339│ <script src="js/production.js"></script>
-0340│ <script src="js/script-import.js"></script>
-0341│ <script src="js/stems.js"></script>
-0342│ <script src="js/instrument.js"></script>
-0343│ <script src="js/sampler.js"></script>
-0344│ <script src="js/extplug.js"></script>
-0345│ <script src="js/pads.js"></script>
-0346│ <script src="js/kits.js"></script>
-0347│ <script src="js/convert.js"></script>
-0348│ <script src="js/launcher.js"></script>
-0349│ <script src="js/live.js"></script>
-0350│ <script src="js/keypads.js"></script>
-0351│ <script src="js/cueengine.js"></script>
-0352│ <script src="js/score-core.js"></script>
-0353│ <script src="js/score-synth.js"></script>
-0354│ <script src="js/partitura.js"></script>
-0355│ <script src="js/pianoroll.js"></script>
-0356│ <script src="js/scoreview.js"></script>
-0357│ <script src="js/midi.js"></script>
-0358│ <script src="js/remote.js"></script>
-0359│ <script src="js/assistant.js"></script>
-0360│ <script src="js/soundai.js"></script>
-0361│ <script src="js/realsound.js"></script>
-0362│ <script src="js/layout.js"></script>
-0363│ <script src="js/collab.js"></script>
-0364│ <script>SonoraLayout.init();</script>
-0365│ </body>
-0366│ </html>
+0151│       <div class="arr-empty" id="arr-empty" hidden><div class="empty-card"><b>El arreglo está vacío</b><p>Arrastra un sonido de la biblioteca a una pista, o suelta aquí archivos de audio.</p><button class="btn primary" id="arr-import">Importar audio</button></div></div>
+0152│       </div>
+0153│     </div>
+0154│ 
+0155│     <!-- ============ SESIÓN ============ -->
+0156│     <div id="view-session" class="view">
+0157│       <div class="toolbar">
+0158│         <button class="btn" id="btn-add-track2">＋ Pista</button>
+0159│         <button class="btn" id="btn-stop-all">■ Detener todos los clips</button>
+0160│         <label>Cuantizar lanzamiento <select id="quant"><option value="1">1 compás</option><option value="0.25">1 tiempo</option><option value="0">Ninguna</option></select></label>
+0161│         <span class="sep"></span>
+0162│         <button class="btn" id="btn-capture" title="Pasa lo que suena en sesión al arreglo, en la posición del cursor">⇩ Capturar escena al arreglo</button>
+0163│         <span class="grow"></span>
+0164│         <span class="hint">Clic en un clip para lanzarlo (cuantizado) · Clic derecho para vaciar · Las escenas lanzan una fila completa</span>
+0165│       </div>
+0166│       <div class="session-scroll"><div id="session-grid" class="session-grid"></div></div>
+0167│     </div>
+0168│ 
+0169│     <!-- ============ MEZCLADOR ============ -->
+0170│     <div id="view-mixer" class="view">
+0171│       <div class="mixer-scroll"><div id="mixer" class="mixer"></div></div>
+0172│     </div>
+0173│ 
+0174│     <!-- ============ EDITOR ============ -->
+0175│     <div id="view-editor" class="view">
+0176│       <div class="ed-head">
+0177│         <div>
+0178│           <h2 id="ed-title">Editor de diseño sonoro</h2>
+0179│           <div class="ed-info" id="ed-info">Haz doble clic en un clip del arreglo para editarlo aquí.</div>
+0180│         </div>
+0181│         <div class="ed-transport">
+0182│           <button class="btn" id="ed-play">▶ Escuchar selección</button>
+0183│           <button class="btn" id="ed-stop">■</button>
+0184│           <button class="btn" id="ed-selall">Seleccionar todo</button>
+0185│         </div>
+0186│       </div>
+0187│       <div class="ed-tools" id="ed-tools">
+0188│         <div class="ed-quick">
+0189│           <button data-op="crop" title="Deja solo la selección">Recortar</button>
+0190│           <button data-op="cut" title="Borra la selección y une lo demás">Eliminar</button>
+0191│           <button data-op="silence">Silenciar</button>
+0192│           <button data-op="normalize">Normalizar</button>
+0193│           <button data-op="fadeIn">Fade in</button>
+0194│           <button data-op="fadeOut">Fade out</button>
+0195│         </div>
+0196│         <details class="ed-menu"><summary>Ganancia ▾</summary><div class="ed-menu-list">
+0197│           <button data-op="gainUp">Subir 3 dB</button>
+0198│           <button data-op="gainDown">Bajar 3 dB</button>
+0199│           <button data-op="mono">Convertir a mono</button>
+0200│           <button data-op="phase">Invertir fase</button>
+0201│           <button data-op="dc">Quitar DC</button>
+0202│         </div></details>
+0203│         <details class="ed-menu"><summary>Tono ▾</summary><div class="ed-menu-list">
+0204│           <span class="ed-menu-note">Sin deformar (misma duración)</span>
+0205│           <div class="ed-menu-row"><button data-op="pt:-12">−12</button><button data-op="pt:-2">−2</button><button data-op="pt:-1">−1</button><button data-op="pt:1">+1</button><button data-op="pt:2">+2</button><button data-op="pt:12">+12</button></div>
+0206│           <label class="check ed-check" title="Para voces: cambia la nota sin cambiar el timbre (no suena a ardilla ni a monstruo)"><input type="checkbox" id="ed-formants" checked> Conservar formantes (voces)</label>
+0207│           <span class="ed-menu-note">Efecto de cinta (cambia la duración)</span>
+0208│           <button data-op="pitchDown12">Cinta lenta (−12, el doble de largo)</button>
+0209│           <button data-op="pitchUp12">Cinta rápida (+12, la mitad)</button>
+0210│         </div></details>
+0211│         <details class="ed-menu"><summary>Voz ▾</summary><div class="ed-menu-list">
+0212│           <button data-op="vozNarrador">Narrador</button>
+0213│           <button data-op="vozCelestial">Voz celestial</button>
+0214│           <button data-op="vozTinieblas">Voz de tinieblas</button>
+0215│           <button data-op="vozFuera">Fuera de escena</button>
+0216│           <button data-op="denoise">Puerta de ruido</button>
+0217│         </div></details>
+0218│         <details class="ed-menu"><summary>Efectos ▾</summary><div class="ed-menu-list">
+0219│           <button data-op="reverse">Invertir (al revés)</button>
+0220│           <button data-op="reverb">Imprimir reverb</button>
+0221│           <button data-op="reverseReverb">Reverb invertida</button>
+0222│           <button data-op="stutter">Stutter ×4</button>
+0223│           <button data-op="lofi">Lo‑Fi</button>
+0224│           <button data-op="loopify" title="Funde el final con el principio para un loop sin salto">Loop sin costura</button>
+0225│         </div></details>
+0226│       </div>
+0227│       <div class="ed-versions" id="ed-versions"></div>
+0228│       <div class="ed-canvas-wrap" id="ed-wrap">
+0229│         <canvas id="ed-canvas"></canvas>
+0230│         <div class="ed-empty" id="ed-empty"><div class="empty-card"><b>Ningún clip seleccionado</b><p>Haz doble clic en un clip del Arreglo para abrirlo aquí y editarlo.</p><button class="btn primary" id="ed-goarr">Ir al Arreglo</button></div></div>
+0231│       </div>
+0232│       <div class="ed-bottom">
+0233│         <canvas id="ed-spectrum"></canvas>
+0234│       </div>
+0235│     </div>
+0236│ 
+0237│     <!-- ============ OBRA ============ -->
+0238│     <div id="view-production" class="view scroll"></div>
+0239│     <div id="view-design" class="view design"></div>
+0240│     <div id="view-show" class="view show"></div>
+0241│     <div id="view-instrument" class="view scroll padded"></div>
+0242│     <div id="view-score" class="view ptv"></div>
+0243│     <div id="view-stems" class="view scroll padded"></div>
+0244│     <div id="view-live" class="view scroll stage"></div>
+0245│ 
+0246│     <!-- ============ MÁSTER ============ -->
+0247│     <div id="view-master" class="view">
+0248│       <div class="pt-wrap">
+0249│         <!-- tira de canal del máster: inserts, salida, fader y medidores -->
+0250│         <aside class="pt-strip" aria-label="Canal máster">
+0251│           <div class="pt-sec"><em>Inserts A–E</em><div id="pt-inserts" class="pt-inserts"></div></div>
+0252│           <div class="pt-sec"><em>I/O</em><div class="pt-io"><span>Entrada</span><b>Mezcla</b><span>Salida</span><b id="pt-out">Out 1–2</b></div></div>
+0253│           <div class="pt-sec pt-auto"><em>Preset</em>
+0254│             <select id="master-preset">
+0255│               <option value="">— Personalizado —</option>
+0256│               <option value="flat">Plano (sin procesar)</option>
+0257│               <option value="cinema">Cinemático</option>
+0258│               <option value="trailer">Tráiler (fuerte)</option>
+0259│               <option value="stream">Streaming / redes</option>
+0260│               <option value="warm">Cálido / Vintage</option>
+0261│               <option value="ambient">Ambiental amplio</option>
+0262│             </select>
+0263│           </div>
+0264│           <div class="pt-fadersec">
+0265│             <div class="pt-scale"><span>+12</span><span>+6</span><span>0</span><span>−6</span><span>−12</span><span>−24</span></div>
+0266│             <input type="range" id="pt-fader" class="pt-fader" min="-24" max="12" step="0.1" value="0" title="Volumen de salida del máster (doble clic: 0 dB)">
+0267│             <canvas id="master-meter" width="90" height="240"></canvas>
+0268│           </div>
+0269│           <div class="pt-vol"><b id="pt-vol-val">0.0</b><span>dB</span></div>
+0270│           <div class="readouts">
+0271│             <div><span>Pico</span><b id="ro-peak">-∞</b></div>
+0272│             <div><span>RMS</span><b id="ro-rms">-∞</b></div>
+0273│             <div><span>Pico máx.</span><b id="ro-hold">-∞</b></div>
+0274│           </div>
+0275│           <div class="pt-name">Master 1</div>
+0276│         </aside>
+0277│         <main class="pt-main">
+0278│           <div class="master-spec"><canvas id="master-spectrum"></canvas><div class="spec-label">Analizador de espectro · Bus máster</div></div>
+0279│           <div class="master-chain" id="master-chain"></div>
+0280│           <div id="loudness" class="loudness"></div>
+0281│           <div class="master-export">
+0282│             <button class="btn primary" id="btn-export2">⤓ Exportar mezcla máster (WAV)</button>
+0283│             <button class="btn" id="btn-stems">⤓ Stems por pista</button>
+0284│             <button class="btn" id="btn-stems-role">⤓ Stems por categoría</button>
+0285│             <span class="hint">Se exporta el arreglo completo con toda la cadena de efectos y el máster aplicados.</span>
+0286│           </div>
+0287│         </main>
+0288│       </div>
+0289│     </div>
+0290│   </section>
+0291│ </div>
+0292│ 
+0293│ <!-- ============ PANEL DE DISPOSITIVOS ============ -->
+0294│ <footer class="devices" id="devices"></footer>
+0295│ 
+0296│ <div id="toast"></div>
+0297│ <div id="help" class="modal hidden">
+0298│   <div class="modal-card">
+0299│     <h2>Atajos de teclado</h2>
+0300│     <div class="keys">
+0301│       <div><kbd>Espacio</kbd> Reproducir / pausa</div>
+0302│       <div><kbd>Inicio</kbd> Volver al inicio</div>
+0303│       <div><kbd>R</kbd> Grabar</div>
+0304│       <div><kbd>L</kbd> Bucle</div>
+0305│       <div><kbd>M</kbd> Metrónomo</div>
+0306│       <div><kbd>S</kbd> Dividir clip en cursor</div>
+0307│       <div><kbd>E</kbd> Editar clip seleccionado</div>
+0308│       <div><kbd>Ctrl+D</kbd> Duplicar clip</div>
+0309│       <div><kbd>Supr</kbd> Borrar clip</div>
+0310│       <div><kbd>Ctrl+Z</kbd> Deshacer</div>
+0311│       <div><kbd>Ctrl+Shift+Z</kbd> Rehacer</div>
+0312│       <div><kbd>1‑9, 0</kbd> Cambiar vista</div>
+0313│       <div><kbd>1‑9</kbd> en Live: ir a sección</div>
+0314│       <div><kbd>R</kbd> en Live: repetir sección</div>
+0315│       <div><kbd>A W S E D…</kbd> en Instrumento: tocar</div>
+0316│       <div><kbd>Espacio</kbd> en Función: GO</div>
+0317│       <div><kbd>Esc</kbd> en Función: fundir todo</div>
+0318│       <div><kbd>Shift+Esc</kbd> en Función: pánico</div>
+0319│       <div><kbd>+ / −</kbd> Zoom</div>
+0320│       <div><kbd>Doble clic</kbd> en perilla: valor por defecto</div>
+0321│       <div><kbd>Shift+arrastrar</kbd> perilla: ajuste fino</div>
+0322│     </div>
+0323│     <button class="btn primary" id="help-close">Cerrar</button>
+0324│   </div>
+0325│ </div>
+0326│ 
+0327│ <script src="js/errlog.js"></script>
+0328│ <script src="config.js"></script>
+0329│ <script src="js/store.js"></script>
+0330│ <script src="js/icons.js"></script>
+0331│ <script src="js/tooltip.js"></script>
+0332│ <script src="js/ui.js"></script>
+0333│   <script src="js/engine.js"></script>
+0334│ <script src="js/sfxgen.js"></script>
+0335│ <script src="js/dsp.js"></script>
+0336│ <script src="js/obra-template.js"></script>
+0337│ <script src="js/app.js"></script>
+0338│   <script src="js/recorder.js"></script>
+0339│   <script src="js/loudness.js"></script>
+0340│ <script src="js/plugins.js"></script>
+0341│ <script src="js/clipfx.js"></script>
+0342│ <script src="js/arrexport.js"></script>
+0343│ <script src="js/production.js"></script>
+0344│ <script src="js/script-import.js"></script>
+0345│ <script src="js/stems.js"></script>
+0346│ <script src="js/instrument.js"></script>
+0347│ <script src="js/sampler.js"></script>
+0348│ <script src="js/extplug.js"></script>
+0349│ <script src="js/pads.js"></script>
+0350│ <script src="js/kits.js"></script>
+0351│ <script src="js/convert.js"></script>
+0352│ <script src="js/launcher.js"></script>
+0353│ <script src="js/live.js"></script>
+0354│ <script src="js/keypads.js"></script>
+0355│ <script src="js/cueengine.js"></script>
+0356│ <script src="js/score-core.js"></script>
+0357│ <script src="js/score-synth.js"></script>
+0358│ <script src="js/partitura.js"></script>
+0359│ <script src="js/pianoroll.js"></script>
+0360│ <script src="js/scoreview.js"></script>
+0361│ <script src="js/midi.js"></script>
+0362│ <script src="js/remote.js"></script>
+0363│ <script src="js/assistant.js"></script>
+0364│ <script src="js/soundai.js"></script>
+0365│ <script src="js/realsound.js"></script>
+0366│ <script src="js/layout.js"></script>
+0367│ <script src="js/collab.js"></script>
+0368│ <script>SonoraLayout.init();</script>
+0369│ </body>
+0370│ </html>
 </file>
 
 <file path="instalar-separacion-ia.bat" lines="37" bytes="1480" sha256="ac062257525576eed05f27524c7146bb9c85c0e1af5c78719a21ec8f9a469b2c">
@@ -3622,7 +3680,7 @@ Archivos de este volumen (19):
 0012│ }
 </file>
 
-<file path="remote.html" lines="119" bytes="10762" sha256="0c6d6f7c4219074d1d7b0689d40c98d2fd7a2dfc469cbc8904bbfd7be6383a5d">
+<file path="remote.html" lines="120" bytes="10786" sha256="0a1f658dfe73c4feb0465b36e3a740996f86dad908e809f8df46d364e6402f52">
 0001│ <!doctype html>
 0002│ <html lang="es">
 0003│ <head>
@@ -3693,63 +3751,64 @@ Archivos de este volumen (19):
 0068│ (() => {
 0069│   const $ = (s) => document.querySelector(s);
 0070│   const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v); } kids.flat().forEach((k) => k != null && e.append(k.nodeType ? k : document.createTextNode(k))); return e; };
-0071│   let token = localStorage.getItem('sonora_token'), ws = null, state = null, tab = 'show', me = null;
-0072│   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'control', ...o })); if (navigator.vibrate) navigator.vibrate(15); };
-0073│   function login(err) {
-0074│     $('#nav').hidden = true;
-0075│     const f = h('form', {}, h('h2', {}, 'Entrar'), h('input', { type: 'text', name: 'username', placeholder: 'Usuario', autocapitalize: 'off', autocomplete: 'username' }), h('input', { type: 'password', name: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' }), h('div', { class: 'err' }, err || ''), h('button', { class: 'big', type: 'submit', style: 'font-size:20px;min-height:60px' }, 'Entrar'));
-0076│     f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); token = j.token; localStorage.setItem('sonora_token', token); connect(); } catch (x) { login(x.message); } };
-0077│     $('#main').replaceChildren(f);
-0078│   }
-0079│   function connect() {
-0080│     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${token}`);
-0081│     ws.onopen = () => { $('#dot').className = 'dot ok'; $('#nav').hidden = false; render(); };
-0082│     ws.onclose = (e) => { $('#dot').className = 'dot'; if (!me) { login(); return; } setTimeout(connect, 2000); };
-0083│     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'hello') { me = m.me; $('#who').textContent = me.name; } if (m.t === 'ctlstate') { state = m.state; render(); } };
-0084│   }
-0085│   const empty = (t) => h('div', { class: 'card muted' }, t);
-0086│   function render() {
-0087│     const main = $('#main'); main.replaceChildren();
-0088│     if (!state) { main.append(empty('Esperando al equipo receptor… En la PC de la función abre «📱 Control remoto» y activa «Este equipo recibe el control remoto».')); }
-0089│     if (tab === 'show') {
-0090│       const c = state?.cue;
-0091│       main.append(h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'En espera'), c ? [h('div', { class: 'code' }, c.code), h('div', { class: 'trig' }, c.trigger), h('div', { class: 'muted' }, c.silence ? 'SILENCIO · corta todo' : c.live ? 'En vivo · ' + c.effect : c.effect), c.next ? h('div', { class: 'muted' }, 'Después: ' + c.next) : null] : h('div', { class: 'muted' }, '—')),
-0092│         h('button', { class: 'big', onclick: () => send({ action: 'cue-go' }) }, 'GO'),
-0093│         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => send({ action: 'cue-fade' }) }, 'Fundir todo'), h('button', { class: 'btn danger', onclick: () => { if (confirm('¿Cortar todo el audio?')) send({ action: 'cue-panic' }); } }, 'PÁNICO')));
-0094│     }
-0095│     if (tab === 'live') {
-0096│       const L = state?.live;
-0097│       if (!L?.song) main.append(empty('No hay canción en Live.'));
-0098│       else {
-0099│         main.append(h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, L.playing ? 'Sonando' : 'Detenido'), h('div', { class: 'trig' }, L.song)),
-0100│           h('div', { class: 'grid sections' }, L.sections.map((s, i) => h('button', { class: 'sec' + (i === L.current ? ' cur' : '') + (i === L.queued ? ' q' : ''), style: `--c:${s.color}`, onclick: () => send({ action: 'live-section', arg: i }) }, s.name))),
-0101│           h('div', { class: 'row' }, h('button', { class: 'btn' + (L.playing ? ' on' : ''), onclick: () => send({ action: 'live-toggle' }) }, L.playing ? '■ Stop' : '▶ Play'), h('button', { class: 'btn' + (L.repeat ? ' on' : ''), onclick: () => send({ action: 'live-repeat' }) }, '⟲ Repetir')),
-0102│           h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => send({ action: 'live-prev-song' }) }, '⏮ Canción'), h('button', { class: 'btn', onclick: () => send({ action: 'live-next-song' }) }, 'Canción ⏭')));
-0103│       }
-0104│     }
-0105│     if (tab === 'pads') {
-0106│       const P = state?.pads || [];
-0107│       [0, 1].forEach((b) => { main.append(h('div', { class: 'bank' }, b ? 'Banco B' : 'Banco A')); main.append(h('div', { class: 'grid pads' }, [4, 5, 6, 7, 0, 1, 2, 3].map((k) => { const i = b * 8 + k, p = P[i] || {}; const el = h('button', { class: 'pad', style: `--c:${p.color || '#475569'}` }, p.label || '—'); el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('hit'); send({ pad: i, value: 1 }); }); el.addEventListener('pointerup', () => { el.classList.remove('hit'); send({ pad: i, value: 0, release: true }); }); return el; }))); });
-0108│     }
-0109│     if (tab === 'mix') {
-0110│       (state?.controls || []).forEach((c) => { const i = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.75 }); let last = 0; i.oninput = () => { const n = performance.now(); if (n - last > 40) { last = n; send({ control: c.id, value: +i.value }); } }; i.onchange = () => send({ control: c.id, value: +i.value }); main.append(h('div', { class: 'card fader' }, h('span', {}, c.name), i)); });
-0111│     }
-0112│   }
-0113│   document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
-0114│   if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Soli (http://IP:8080/remote.html).')); return; }
-0115│   if (token) connect(); else login();
-0116│ })();
-0117│ </script>
-0118│ </body>
-0119│ </html>
+0071│   try { localStorage.removeItem('sonora_token'); } catch (e) { /* */ }
+0072│   let ws = null, state = null, tab = 'show', me = null;
+0073│   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'control', ...o })); if (navigator.vibrate) navigator.vibrate(15); };
+0074│   function login(err) {
+0075│     $('#nav').hidden = true;
+0076│     const f = h('form', {}, h('h2', {}, 'Entrar'), h('input', { type: 'text', name: 'username', placeholder: 'Usuario', autocapitalize: 'off', autocomplete: 'username' }), h('input', { type: 'password', name: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' }), h('div', { class: 'err' }, err || ''), h('button', { class: 'big', type: 'submit', style: 'font-size:20px;min-height:60px' }, 'Entrar'));
+0077│     f.onsubmit = async (e) => { e.preventDefault(); const fd = Object.fromEntries(new FormData(f)); try { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); connect(); } catch (x) { login(x.message); } };
+0078│     $('#main').replaceChildren(f);
+0079│   }
+0080│   function connect() {
+0081│     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); // la sesión viaja en la cookie HttpOnly
+0082│     ws.onopen = () => { $('#dot').className = 'dot ok'; $('#nav').hidden = false; render(); };
+0083│     ws.onclose = (e) => { $('#dot').className = 'dot'; if (!me) { login(); return; } setTimeout(connect, 2000); };
+0084│     ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'hello') { me = m.me; $('#who').textContent = me.name; } if (m.t === 'ctlstate') { state = m.state; render(); } };
+0085│   }
+0086│   const empty = (t) => h('div', { class: 'card muted' }, t);
+0087│   function render() {
+0088│     const main = $('#main'); main.replaceChildren();
+0089│     if (!state) { main.append(empty('Esperando al equipo receptor… En la PC de la función abre «📱 Control remoto» y activa «Este equipo recibe el control remoto».')); }
+0090│     if (tab === 'show') {
+0091│       const c = state?.cue;
+0092│       main.append(h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'En espera'), c ? [h('div', { class: 'code' }, c.code), h('div', { class: 'trig' }, c.trigger), h('div', { class: 'muted' }, c.silence ? 'SILENCIO · corta todo' : c.live ? 'En vivo · ' + c.effect : c.effect), c.next ? h('div', { class: 'muted' }, 'Después: ' + c.next) : null] : h('div', { class: 'muted' }, '—')),
+0093│         h('button', { class: 'big', onclick: () => send({ action: 'cue-go' }) }, 'GO'),
+0094│         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => send({ action: 'cue-fade' }) }, 'Fundir todo'), h('button', { class: 'btn danger', onclick: () => { if (confirm('¿Cortar todo el audio?')) send({ action: 'cue-panic' }); } }, 'PÁNICO')));
+0095│     }
+0096│     if (tab === 'live') {
+0097│       const L = state?.live;
+0098│       if (!L?.song) main.append(empty('No hay canción en Live.'));
+0099│       else {
+0100│         main.append(h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, L.playing ? 'Sonando' : 'Detenido'), h('div', { class: 'trig' }, L.song)),
+0101│           h('div', { class: 'grid sections' }, L.sections.map((s, i) => h('button', { class: 'sec' + (i === L.current ? ' cur' : '') + (i === L.queued ? ' q' : ''), style: `--c:${s.color}`, onclick: () => send({ action: 'live-section', arg: i }) }, s.name))),
+0102│           h('div', { class: 'row' }, h('button', { class: 'btn' + (L.playing ? ' on' : ''), onclick: () => send({ action: 'live-toggle' }) }, L.playing ? '■ Stop' : '▶ Play'), h('button', { class: 'btn' + (L.repeat ? ' on' : ''), onclick: () => send({ action: 'live-repeat' }) }, '⟲ Repetir')),
+0103│           h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => send({ action: 'live-prev-song' }) }, '⏮ Canción'), h('button', { class: 'btn', onclick: () => send({ action: 'live-next-song' }) }, 'Canción ⏭')));
+0104│       }
+0105│     }
+0106│     if (tab === 'pads') {
+0107│       const P = state?.pads || [];
+0108│       [0, 1].forEach((b) => { main.append(h('div', { class: 'bank' }, b ? 'Banco B' : 'Banco A')); main.append(h('div', { class: 'grid pads' }, [4, 5, 6, 7, 0, 1, 2, 3].map((k) => { const i = b * 8 + k, p = P[i] || {}; const el = h('button', { class: 'pad', style: `--c:${p.color || '#475569'}` }, p.label || '—'); el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('hit'); send({ pad: i, value: 1 }); }); el.addEventListener('pointerup', () => { el.classList.remove('hit'); send({ pad: i, value: 0, release: true }); }); return el; }))); });
+0109│     }
+0110│     if (tab === 'mix') {
+0111│       (state?.controls || []).forEach((c) => { const i = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.75 }); let last = 0; i.oninput = () => { const n = performance.now(); if (n - last > 40) { last = n; send({ control: c.id, value: +i.value }); } }; i.onchange = () => send({ control: c.id, value: +i.value }); main.append(h('div', { class: 'card fader' }, h('span', {}, c.name), i)); });
+0112│     }
+0113│   }
+0114│   document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+0115│   if (!/^https?:/.test(location.protocol)) { $('#main').append(h('div', { class: 'card' }, 'Abre esta página desde el servidor de Soli (http://IP:8080/remote.html).')); return; }
+0116│   connect(); // sin sesión, el servidor cierra y se muestra «Entrar»
+0117│ })();
+0118│ </script>
+0119│ </body>
+0120│ </html>
 </file>
 
-<file path="sw.js" lines="14" bytes="1990" sha256="80668767e18c2589ead8e3dfdeee0d50c7c9020c2855e73408194bcd78c4410d">
+<file path="sw.js" lines="14" bytes="2025" sha256="9f33b0d5810fe0ac1e816e46935851cac6daac8f0ab88f958338c561ccdec523">
 0001│ /* Soli — service worker: permite instalar la app y abrirla sin conexión
 0002│  * (solo la interfaz; el proyecto del equipo necesita el servidor). */
-0003│ const CACHE = 'soli-v16';
-0004│ const SHELL = ['./', 'index.html', 'js/store.js', 'js/icons.js', 'js/tooltip.js', 'js/ui.js', 'css/tokens.css', 'css/header.css', 'fonts/inter-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2', 'remote.html', 'config.js', 'css/style.css', 'css/polish.css', 'icon.svg', 'manifest.webmanifest',
-0005│   'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/recorder.js', 'js/loudness.js', 'js/plugins.js', 'js/clipfx.js', 'js/production.js', 'js/script-import.js',
+0003│ const CACHE = 'soli-v18';
+0004│ const SHELL = ['./', 'index.html', 'js/errlog.js', 'js/store.js', 'js/icons.js', 'js/tooltip.js', 'js/ui.js', 'css/tokens.css', 'css/header.css', 'fonts/inter-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2', 'remote.html', 'config.js', 'css/style.css', 'css/polish.css', 'icon.svg', 'manifest.webmanifest',
+0005│   'js/engine.js', 'js/sfxgen.js', 'js/dsp.js', 'js/obra-template.js', 'js/app.js', 'js/recorder.js', 'js/loudness.js', 'js/plugins.js', 'js/clipfx.js', 'js/arrexport.js', 'js/production.js', 'js/script-import.js',
 0006│   'js/stems.js', 'js/instrument.js', 'js/sampler.js', 'js/extplug.js', 'js/pads.js', 'js/kits.js', 'js/convert.js', 'js/launcher.js', 'js/live.js', 'js/keypads.js', 'js/cueengine.js', 'js/score-core.js', 'js/score-synth.js', 'js/partitura.js', 'js/pianoroll.js', 'js/scoreview.js', 'js/score-worker.js', 'vendor/verovio/verovio-toolkit-wasm.js', 'js/midi.js', 'js/remote.js', 'js/assistant.js', 'js/soundai.js', 'js/realsound.js', 'js/layout.js', 'js/collab.js'];
 0007│ self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 0008│ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
