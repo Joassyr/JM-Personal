@@ -160,3 +160,13 @@ vite.config.ts.timestamp-*
 .anchor/
 .claude/odoo-timesheet/
 .claude/chat-exports/
+
+# Soli: datos del servidor (cuentas, sesiones, claves de API, proyectos). También lo excluye sonora-studio/server/.gitignore.
+sonora-studio/server/data/
+# Ajustes locales de Claude Code y archivos del sistema operativo
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+# Resultados de pruebas de Playwright
+test-results/
+playwright-report/
