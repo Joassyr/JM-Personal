@@ -189,6 +189,14 @@
     showT0: null, scene: null, sceneT0: null, tab: 'cues', side: 'insp', q: '', arm: null, memo: null, dialog: false,
     warn: { focus: false, device: '', peakAt: 0, stopped: false }, held: new Map(), lastGo: 0, seq: 0,
   };
+  /* T2-09: la cue «en espera» se guarda en el proyecto (showCfg.standby). Si la página se recarga o se cierra
+   * en plena función, al volver queda en espera la misma cue y NO se dispara nada solo. */
+  let cursorNow = 0;
+  Object.defineProperty(R, 'cursor', {
+    enumerable: true,
+    get: () => cursorNow,
+    set: (v) => { cursorNow = v; try { const c = cues()[v], g = cfg(); if (g && c && g.standby !== c.code) g.standby = c.code; } catch (e) { /* proyecto aún sin cargar */ } },
+  });
   const st = (code) => R.st[code] || (R.st[code] = {});
   function log(code, text, how = '', err = false) {
     const d = new Date();
@@ -214,7 +222,12 @@
   function subBuf(c, sub) {
     if (sub.bufferId && S.buffers[sub.bufferId]) return S.buffers[sub.bufferId];
     if (sub.asset) return assetBuf(sub.asset, sub.variant || 0);
-    if (sub.file) return fileBuf(sub.file);
+    if (sub.file) {
+      const b = fileBuf(sub.file);
+      // T2-09: un audio enlazado por nombre queda fijado por su id: así se guarda con el proyecto y se descarga al recargar
+      if (b?.id && !String(b.id).startsWith('lib:') && sub.bufferId !== b.id) sub.bufferId = b.id;
+      return b;
+    }
     if (sub.src === 'own') return null;
     return window.SonoraProduction?.cueBuffer?.(c) || null;
   }
@@ -704,7 +717,7 @@
     else list.forEach((c) => { const k = p.cues.findIndex((x) => x.code === c.code); if (k >= 0) { const old = p.cues[k]; c.asset = old.asset; c.bufferId = old.bufferId; c.status = old.status; c.owner = old.owner; c.recipe = old.recipe; p.cues[k] = c; } else p.cues.push(c); });
     if (data.zonas && typeof data.zonas === 'object') Object.entries(data.zonas).forEach(([z, ch]) => { if (cfg().zones[z]) cfg().zones[z].ch = String(Array.isArray(ch) ? ch.join('-') : ch); });
     R.cursor = nextManual(0); R.chk = null; route();
-    const missing = check().missing.length;
+    const missing = check().missing.length; // check() también fija el id de cada audio encontrado por nombre
     toast(`✓ Importadas ${list.length} cues${missing ? ` · ${missing} con archivo faltante` : ''}`);
     log('—', `Importadas ${list.length} cues`);
     render();
@@ -1316,6 +1329,11 @@
   SN.Hooks.restored = ((prev) => () => {
     prev?.();
     R.inst.forEach((i) => { const c = byCode(i.code); if (c) { i.c = c; i.cue = c; } });
+    if (!R.recovered && P()) {
+      R.recovered = true;
+      const code = cfg()?.standby, k = code ? cues().findIndex((c) => c.code === code) : -1;
+      if (k > 0) { cursorNow = k; log(code, 'Recuperado tras recargar: en espera (no se disparó nada)', 'Sistema'); setTimeout(() => toast(`Función recuperada: en espera ${code}. No se disparó nada.`), 600); }
+    }
     if (R.cursor > cues().length) R.cursor = nextManual(0);
     if (built) route();
     if (S.view === 'show') { const a = document.activeElement; if (a && $('#view-show')?.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) R.redraw = true; else render(); }

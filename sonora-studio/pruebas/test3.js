@@ -6,7 +6,7 @@ const OUT = process.argv[2];
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.waitForTimeout(300);
   await p.screenshot({ path: OUT + '/v2-splash.png' });
   await p.click('#btn-start');

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<DecentSampler minVersion="1.0.0" title="Cuerdas de prueba">
+  <groups attack="0.05" release="0.6" volume="-2dB">
+    <group>
+      <sample path="Samples/A3.wav" rootNote="57" loNote="0" hiNote="127" loVel="1" hiVel="127"/>
+    </group>
+  </groups>
+</DecentSampler>

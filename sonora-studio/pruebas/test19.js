@@ -60,7 +60,7 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const bigRadii = C.radii.filter((r) => { const n = parseFloat(r); return !(n === 0 || n === 2 || n === 4) && !/%/.test(r); });
   ok('radios solo de 0, 2 y 4 px', bigRadii.length === 0, bigRadii);
   ok('sin sombras, degradados, backdrop-filter ni animaciones', C.bad.length === 0, C.bad);
-  const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   ok('en header.css no aparecen gradient (salvo la máscara de borde de la fila 2), backdrop-filter ni box-shadow decorativos', !/gradient/.test(css.replace(/mask-image:[^;]+/g, '')) && !/backdrop-filter/.test(css) && !/box-shadow:\s*(?!none)\S/.test(css.replace(/box-shadow: inset 0 -2px 0 var\(--soli-accent\)/, '')));
 
   console.log('— 4 · El display no se mueve con compases 1, 99 y 999');

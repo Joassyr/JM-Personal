@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.click('#btn-start');
   await p.waitForSelector('#splash', { state: 'detached', timeout: 30000 });
   const getStart = () => p.evaluate(() => Sonora.S.tracks.find((t) => t.name === 'Pad').clips[0].start);

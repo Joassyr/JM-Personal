@@ -9,7 +9,7 @@ const DOCX2 = '/root/.claude/uploads/8eaa4b4d-f3d4-54c4-a3c4-d8b64d34040d/2d1293
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file:///home/user/JM-Personal/sonora-studio/index.html');
+  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href);
   await p.waitForTimeout(400);
   await p.click('#btn-start');
   await p.waitForSelector('#splash', { state: 'detached', timeout: 60000 });

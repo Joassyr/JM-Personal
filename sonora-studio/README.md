@@ -60,6 +60,16 @@ Cada permiso se puede activar o desactivar por persona. El servidor valida cada 
 
 Desde la versión 0.6, Soli abre al instante aunque tengas instalada la separación con IA. Antes revisaba la IA antes de abrir, y eso podía tardar varios minutos con la ventana negra en silencio.
 
+## Lo nuevo (v0.15.2): más seguro y confiable para la función, y exportar en el Arreglo
+
+- **Exportar en el Arreglo:** botón **⤓ Exportar…** en la barra del Arreglo. Eliges **el arreglo completo**, **todas las pistas por separado** (en un ZIP o sueltas), **solo una pista** o **por categoría**; **todo** o **solo la región del bucle**; **44,1 o 48 kHz** y **16 (con dither), 24 o 32 bits**. Cada pista tiene además su botón **⤓** para bajar solo esa.
+- **Función al recargar:** si la página se recarga o se cierra en plena función, al volver **no suena nada solo** y queda **en espera la misma cue**. Los audios enlazados por nombre ahora se guardan con el proyecto.
+- **Seguridad del servidor:** ya no se cae con direcciones mal escritas; los audios subidos no pueden ejecutar código; la sesión solo vive en una cookie protegida (el navegador ya no guarda el token); 5 intentos fallidos de contraseña → espera; la primera cuenta de administrador solo se crea desde la PC del servidor; OSC puede aceptar **solo las IP de tus controles** (⚙ Control remoto); los datos dañados de otro equipo se ignoran con aviso, sin romper Live ni Función.
+- **Si algo falla al abrir**, la pantalla de inicio lo dice y ofrece **Copiar informe** (también en ⚙ → Acerca de). El servidor guarda sus errores en `server/data/errors.log`.
+- **Aviso al entrar por la red** (`http://IP`): dice qué desactiva el navegador ahí (micrófono, MIDI, salida de audio…) y que la función se abra con `http://localhost`.
+- Arreglado: al borrar una pista en un equipo, los otros no se actualizaban.
+- Las pruebas funcionan desde cualquier carpeta (`bash pruebas/suite.sh`).
+
 ## Lo nuevo (v0.15.1): Separar descarga por pista y tempo en BPM
 
 - **Descargar pistas:** en *Exportar…* eliges **todas** (un solo ZIP, o archivos sueltos) o **solo una** («Solo una pista»). Cada fila tiene además su botón ⤓ para bajar solo esa pista en WAV.

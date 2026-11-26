@@ -11,7 +11,7 @@ let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(c ? '  ✓
   console.log('— Modo local');
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const L = await ctx.newPage(); watch(L, 'local');
-  await L.goto('file:///home/user/JM-Personal/sonora-studio/index.html'); await L.waitForTimeout(500);
+  await L.goto(require('url').pathToFileURL(require('path').join(__dirname, '..', 'index.html')).href); await L.waitForTimeout(500);
   await L.click('#btn-start'); await L.waitForSelector('#splash', { state: 'detached', timeout: 60000 });
   await L.evaluate(() => { const t = Sonora.S.tracks[0]; t.name = 'MI TRABAJO'; t.clips.push(Sonora.makeClip(Object.keys(Sonora.S.buffers)[0], 0)); Sonora.renderAll(); });
   await L.waitForTimeout(3800); // autoguardado cada 3 s

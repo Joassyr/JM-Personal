@@ -50,13 +50,25 @@ Cada vista se registra como `SN.Views.<id> = { render, onKey?, modKeys? }`. CSS 
 
 ## Servidor
 
+**Seguridad (0.15.2, ver `docs/evaluacion/AUDITORIA_INTEGRAL.md`):** la sesión viaja **solo** en la cookie `HttpOnly` `sonora_token` (el navegador no guarda el token; `?token=` solo se acepta en `/ws`); `/api/setup` solo desde localhost; 5 fallos de acceso → espera creciente (`429`); `/ws` exige el mismo `Origin`; `/api/audio` solo acepta y sirve tipos de audio con `nosniff`/`sandbox`; los parches se validan por forma (`SHAPES` en `server.js`, `cleanDoc` en `collab.js`); errores en `data/errors.log` (servidor) y `SonoraLog` (`js/errlog.js`, «Copiar informe»). No servir carpetas nuevas sin revisar `serveStatic` (oculta `server/`, `pruebas/`, `docs/evaluacion/`).
+
 `server/server.js` (estáticos, cuentas y roles con scrypt, `project.json` + parches por clave, audio por hash, copias, OSC por UDP, `/api/console/send`, `/api/separate`), `assistant.js` (Claude), `soundai.js` (ElevenLabs), `freesound.js`. Los estáticos **no sirven `server/`**. Datos en `server/data/` (no se sube a git; contiene claves de API).
 
 Documento sincronizado: `SYNC_KEYS = master, buses, production, live, pads, sampler, funcion, partitura` más un mapa de pistas. El servidor valida permisos por clave y revierte lo no permitido.
 
-## Restricciones que no se rompen (R-xx)
+## Restricciones que no se rompen (IDs de `SOLI_ESPECIFICACION.md` §0)
 
-1. **Sin internet obligatoria** ni CDN. 2. **Sin paso de compilación**; servidor sin dependencias (el SDK de Claude es opcional). 3. **Las claves de API viven solo en el servidor**; el navegador nunca las recibe. 4. UI en **español**. 5. **No cambiar los atajos de teclado** existentes. 6. Los archivos de audio importados **nunca se modifican**. 7. El audio no depende del hilo de la UI. 8. **La función en vivo no puede fallar**: se prefiere un fallo visible y recuperable a uno silencioso.
+| ID | Restricción |
+|---|---|
+| R-01 | Funciona **sin internet** una vez instalado. Sin CDN. |
+| R-02 | Navegadores objetivo: **Chrome y Edge**. |
+| R-03 | **Sin paso de compilación**: scripts globales; servidor sin dependencias (el SDK de Claude es opcional). |
+| R-04 | **Las claves de API viven solo en el servidor**; el navegador nunca las recibe. |
+| R-05 | Interfaz en **español**. |
+| R-06 | **No cambiar los atajos de teclado** existentes. |
+| R-07 | Los audios importados **nunca se modifican**. |
+| R-08 | El audio **no depende del hilo de la interfaz**: se agenda por adelantado en el reloj de audio. |
+| R-09 | **La función en vivo no puede fallar**: mejor un fallo visible y recuperable que uno silencioso. |
 
 ## Convenciones y trampas conocidas
 
@@ -65,17 +77,19 @@ Documento sincronizado: `SYNC_KEYS = master, buses, production, live, pads, samp
 - **UI (v0.15):** un solo acento (`--accent`, `#19b89a`; `--on-accent` se calcula por luminancia), superficies planas sin degradados, movimiento solo como respuesta (100–180 ms, `--ease-out`). Los colores de categoría de sonido son **datos**, no decoración. Criterios en `docs/ui/pulido.md`.
 - **Especificidad CSS:** `:is()` toma la especificidad de su argumento más alto (`a[href]` = 0,1,1). Si una regla de la barra superior no gana, reafirmarla con `html body :is(...)`.
 - **Migración de ajustes** (`layout.js load()`): leer `stored.v6` *antes* de mezclar con DEFAULT, o la migración del acento nunca corre.
-- Al subir de versión: `layout.js` (versión), `server/server.js` (`APP_VERSION`) y `sw.js` (nombre de caché, p. ej. `soli-v16`; añadir archivos nuevos a su lista).
+- Al subir de versión: `layout.js` (versión), `server/server.js` (`APP_VERSION`) y `sw.js` (nombre de caché, p. ej. `soli-v18`; añadir archivos nuevos a su lista `SHELL` y a `index.html`).
 
 ## Pruebas
 
-Están en `sonora-studio/pruebas/` (Playwright + Chromium; `test_core.js` corre en Node puro). **No hay CI.** Varias pruebas y `suite.sh` tienen rutas absolutas (`/home/user/JM-Personal/sonora-studio`): ajustarlas antes de ejecutar. Ver `pruebas/LEEME.md`.
+Están en `sonora-studio/pruebas/` (Playwright + Chromium; `test_core.js` corre en Node puro). **No hay CI.** Las rutas se calculan desde la ubicación de cada script (`_comun.sh`, `__dirname`); la carpeta de trabajo es `$SOLI_PRUEBAS_TMP` o `/tmp/soli-pruebas`. Ver `pruebas/LEEME.md`.
 
 ```bash
 node pruebas/test_core.js                                   # núcleo de Partitura, sin navegador
 node pruebas/test25.js http://localhost:8300 /tmp/salida    # UI (servidor aparte con SONORA_DATA vacío)
 bash pruebas/suite.sh                                       # batería completa (levanta servidores simulados)
 ```
+
+Cada corrección importante lleva su prueba: `test27` (seguridad y fiabilidad del servidor), `test28` (Función al recargar), `test29` (exportar en el Arreglo), `test26` (Separar).
 
 `test13` (pad de Live, tono) falla de forma intermitente (L-24).
 
@@ -85,5 +99,5 @@ Solo probado en Linux (Windows/macOS sin probar); hardware real sin probar; APIs
 
 ## Paquetes para IA
 
-- `docs/evaluacion/SOLI_repomix.xml`: todo el repositorio en un solo archivo (Repomix, formato XML), sin `node_modules`, `vendor`, fuentes, iconos, imágenes ni audio. Regenerar: `npx repomix --style xml --output docs/evaluacion/SOLI_repomix.xml --ignore "<patrones>"` (ver `docs/evaluacion/EMPAQUETAR.md`).
+- `docs/evaluacion/SOLI_repomix.xml`: todo el repositorio en un solo archivo (Repomix, formato XML), sin `node_modules`, `vendor`, fuentes, iconos, imágenes ni audio. Para regenerarlo, usa el comando completo (con la lista de exclusiones) de `docs/evaluacion/EMPAQUETAR.md`.
 - `docs/evaluacion/SOLI_paquete_evaluacion.zip`: especificación + 7 volúmenes de código con números de línea y `sha256`.

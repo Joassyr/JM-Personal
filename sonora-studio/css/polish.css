@@ -154,3 +154,23 @@ html body :is(.topbar, .viewbar) :is(button, input, select, label, summary, [tab
 .insecure-bar b { color: var(--soli-warning, #f5b84b); white-space: nowrap; }
 .insecure-bar .icon-btn { flex: none; }
 .warn-osc { color: var(--soli-warning, #f5b84b); }
+
+/* ---------- Arreglo: exportar (0.15.2) ---------- */
+.th .tdl { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; }
+.th .tdl:hover { color: var(--text); border-color: var(--line2); background: var(--bg2); }
+.ax-card { width: min(620px, calc(100vw - 32px)); }
+.ax-card h4.mini { margin: 14px 0 6px; }
+.ax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ax-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ax-row[hidden] { display: none; }
+.ax-lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.ax-opt { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; min-width: 0; }
+.ax-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.ax-opt.off { opacity: .45; cursor: not-allowed; }
+.ax-opt input { margin-top: 2px; accent-color: var(--accent); }
+.ax-opt span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ax-opt b { font-size: 13px; font-weight: 600; }
+.ax-opt small { font-size: 11px; color: var(--muted); }
+.ax-opt select { max-width: 100%; }
+.ax-status { margin-top: 12px; }
+@media (max-width: 640px) { .ax-grid { grid-template-columns: 1fr; } }

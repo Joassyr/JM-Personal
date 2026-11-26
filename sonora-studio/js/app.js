@@ -389,10 +389,10 @@
     for (const t of S.tracks) for (const c of t.clips) end = Math.max(end, c.start * spb() + c.duration);
     return end;
   }
-  async function renderOffline(onlyTrack, onlyRole) {
+  async function renderOffline(onlyTrack, onlyRole, opts = {}) {
     const end = arrangementEndSec();
     if (end <= 0) { toast('El arreglo está vacío'); return null; }
-    const sr = 44100, len = end + 3;
+    const sr = opts.sr || 44100, len = end + 3;
     const off = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
     const imp = Engine.makeImpulse(off, 3.2, 2.6);
     let dest = off.destination;
@@ -622,7 +622,8 @@
     const head = el('div', { class: 'th' + (locked ? ' locked' : '') + (t.mute ? ' off' : ''), style: `--c:${t.color}`, onpointerdown: (e) => { selectTrack(t.id); beginTrackDrag(e, t, head); } },
       grip, meter,
       el('div', { class: 'thc' },
-        el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null, trackMenu(t)),
+        el('div', { class: 'tnrow' }, nameEl, locked ? el('span', { class: 'lock', title: 'Sin permiso de edición en esta pista' }, '🔒') : null, Hooks.presenceFor ? Hooks.presenceFor(t.id) : null,
+          el('button', { class: 'tdl', title: `Exportar solo «${t.name}» (WAV)`, 'aria-label': `Exportar la pista ${t.name}`, onpointerdown: (e) => e.stopPropagation(), onclick: () => window.SonoraArrExport?.quick(t) }, '⤓'), trackMenu(t)),
         el('div', { class: 'tbtns' },
           activator, btn('s', 'S', 'solo', 'Solo'), btn('r', '●', 'arm', 'Armar para grabar'), roleBadge, vol, dbv)),
       el('div', { class: 'tstrip' }));
@@ -686,7 +687,7 @@
       if (v === 'up') moveTrack(t, i - 1); if (v === 'down') moveTrack(t, i + 1);
       if (v === 'top') moveTrack(t, 0); if (v === 'bottom') moveTrack(t, S.tracks.length - 1);
       if (v === 'edit') { if (t.clips[0]) openEditor(t.clips[0].id); else toast('La pista no tiene clips'); }
-      if (v === 'export') { const buf = await renderOffline(t); if (buf) download(Engine.encodeWav(buf, 24), `stem-${t.name.replace(/[^\w-]+/g, '_')}.wav`); }
+      if (v === 'export') window.SonoraArrExport?.quick(t);
       if (v === 'remove' && confirm(`¿Eliminar la pista «${t.name}»? (Ctrl+Z la recupera)`)) deleteTrack(t);
     });
     return s;
@@ -1718,7 +1719,7 @@
   window.Sonora = {
     S, Hooks, Views, ROLES, roleOf, ctx, master, buses, channels, ch,
     el, $, $$, knob, toast, clamp, fmtDb, fmtSec, dbToGain, nid,
-    play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
+    ROLES, arrangementEndSec, play, pause, stop, seek, curBeat, spb, restartPlayback, launchScene, exportMix, exportRoleStems, renderOffline, edApply, openEditor, setView,
     commit, snapshot, serializeTrack, attachChannel, applyTrack, applyAll, applyBus, applyBuses, createTrack, makeClip, addBuffer, getTrack, findClip, selClip,
     renderAll, renderArrange, renderLibrary, renderDevices, selectTrack, preview, importFiles, download, loadLibraryAt, startApp,
     toggleRecord, stopRecording, undo, redo, updateTransportUI, selectClip, moveTrack,

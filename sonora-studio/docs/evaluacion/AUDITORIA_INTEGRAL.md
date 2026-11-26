@@ -287,3 +287,34 @@ Estado: **EXISTE · PARCIAL · FALTA · NO VIABLE · NO VERIFICADO**. Recomendac
 - Cada efecto con señales de prueba.
 - Disco lleno, archivo dañado y suspensión del equipo.
 - Contraste en sala oscura fuera de la barra superior (`test19`, `test20` y `test25` lo midieron solo en la barra superior y en los estados del acento).
+
+---
+
+## 8. Etapa 2 — resultado (0.15.2, 2026-11-26)
+
+Aprobada por el propietario («sube, apruebo todo»), incluida T2-03. Cada corrección tiene su prueba automática.
+
+| Tarea | Hallazgos | Qué cambió | Prueba | Estado |
+|---|---|---|---|---|
+| T2-01 | H-01 | Decodificación segura en rutas, cookies e id de audio; los manejadores HTTP y WebSocket nunca dejan pasar una excepción; `process.on('uncaughtException' / 'unhandledRejection')` registra sin cerrar el servidor. | `test27` (3 vectores → 400/401, servidor vivo) | CERRADO |
+| T2-02 | H-02 | `/api/audio` solo acepta `audio/*` u `octet-stream` (`415` si no); se sirve con `nosniff`, `Content-Security-Policy: sandbox` y como adjunto; un tipo antiguo no permitido se sirve como `octet-stream`. | `test27` | CERRADO |
+| T2-03 | H-02, H-13 | La sesión vive **solo** en la cookie `HttpOnly`: el navegador ya no guarda el token (migración automática una vez desde la 0.15.1); `?token=` solo en `/ws`; `remote.html` también usa la cookie. | `test27` (migración, recarga, `document.cookie` sin token) | CERRADO |
+| T2-04 | H-03 | Servidor: forma mínima por clave (`SHAPES`) y por pista; lo inválido se rechaza. Cliente: `cleanDoc` ignora lo dañado con aviso y conserva lo anterior. | `test27` | CERRADO |
+| T2-05 | H-04, H-05, H-22 | 5 fallos seguidos (usuario + IP) o 20 (IP) → `429` con espera de 30 s a 15 min; `/api/setup` solo desde localhost; cambiar la contraseña cierra las otras sesiones. | `test27` | CERRADO |
+| T2-06 | H-06, H-23 | OSC con lista de IP permitidas (⚙ Control remoto) y aviso si queda abierto a cualquiera; `ctlstate` exige permiso `show`. | `test27` (GO desde IP no permitida se ignora; desde la permitida llega) | CERRADO |
+| T2-07 | H-07 | Aviso al entrar por `http://IP` con lo que se desactiva y cómo abrir por localhost; grabación explica el motivo si no hay `AudioWorklet`. | `test27` (por IP) | CERRADO |
+| T2-08 | H-08, L-06 | `js/errlog.js` (se carga primero): errores, promesas y archivos que no cargaron; aviso en la pantalla de inicio con «Copiar informe»; también en ⚙ Acerca de y en «No se pudo abrir». Servidor: `data/errors.log`. L-06 sigue sin causa conocida, pero ahora quedará registrada. | `test27` | CERRADO (L-06 abierto hasta que se repita) |
+| T2-09 | nuevo | Función: al recargar o volver a abrir no suena nada solo (ya era así) y **ahora se conserva la cue en espera** (antes volvía a la primera: riesgo de repetir la cue 1). **Corregido además:** los audios de sub-cues enlazados por nombre no se descargaban al recargar en modo equipo («archivo faltante»); ahora se fijan por id y se descargan. | `test28` | CERRADO |
+| T2-10 | H-19, H-26 | Pruebas con rutas calculadas (`_comun.sh`, `__dirname`), `suite.sh` desde cualquier carpeta e incluye `test25`–`test29` y `test-formant`; archivos de prueba que faltaban en el repositorio (`mp3in/`, `libs/`); `README.md` raíz y `CLAUDE.md` corregidos (R-01…R-09, comando de Repomix). | `suite.sh` desde `/tmp` | CERRADO |
+| T2-11 | H-18 | Exportar desde el Arreglo: completo, todas (ZIP o sueltas), una (⤓ por pista), por categoría, región del bucle; 44,1/48 kHz; 16 (dither TPDF) / 24 / 32 flotante. `js/arrexport.js`. | `test29` | CERRADO |
+| extra | H-11, H-12, H-24 | Inventario del servidor solo para el administrador; `/ws` exige el mismo `Origin`; no se sirven `pruebas/` ni `docs/evaluacion/`. | `test27` | CERRADO |
+| extra | nuevo | Al borrar una pista en un equipo, los demás fallaban al aplicar el cambio (pista `null` en `referencedBuffers`) y no se redibujaban. | `test27` | CERRADO |
+
+**Siguen abiertos:** H-09 (subidas en memoria), H-10 (id de audio sin verificar contra el contenido), H-14 (cancelar separación), H-15 (rendimiento del Arreglo grande), H-16 (documentar adelanto mínimo), H-17 (Partitura en `file://`), H-20 (accesibilidad), H-21 (motores duplicados), H-25 (documento corregido; decisión «stems con máster» pendiente), H-27/L-24, H-28/L-06, H-29 (paquetes regenerados al cerrar esta etapa).
+
+**Veredicto tras la Etapa 2:** con condiciones, más suaves:
+- La PC de la función abre por `http://localhost`.
+- Si se usa OSC, la lista de IP permitidas debe estar completa.
+- Antes de cada función: ✓ Check Show.
+
+Ya no hace falta aislar el servidor de la red por H-01, H-02 ni H-03. Sigue recomendado no dejarlo expuesto a redes de invitados (cookie sin `Secure`, HTTP sin cifrar).

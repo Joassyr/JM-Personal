@@ -79,6 +79,7 @@
     const ids = new Set();
     Object.values(doc.tracks || {}).filter(Boolean).forEach((t) => { (t.clips || []).forEach((c) => { ids.add(c.bufferId); (c.versions || []).forEach((v) => ids.add(v.bufferId)); }); (t.slots || []).forEach((s) => s && ids.add(s.bufferId)); });
     const p = doc.production;
+    if (p) (p.cues || []).filter(Boolean).forEach((c) => (c.subs || []).forEach((s) => s && s.bufferId && ids.add(s.bufferId))); // audios de las sub-cues (T2-09)
     if (p) { [...(p.assets || []), ...(p.cues || [])].filter(Boolean).forEach((x) => { if (x.bufferId) ids.add(x.bufferId); (x.variants || []).forEach((v) => v.bufferId && ids.add(v.bufferId)); }); }
     return [...ids].filter(Boolean);
   }

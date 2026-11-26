@@ -1,0 +1,6 @@
+// piano de prueba
+<control> default_path=samples/
+<global> ampeg_release=0.4
+<group> volume=-3
+<region> sample=C3.wav lokey=c0 hikey=b3 pitch_keycenter=c3
+<region> sample=C5.wav lokey=c4 hikey=127 pitch_keycenter=72 loop_mode=loop_continuous

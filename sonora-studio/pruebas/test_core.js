@@ -1,6 +1,6 @@
 // Pruebas de aceptación del núcleo de Partitura (Node, sin navegador)
 const fs = require('fs'), path = require('path');
-const C = require('/home/user/JM-Personal/sonora-studio/js/score-core.js');
+const C = require(require('path').join(__dirname, '..', 'js', 'score-core.js'));
 const FX = path.join(__dirname, 'fx');
 let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 const notesOf = (p) => p.pistas.flatMap((t) => t.notas.map((n) => [n.tono, n.tick, n.dur]));

@@ -388,20 +388,21 @@ const Engine = (() => {
 
   /* ---------- exportación WAV ---------- */
   /** WAV PCM de 16 bits (con dither) o 24 bits (grabaciones y exportación final). */
+  /** WAV PCM 16 bits (con dither TPDF), 24 bits, o 32 bits flotante (IEEE, formato 3). */
   function encodeWav(buf, bits = 16) {
-    const nch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length, B = bits === 24 ? 3 : 2;
+    const nch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length, B = bits === 32 ? 4 : bits === 24 ? 3 : 2;
     const bytes = len * nch * B;
     const ab = new ArrayBuffer(44 + bytes), dv = new DataView(ab);
     const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
     ws(0, 'RIFF'); dv.setUint32(4, 36 + bytes, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, nch, true);
+    dv.setUint32(16, 16, true); dv.setUint16(20, B === 4 ? 3 : 1, true); dv.setUint16(22, nch, true);
     dv.setUint32(24, sr, true); dv.setUint32(28, sr * nch * B, true); dv.setUint16(32, nch * B, true);
-    dv.setUint16(34, bits === 24 ? 24 : 16, true); ws(36, 'data'); dv.setUint32(40, bytes, true);
+    dv.setUint16(34, B * 8, true); ws(36, 'data'); dv.setUint32(40, bytes, true);
     const chs = []; for (let c = 0; c < nch; c++) chs.push(buf.getChannelData(c));
     let o = 44;
     for (let i = 0; i < len; i++) {
       for (let c = 0; c < nch; c++) {
-        if (B === 3) {
+        if (B === 4) { dv.setFloat32(o, chs[c][i], true); o += 4; } else if (B === 3) {
           const v = Math.max(-1, Math.min(1, chs[c][i])), x = Math.round(v < 0 ? v * 0x800000 : v * 0x7fffff);
           dv.setUint8(o, x & 0xff); dv.setUint8(o + 1, (x >> 8) & 0xff); dv.setUint8(o + 2, (x >> 16) & 0xff); o += 3;
         } else {

@@ -217,6 +217,7 @@ Temas (Estudio, Escenario negro, Medianoche, Pizarra), color de acento (`#19b89a
 | F-ARR-08 | Biblioteca | Panel izquierdo: búsqueda, Importar (audio), 📁 Carpeta (cada subcarpeta = categoría), «Tempo» (ajusta loops al BPM), loops y FX generados, texturas, percusión, importados, grabaciones. Vista previa con ▶. Arrastrar a pista o ranura. | HECHO |
 | F-ARR-09 | Estado vacío | Sin clips: tarjeta «El arreglo está vacío» con «Importar audio». | HECHO |
 | F-ARR-10 | Edición no destructiva | Los originales no se modifican; las ediciones del Editor crean versiones. | HECHO |
+| F-ARR-11 | **Exportar desde el Arreglo** (0.15.2) | «⤓ Exportar…» en la barra del Arreglo: **arreglo completo** (con máster), **todas las pistas por separado** (un ZIP o archivos sueltos), **solo una pista**, **por categoría**; rango **todo** o **solo la región del bucle**; **44,1/48 kHz**, **16 bits con dither TPDF, 24 bits o 32 flotante**. Botón ⤓ en cada pista (exporta solo esa con el último formato). Las pistas salen sin el máster. Recuerda las últimas opciones (`localStorage` `soli_arrexport`). `js/arrexport.js`. | HECHO (`test29`) |
 
 **Datos.** Pista: `{id, createdBy, name, color, role, volDb, pan, mute, solo, fx, plugins[], clips[], slots[]}`. Clip: `{id, bufferId, name, start(beats), offset, duration, gainDb, fadeIn, fadeOut, …extra (loop, fxLayers…)}`. Los buffers de audio viven en `S.buffers` (no en el JSON) y se suben al servidor por hash.
 **Límites.** `[POR VERIFICAR]` rendimiento con >100 pistas o clips muy largos; waveform se calcula con `computePeaks`.
@@ -251,7 +252,7 @@ Disposición tipo canal de mezcla (0.8).
 | F-MAS-03 | Presets | Plano, Cine, Tráiler, Streaming, Cálido, Ambiental (`PRESETS`). | HECHO |
 | F-MAS-04 | Analizador de espectro | Sobre el bus máster. | HECHO |
 | F-MAS-05 | **Loudness (LUFS)** | «Medir loudness»: LUFS integrado (EBU R128), pico real y rango; objetivos: streaming −14, voz −16, sala −18, cine −23; «Ajustar salida» corrige la ganancia. Orden de señal: ganancia → limitador → techo (ninguna muestra supera el techo; corregido en 0.5). | HECHO |
-| F-MAS-06 | Exportar | Mezcla máster (WAV), **stems por pista** y **stems por categoría**, con la cadena y el máster aplicados. «Exportar WAV» en la barra. | HECHO |
+| F-MAS-06 | Exportar | Mezcla máster (WAV) con la cadena del máster; **stems por pista** y **stems por categoría** salen **sin** el máster (pasan por su canal y su bus). «Exportar WAV» en la barra. Desde 0.15.2 también desde el Arreglo (F-ARR-11). | HECHO |
 
 ### 4.5 Partitura (`score`, tecla 9) — `js/score-core.js`, `js/score-synth.js`, `js/partitura.js`, `js/pianoroll.js`, `js/scoreview.js`, `js/score-worker.js`, `vendor/verovio/`
 **Propósito.** Crear y editar música al detalle (piano roll) e **importar/exportar MIDI y MusicXML**, con vista de partitura. Tres vistas de la misma música: **Piano roll**, **Partitura**, **Dividida**.
@@ -377,6 +378,7 @@ Disposición tipo canal de mezcla (0.8).
 | F-FUN-08 | Modos y protecciones | **Modo función** (bloquea edición) / **ensayo** (permite). Cues **exclusivas** (bloquean GO) y con **confirmación** (dos GO). Cues **en vivo** como alerta con botón de respaldo. Protección contra doble GO. | HECHO |
 | F-FUN-09 | Teclas (Quick Hits) | Panel con volumen, repetir y parar; avisa de teclas repetidas o que chocan con atajos. | HECHO |
 | F-FUN-10 | Avisos | Archivo faltante, pico > −1 dBFS, dispositivo desconectado, audio detenido, pérdida de foco del teclado (barra roja). Banner «N cue(s) sin audio todavía». | HECHO |
+| F-FUN-18 | **Recuperación tras recargar** (0.15.2) | La cue **en espera** se guarda en el proyecto (`showCfg.standby`); al recargar o volver a abrir queda en espera la misma y **no se dispara nada solo** (aviso «Función recuperada… No se disparó nada» y entrada en el registro). Los audios enlazados por nombre se fijan por id (`sub.bufferId`) para que se guarden y se descarguen. | HECHO (`test28`) |
 | F-FUN-11 | Registro | Todo lo ocurrido, exportable a **CSV**; tiempos de la función, de la escena y lo que resta a la cue. | HECHO |
 | F-FUN-12 | Consola | Modo **simulado** (solo registra) u OSC real (`/api/console`, `/api/console/send`). GO, STOP ALL, Fade All, etc. asignables a AKAI y celular. | HECHO·consola real sin probar |
 | F-FUN-13 | Importar | Guion técnico JSON (campos `id, descripcion, escena, pagina, disparo, activacion, subcues…`) o CSV (separador `,` o `;`). Enlaza archivos por nombre con los sonidos del plan o la biblioteca. Modo reemplazar o añadir/actualizar por código. | HECHO |
@@ -467,7 +469,7 @@ IndexedDB (`store.js`: autoguardado, librerías SFZ/SF2 de `extplug.js`); `local
 
 ## 10. Pruebas
 
-Las pruebas **no formaban parte del repositorio** hasta esta entrega: vivían en una carpeta de trabajo. Ahora están en `pruebas/` (y en el volumen `CODIGO_07_PRUEBAS.txt`). Usan **Playwright (Chromium)**, **Node** y **Python** (`numpy`, `music21`). Varias tienen rutas absolutas del entorno de trabajo `[ajustar al usar]`. **No hay integración continua.**
+Las pruebas **no formaban parte del repositorio** hasta esta entrega: vivían en una carpeta de trabajo. Ahora están en `pruebas/` (y en el volumen `CODIGO_07_PRUEBAS.txt`). Usan **Playwright (Chromium)**, **Node** y **Python** (`numpy`, `music21`). Desde 0.15.2 calculan sus rutas solas (`pruebas/_comun.sh`). Varias tienen rutas absolutas del entorno de trabajo `[ajustar al usar]`. **No hay integración continua.**
 
 | Archivo | Cubre |
 |---|---|
@@ -491,6 +493,10 @@ Las pruebas **no formaban parte del repositorio** hasta esta entrega: vivían en
 | `test23.js` | v0.14: Arreglo movible, Partitura (piano roll, partitura, importar/exportar, congelar). |
 | `test24.js` | v0.14: audio exacto, UI bloqueada, notas colgadas, entrada, paso a paso, grabación MIDI, autoguardado, rendimiento. |
 | `test25.js` | v0.15: acento único y migración, estados vacíos, pulsación, foco, movimiento reducido, sin recortes. |
+| `test26.js` | 0.15.1: Separar, descargar todas (ZIP/sueltas) o una; tempo en BPM ±1/±5. |
+| `test27.js` | 0.15.2: seguridad y fiabilidad del servidor (H-01…H-08, H-11…H-13, H-22), sesión solo en cookie, parches validados, OSC con IP permitidas, registro de errores, aviso de contexto inseguro. |
+| `test28.js` | 0.15.2: Función al recargar o volver a abrir (nada suena solo; la cue en espera se conserva; los audios cargan). |
+| `test29.js` | 0.15.2: exportar desde el Arreglo (completo, todas, una, por categoría, bucle, frecuencias y bits). |
 | `test_core.js` | Núcleo de Partitura en Node: equivalencia MIDI/XML, ida y vuelta, informes de error, 200 secuencias de deshacer, resoluciones, mapas de tempo. |
 | `test-formant.js`, `onsets.py`, `m21.py` | Medición de formantes; detección de inicios por diferencia de señales (A−B, A−L); contraste con `music21`. |
 | `fake-*.js` | Servidores simulados: Anthropic, ElevenLabs, Freesound, Demucs, audio-separator. |
@@ -509,11 +515,11 @@ Las pruebas **no formaban parte del repositorio** hasta esta entrega: vivían en
 | L-03 | **Fase 0 de Live sin informe del equipo del propietario** | Las rutas A (canales discretos) y B2 (dos interfaces) quedan sin decidir; por defecto B1. |
 | L-04 | **Los 19 leitmotivs y archivos reales de MuseScore/Sibelius** | Pruebas 4 y 9 de la especificación de Partitura **no hechas** (faltan los archivos). |
 | L-05 | **Latencia de grabación MIDI** | No medida con el teclado del propietario. |
-| L-06 | **Fallo de arranque reportado en la 0.14** | El propietario dijo «No me inicia el programa»; **no se pudo reproducir** (ZIP limpio, actualización sobre datos 0.13, `file://`). Se revirtió el nombre de carpeta a `sonora-studio`. **Causa desconocida.** |
+| L-06 | **Fallo de arranque reportado en la 0.14** | No se pudo reproducir (ZIP limpio, actualización sobre datos 0.13, `file://`). **Causa desconocida.** Desde 0.15.2 cualquier error al abrir queda en la pantalla de inicio con «Copiar informe» (`js/errlog.js`), y el servidor los guarda en `data/errors.log`: si vuelve a pasar, el informe dirá la causa. |
 | L-07 | **Separación** | Violines/cuerdas dentro de «Otros»; coros dependen de armonía/pan; método rápido solo con voz centrada. |
 | L-08 | **Partitura** | Sin VST/AU; sin maquetación profesional ni partes extraídas; dinámicas, letra, cifrado, reguladores y ligaduras de expresión se ignoran al importar; repeticiones y casillas se reproducen sin repetir; no abre `.mscz`/`.sib`. |
 | L-09 | **Sin SoundFont incluido** | El GM sintetizado es funcional pero limitado; mejor calidad requiere que el usuario cargue un `.sf2`. |
-| L-10 | **Seguridad por revisar** | **Verificado en el código:** contraseñas con `scrypt` + sal y comparación `timingSafeEqual` (`server/server.js:183-187`); cookie `sonora_token` con `HttpOnly; SameSite=Lax` y **sin `Secure`** (línea 355); estáticos limitados a la raíz y con `server/` bloqueado (`server.js:238-243`); el audio se guarda por `sha1` del id. **Sin límite de intentos de acceso** (no hay código de *rate limiting*). **Por verificar:** `decodeURIComponent` sobre la URL sin `try/catch` aparente (`server.js:239`); XSS por `innerHTML` en chat, notas y nombres; autenticación del WebSocket; puerto OSC UDP abierto; `/api/console/send` envía UDP a un host elegido por el administrador; procesos hijos en `/api/separate` y render; **plugins `.js` instalados por el usuario ejecutan código arbitrario**; HTTP sin cifrar en la red local (sin `Secure` ni HSTS). |
+| L-10 | **Seguridad** | Revisada en `AUDITORIA_INTEGRAL.md` (Etapas 0–2). Corregido en 0.15.2: caída del servidor con URL/cookie mal codificada (H-01), XSS por el tipo del audio (H-02; además el token ya no se guarda en el navegador), parches sin validar (H-03), sin límite de intentos (H-04), primera cuenta desde cualquier IP (H-05), OSC sin filtro (H-06, lista de IP), Origin de `/ws` (H-12), token en la URL (H-13), inventario sin sesión (H-11), estáticos de pruebas y paquete (H-24), cambio de contraseña (H-22), `ctlstate` (H-23). **Pendiente:** cookie sin `Secure` (HTTP local), subidas grandes en memoria (H-09), id de audio sin verificar contra el contenido (H-10), sin HTTPS local. |
 | L-11 | **Licencias** | Verovio es LGPL-3.0: revisar obligaciones si Soli se distribuye. Fuentes (Inter, JetBrains Mono) y iconos (Lucide) con licencia local en `icons/LICENSE-Lucide.txt`. Las librerías de terceros del usuario son responsabilidad del usuario. |
 | L-12 | **Mantenibilidad** | `css/style.css` (1 509 líneas) con capas superpuestas (`polish.css` sobrescribe); `js/app.js` (105 KB) y `js/cueengine.js` (107 KB) monolíticos; scripts globales sin módulos ni tipos; sin linter ni CI; colores fijos en JS (`#8b6cff` y otros). |
 | L-13 | **Deshacer del Arreglo** | Instantáneas JSON completas (máx. 150): coste de memoria con proyectos grandes. |
@@ -527,7 +533,7 @@ Las pruebas **no formaban parte del repositorio** hasta esta entrega: vivían en
 | L-21 | **Pantallas pequeñas** | Diseño para ≥1100 px; en 1280 px la fila superior de Partitura pasa a dos líneas. |
 | L-22 | **Carga y escala** | Sin pruebas de carga del servidor ni de proyectos grandes (salvo Partitura). |
 | L-23 | **Mezcla multiusuario del audio en vivo** | La «Escucha conjunta» sincroniza el Play, no el audio; la latencia entre equipos no se compensa. |
-| L-24 | **Pruebas sensibles al entorno** | `test13` falló una vez sin cambio relacionado. |
+| L-24 | **Pruebas sensibles al entorno** | `test13` falló una vez sin cambio relacionado; **no se reproduce** (0 fallos en 11 corridas, 2026-11-26). |
 
 ### Decisiones abiertas del propietario (P-xx)
 | ID | Pregunta |

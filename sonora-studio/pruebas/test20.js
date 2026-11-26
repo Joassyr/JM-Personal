@@ -92,7 +92,7 @@ const login = async (p, user, pass, name) => {
   ok('sin violeta ni dorado en todo el header', !C.colors.some(([c]) => /139, 108, 255|167, 139, 250|251, 191, 36|221, 214, 254/.test(c)));
   ok('radios solo de 0, 2 y 4 px (los avatares y el punto son círculos)', C.radii.length === 0, C.radii);
   ok('sin sombras decorativas, degradados, backdrop-filter ni animaciones (la única sombra es la línea del activo)', C.bad.length === 0, C.bad);
-  const css = fs.readFileSync('/home/user/JM-Personal/sonora-studio/css/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'css', 'header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const grads = (css.match(/[^;{]*gradient[^;]*/g) || []).map((x) => x.trim());
   ok('en header.css solo hay degradado en la máscara de borde de la navegación (§5.6), sin backdrop-filter ni sombras', grads.every((g) => /^mask-image/.test(g)) && !/backdrop-filter/.test(css) && (css.match(/box-shadow:[^;]+/g) || []).filter((x) => !/:\s*none/.test(x)).every((x) => /inset 0 -2px 0 var\(--soli-accent\)/.test(x)), grads);
 
@@ -201,7 +201,7 @@ const login = async (p, user, pass, name) => {
 
   console.log('— 12 · Sin dependencias nuevas');
   ok('ninguna petición externa (todo local)', reqs.length === 0, reqs);
-  const pkg = fs.existsSync('/home/user/JM-Personal/sonora-studio/package.json');
+  const pkg = fs.existsSync(require('path').join(__dirname, '..', 'package.json'));
   ok('sin package.json ni librerías añadidas (iconos Lucide copiados como trazos, aprobado)', !pkg);
 
   await q.close();
