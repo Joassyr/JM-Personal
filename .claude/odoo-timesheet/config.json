@@ -1,0 +1,13 @@
+{
+  "odoo_url": "",
+  "odoo_db": "",
+  "odoo_user": "",
+  "odoo_password": "",
+  "project_id": null,
+  "employee_id": null,
+  "ai_matching": "claude_code",
+  "auto_create_task": true,
+  "min_duration_seconds": 30,
+  "task_name_prefix": "",
+  "scripts_path": "/root/.claude/plugins/synced/3ef250bc-d5aa-4051-880b-947129bbd5da_91724afd-0a28-44dc-9ff1-87cd186f9073/8aa7f383-5797-4441-9884-8400bd58d849/scripts"
+}
