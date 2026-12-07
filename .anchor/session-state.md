@@ -1,20 +1,21 @@
 # Session state (auto-saved — last known reality)
 
-_Updated: 2026-12-07 21:53:45_  ·  branch: `claude/awesome-lovelace-44cogb`
+_Updated: 2026-12-07 21:59:26_  ·  branch: `claude/awesome-lovelace-44cogb`
 
 ## Uncommitted changes
 ```
-?? .anchor/
-?? .claude/
+ M .anchor/session-state.md
 ```
 
 Diff stat:
 ```
-
+ .anchor/session-state.md | 16 ++--------------
+ 1 file changed, 2 insertions(+), 14 deletions(-)
 ```
 
 ## Recent commits
 ```
+60a1017 Add session state and Odoo timesheet config template
 33b0c38 Initial commit
 ```
 
