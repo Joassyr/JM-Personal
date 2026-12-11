@@ -10,7 +10,7 @@ import { h } from '../lib/dom.js';
 import { addDays, todayKey, uid } from '../lib/date.js';
 import { icon } from '../lib/icons.js';
 import { store } from '../store.js';
-import { confirmSheet } from './sheet.js';
+import { confirmSheet, openSheet } from './sheet.js';
 
 let minutes = 25;
 let intention = '';
@@ -51,7 +51,10 @@ export function Focus() {
       h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Duración' },
         FOCUS_MINUTES.map((m) => h('button', { class: `chip-btn${minutes === m ? ' is-on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(minutes === m),
           onclick: () => { minutes = m; store.update(() => {}); } }, `${m} min`))),
-      h('button', { class: 'btn btn--primary btn--xl', type: 'button', disabled: gated, onclick: () => start() }, icon('enfoque', 20), 'Comenzar sesión')),
+      h('button', { class: 'btn btn--primary btn--xl', type: 'button', disabled: gated, onclick: () => start() }, icon('enfoque', 20), 'Comenzar sesión'),
+      s.settings.shortcut
+        ? h('a', { class: 'btn btn--ghost', href: `shortcuts://run-shortcut?name=${encodeURIComponent(s.settings.shortcut)}` }, icon('bolt', 16), 'Activar Concentración de iPhone')
+        : h('p', { class: 'muted' }, 'Tip: crea un Atajo que active tu Concentración y escribe su nombre en Ajustes para lanzarlo desde aquí.')),
 
     h('section', { class: 'grid2' },
       h('div', { class: 'stat' }, h('p', { class: 'stat__l' }, 'Hoy'), h('p', { class: 'stat__v num' }, `${minutesOn(s, [key])} min`)),
@@ -73,7 +76,18 @@ export function Focus() {
       h('div', { class: 'how__body' },
         h('p', null, h('b', null, 'iPhone: '), 'Ajustes → Concentración → crea un modo “Enfoque” → Apps → silencia/limita las redes. Con Tiempo en pantalla → Límites de apps, pon un límite y una clave que no sepas (pídele a alguien de confianza que la ponga).'),
         h('p', null, h('b', null, 'Android: '), 'Ajustes → Bienestar digital → Modo concentración → elige las apps a pausar. También puedes poner temporizadores por app.'),
-        h('p', { class: 'muted' }, 'Una app web no puede bloquear otras apps; el sistema operativo sí. En una fase futura, empaquetaremos Rumbo como app nativa para que el bloqueo se active solo mientras tengas hábitos pendientes.'))));
+        h('p', { class: 'muted' }, 'Una app web no puede encender tu Concentración por sí sola: por eso usamos un Atajo que tú creas. Tampoco puede bloquear otras apps; el sistema operativo sí. En una fase futura, empaquetaremos Rumbo como app nativa para que el bloqueo se active solo mientras tengas hábitos pendientes.'))));
+}
+
+function openBreak(done) {
+  const rest = done >= 45 ? 10 : 5;
+  openSheet({ title: `Descansa ${rest} minutos`, kicker: 'Sesión terminada',
+    render(body, api) {
+      body.append(
+        h('p', { class: 'lead' }, 'Tu mente rinde más cuando descansa. Aléjate de la pantalla.'),
+        h('ul', { class: 'principles' }, h('li', null, 'Levántate y estira el cuello y la espalda.'), h('li', null, 'Toma agua.'), h('li', null, 'Mira lejos por 20 segundos (regla 20-20-20).'), h('li', null, 'Una oración corta de gratitud.')),
+        h('div', { class: 'row row--end' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: api.close }, 'Listo')));
+    } });
 }
 
 const field = (control) => h('div', { class: 'field' }, control);
@@ -124,6 +138,7 @@ function start() {
     document.body.classList.remove('is-focusing');
     if (completed) {
       navigator.vibrate?.([120, 80, 120]);
+      setTimeout(() => openBreak(minutes), 300);
       store.update((st) => { st.focus.sessions.push({ id: uid(), date: todayKey(), minutes, intention: intention.trim() }); });
       intention = '';
     }

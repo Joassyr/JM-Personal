@@ -2,6 +2,7 @@
 import { LIMITS } from '../data/config.js';
 import { addDays, uid, weekdayOf } from '../lib/date.js';
 import { store } from '../store.js';
+import { removeEvidenceFor } from './evidence.js';
 
 export const activeHabits = (s) =>
   s.habits.filter((hb) => hb.active && s.goals.some((g) => g.id === hb.goalId && g.status === 'active'));
@@ -33,7 +34,7 @@ export function addHabit(data) {
     id = uid();
     s.habits.push({
       id, goalId: data.goalId, name: data.name.trim(), cue: (data.cue || '').trim(),
-      minimal: (data.minimal || '').trim(), days: data.days?.length ? data.days : [0, 1, 2, 3, 4, 5, 6],
+      minimal: (data.minimal || '').trim(), proof: data.proof || 'nota', days: data.days?.length ? data.days : [0, 1, 2, 3, 4, 5, 6],
       active: true, createdAt: Date.now(),
     });
   });
@@ -48,6 +49,7 @@ export function removeHabit(id) {
 }
 
 export function toggleHabit(id, key) {
+  if (store.get().checkins[key]?.[id]) removeEvidenceFor({ habitId: id, date: key });
   store.update((s) => {
     s.checkins[key] ||= {};
     if (s.checkins[key][id]) delete s.checkins[key][id];

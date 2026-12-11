@@ -1,7 +1,7 @@
 // FINANZAS: patrimonio, entidades (Personal / KINGDOM / emprendimientos), flujo del mes y movimientos.
 import { AREAS, CATEGORIES, GIVING_CATEGORY } from '../data/config.js';
 import { activeGoals, progress } from '../domain/goals.js';
-import { addEntity, balance, money, monthSummary, netWorth, removeEntity, removeHolding, removeTransaction, saveHolding, saveTransaction } from '../domain/finance.js';
+import { addEntity, availability, balance, incomeBySource, isLocked, money, monthSummary, netWorth, removeEntity, removeHolding, removeTransaction, saveHolding, saveTransaction } from '../domain/finance.js';
 import { field, h } from '../lib/dom.js';
 import { fmtMonth, fmtShort, todayKey } from '../lib/date.js';
 import { icon } from '../lib/icons.js';
@@ -22,6 +22,8 @@ export function Finance() {
   const tx = f.transactions.filter((t) => !scope || t.entityId === scope).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 25);
   const holdings = f.holdings.filter((x) => !scope || x.entityId === scope);
   const finGoals = activeGoals(s, 'finanzas');
+  const av = availability(s, todayKey());
+  const sources = incomeBySource(s, scope);
   const entName = (id) => f.entities.find((e) => e.id === id)?.name || '—';
 
   return h('div', { class: 'page' },
@@ -35,13 +37,16 @@ export function Finance() {
       h('dl', { class: 'split' },
         h('div', null, h('dt', null, 'Efectivo'), h('dd', { class: 'num' }, money(nw.cash, cur))),
         h('div', null, h('dt', null, 'Activos'), h('dd', { class: 'num' }, money(nw.assets, cur))),
-        h('div', null, h('dt', null, 'Pasivos'), h('dd', { class: 'num' }, money(nw.liabilities, cur))))),
+        h('div', null, h('dt', null, 'Pasivos'), h('dd', { class: 'num' }, money(nw.liabilities, cur)))),
+      !scope && av.unlocks.length ? h('div', { class: 'locked' },
+        h('p', null, icon('lock', 16), ' ', h('b', null, 'Disponible hoy: '), h('span', { class: 'num' }, money(av.free, cur))),
+        av.unlocks.map((u) => h('p', { class: 'muted' }, `${u.name}: ${money(u.amount, cur)} ahorrados, se liberan el ${fmtShort(u.date)} ${u.date.slice(0, 4)}.`))) : null),
 
     h('div', { class: 'scopes', role: 'tablist', 'aria-label': 'Entidad' },
       h('button', { class: `scope${scope === null ? ' is-on' : ''}`, type: 'button', onclick: () => { scope = null; store.update(() => {}); } }, 'Todo'),
       f.entities.map((e) => h('button', { class: `scope${scope === e.id ? ' is-on' : ''}`, type: 'button',
         onclick: () => { scope = e.id; store.update(() => {}); } },
-      e.name, h('small', { class: 'num' }, money(balance(s, e.id), cur)))),
+      isLocked(e, todayKey()) ? icon('lock', 12) : null, e.name, h('small', { class: 'num' }, money(balance(s, e.id), cur)))),
       h('button', { class: 'scope scope--add', type: 'button', onclick: () => openEntitySheet() }, icon('plus', 16), 'Entidad')),
 
     h('section', { class: 'grid2' },
@@ -50,6 +55,11 @@ export function Finance() {
       Stat('Ahorro', pct(m.savingsRate), m.savingsRate != null && m.savingsRate < 0 ? 'neg' : ''),
       Stat('Generosidad', pct(m.givingRate), 'gold', m.giving ? money(m.giving, cur) : null)),
 
+    sources.length ? h('section', { class: 'block' },
+      h('p', { class: 'eyebrow' }, 'Ingreso nuevo del mes · de dónde viene'),
+      h('ul', { class: 'sources' }, sources.map(([name, v]) => h('li', null,
+        h('span', null, name), h('div', { class: 'bar' }, h('i', { style: { width: `${Math.round((v / m.income) * 100)}%` } })), h('b', { class: 'num' }, money(v, cur)))))) : null,
+
     finGoals.length ? h('section', { class: 'block' },
       h('p', { class: 'eyebrow' }, 'Metas financieras'),
       h('div', { class: 'stack' }, finGoals.map((g) => h('button', { class: 'card goal goal--slim', type: 'button', style: { '--area': AREAS.finanzas.color }, onclick: () => openGoalDetail(g.id) },
@@ -57,7 +67,7 @@ export function Finance() {
         h('div', { class: 'goal__foot' },
           h('div', { class: 'bar' }, h('i', { style: { width: `${Math.round(progress(g) * 100)}%` } })),
           h('span', { class: 'num' }, g.metric ? `${g.metric.current}/${g.metric.target} ${g.metric.unit}` : `${Math.round(progress(g) * 100)}%`)))))) :
-      h('section', { class: 'block' }, h('p', { class: 'muted' }, 'Tus metas financieras (ahorro, deudas, inversión) viven en Metas, con hábitos que las sostienen.'),
+      h('section', { class: 'block' }, h('p', { class: 'muted' }, 'Tus metas financieras (ahorro, deudas, inversión) viven en Sueños, con un camino y hábitos que las sostienen.'),
         h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => openGoalWizard('finanzas') }, icon('plus', 16), 'Meta financiera')),
 
     h('section', { class: 'block' },
@@ -152,14 +162,16 @@ function openEntitySheet() {
       const draw = () => {
         const s = store.get();
         const name = h('input', { class: 'input', placeholder: 'Ej.: KINGDOM, Mi emprendimiento', maxlength: 40 });
+        const lock = h('input', { class: 'input', type: 'date', 'aria-label': 'Bloqueado hasta' });
         body.replaceChildren(
           h('p', { class: 'muted' }, 'Cada entidad lleva su propia contabilidad. “Todo” suma el conjunto.'),
-          h('ul', { class: 'mini' }, s.finance.entities.map((e) => h('li', null, h('b', null, e.name),
+          h('ul', { class: 'mini' }, s.finance.entities.map((e) => h('li', null, h('div', null, h('b', null, e.name), e.lockedUntil ? h('small', { class: 'muted' }, ` · bloqueado hasta ${e.lockedUntil}`) : null),
             s.finance.entities.length > 1 ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Eliminar ${e.name}`, onclick: async () => {
               if (await confirmSheet({ title: 'Eliminar entidad', message: `Se borrarán también sus movimientos y activos/pasivos.`, confirmLabel: 'Eliminar', danger: true })) { if (scope === e.id) scope = null; removeEntity(e.id); draw(); }
             } }, icon('trash', 18)) : null))),
-          h('form', { class: 'row', onsubmit: (ev) => { ev.preventDefault(); if (name.value.trim()) { addEntity(name.value); draw(); } } },
-            name, h('button', { class: 'btn btn--primary', type: 'submit' }, 'Agregar')));
+          h('form', { class: 'row', onsubmit: (ev) => { ev.preventDefault(); if (name.value.trim()) { addEntity(name.value, lock.value); draw(); } } },
+            name, h('button', { class: 'btn btn--primary', type: 'submit' }, 'Agregar')),
+          field('Bloqueada hasta (opcional)', lock, 'Para ahorros que no tocarás hasta cierta fecha: no cuentan como “disponible hoy”.'));
       };
       draw();
     },

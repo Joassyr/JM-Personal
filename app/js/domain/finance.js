@@ -37,8 +37,27 @@ export function netWorth(s, entityId = null) {
   return { cash, assets, liabilities, total: cash + assets - liabilities };
 }
 
-export function addEntity(name) {
-  store.update((s) => { s.finance.entities.push({ id: uid(), name: name.trim() }); });
+export const isLocked = (e, today) => !!e.lockedUntil && e.lockedUntil > today;
+
+/** Lo que puedes usar HOY: efectivo de entidades sin bloqueo. Lo bloqueado (p. ej. KINGDOM) se cuenta aparte. */
+export function availability(s, today) {
+  let free = 0, locked = 0;
+  for (const e of s.finance.entities) {
+    const b = balance(s, e.id);
+    if (isLocked(e, today)) locked += b; else free += b;
+  }
+  return { free, locked, unlocks: s.finance.entities.filter((e) => isLocked(e, today)).map((e) => ({ name: e.name, date: e.lockedUntil, amount: balance(s, e.id) })) };
+}
+
+/** Ingresos del mes por categoría: ¿de dónde viene el dinero nuevo? */
+export function incomeBySource(s, entityId = null, month = monthKey()) {
+  const by = {};
+  for (const t of s.finance.transactions.filter(inScope(entityId)).filter((x) => x.type === 'income' && x.date.startsWith(month))) by[t.category] = (by[t.category] || 0) + t.amount;
+  return Object.entries(by).sort((a, b) => b[1] - a[1]);
+}
+
+export function addEntity(name, lockedUntil = null) {
+  store.update((s) => { s.finance.entities.push({ id: uid(), name: name.trim(), lockedUntil: lockedUntil || null }); });
 }
 
 export function removeEntity(id) {

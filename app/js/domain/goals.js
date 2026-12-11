@@ -1,22 +1,51 @@
-// Metas: propósito → punto de llegada → ruta (hitos) → delimitaciones → sistema (hábitos).
-import { LIMITS } from '../data/config.js';
+// Sueños y metas: propósito → punto de llegada → CAMINO (niveles y etapas) → delimitaciones → sistema (hábitos).
+import { AREAS } from '../data/config.js';
 import { uid } from '../lib/date.js';
 import { store } from '../store.js';
 
 export const activeGoals = (s, area) =>
   s.goals.filter((g) => g.status === 'active' && (!area || g.area === area));
 
-export function canAddGoal(s, area) {
-  return activeGoals(s, area).length < LIMITS.goalsPerArea;
+export const maxGoals = (area) => AREAS[area].maxGoals;
+export const canAddGoal = (s, area) => activeGoals(s, area).length < maxGoals(area);
+
+/** Texto → etapas. "# Nivel" abre un nivel; "Etapa | desafío" es una etapa. */
+export function parseStages(text) {
+  const out = [];
+  let level = 'Camino';
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#')) { level = line.replace(/^#+\s*/, '') || level; continue; }
+    const [title, ...rest] = line.split('|');
+    if (title.trim()) out.push({ title: title.trim(), challenge: rest.join('|').trim(), level });
+  }
+  return out;
 }
+
+export function stagesToText(stages) {
+  let level = null;
+  return stages.map((st) => {
+    const head = st.level !== level ? `# ${(level = st.level)}\n` : '';
+    return `${head}${st.title}${st.challenge ? ` | ${st.challenge}` : ''}`;
+  }).join('\n');
+}
+
+const mkStages = (list, old = []) => {
+  const byTitle = new Map(old.map((x) => [x.title, x]));
+  return list.map((x) => {
+    const prev = byTitle.get(x.title);
+    return prev ? { ...prev, challenge: x.challenge, level: x.level }
+      : { id: uid(), title: x.title, challenge: x.challenge || '', level: x.level || 'Camino', done: false, doneAt: null, evidenceId: null };
+  });
+};
 
 export function createGoal(d) {
   const id = uid();
   store.update((s) => {
     s.goals.push({
       id, area: d.area, title: d.title.trim(), purpose: d.purpose.trim(), finish: d.finish.trim(),
-      deadline: d.deadline || '', metric: d.metric || null,
-      milestones: (d.milestones || []).map((t) => ({ id: uid(), text: t, done: false })),
+      deadline: d.deadline || '', metric: d.metric || null, stages: mkStages(d.stages || []),
       boundaries: d.boundaries || [], status: 'active', createdAt: Date.now(), doneAt: null,
     });
   });
@@ -31,9 +60,7 @@ export function updateGoal(id, d) {
       title: d.title.trim(), purpose: d.purpose.trim(), finish: d.finish.trim(),
       deadline: d.deadline || '', metric: d.metric || null, boundaries: d.boundaries || [],
     });
-    // Conserva el estado de hitos existentes por texto; añade los nuevos.
-    const old = new Map(g.milestones.map((m) => [m.text, m]));
-    g.milestones = (d.milestones || []).map((t) => old.get(t) || { id: uid(), text: t, done: false });
+    g.stages = mkStages(d.stages || [], g.stages);
   });
 }
 
@@ -55,11 +82,37 @@ export function removeGoal(id) {
   });
 }
 
-export function toggleMilestone(goalId, msId) {
+/** La etapa en curso: la primera sin completar. Las siguientes están bloqueadas. */
+export const currentStage = (g) => g.stages.find((x) => !x.done) || null;
+
+export function completeStage(goalId, stageId, evidenceId = null) {
   store.update((s) => {
-    const m = s.goals.find((g) => g.id === goalId)?.milestones.find((x) => x.id === msId);
-    if (m) m.done = !m.done;
+    const g = s.goals.find((x) => x.id === goalId);
+    const st = g?.stages.find((x) => x.id === stageId);
+    if (!st || st.done || currentStage(g)?.id !== stageId) return;
+    st.done = true; st.doneAt = Date.now(); st.evidenceId = evidenceId;
   });
+}
+
+/** Solo se puede deshacer la última etapa lograda (el camino es secuencial). */
+export function undoStage(goalId) {
+  store.update((s) => {
+    const g = s.goals.find((x) => x.id === goalId);
+    const last = [...(g?.stages || [])].reverse().find((x) => x.done);
+    if (last) { last.done = false; last.doneAt = null; last.evidenceId = null; }
+  });
+}
+
+/** Agrupa etapas por nivel conservando el orden; un nivel está completo si todas sus etapas lo están. */
+export function levelsOf(g) {
+  const out = [];
+  for (const st of g.stages) {
+    let lv = out[out.length - 1];
+    if (!lv || lv.name !== st.level) { lv = { name: st.level, stages: [] }; out.push(lv); }
+    lv.stages.push(st);
+  }
+  const cur = currentStage(g);
+  return out.map((lv) => ({ ...lv, complete: lv.stages.every((x) => x.done), current: lv.stages.some((x) => x.id === cur?.id) }));
 }
 
 export function setMetricCurrent(goalId, value) {
@@ -69,10 +122,10 @@ export function setMetricCurrent(goalId, value) {
   });
 }
 
-/** 0..1. Si hay métrica numérica manda la métrica; si no, los hitos. */
+/** 0..1. Si hay métrica numérica manda la métrica; si no, las etapas. */
 export function progress(g) {
   if (g.status === 'done') return 1;
   if (g.metric && g.metric.target > 0) return Math.min(1, g.metric.current / g.metric.target);
-  if (g.milestones.length) return g.milestones.filter((m) => m.done).length / g.milestones.length;
+  if (g.stages.length) return g.stages.filter((m) => m.done).length / g.stages.length;
   return 0;
 }

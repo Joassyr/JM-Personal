@@ -23,13 +23,14 @@ Sin build, sin dependencias, sin cuentas. Los datos viven en el dispositivo (`lo
 | Pantalla | Qué hace |
 |---|---|
 | **Hoy** | Versículo (RVR1960) y frase del día de autores reales; solo los hábitos que tocan hoy; anillo de progreso; "compuerta" de redes. |
-| **Metas** | 4 áreas (Espiritual, Personal, Finanzas, Sueños). Asistente guiado: meta → propósito → punto de llegada + fecha + hitos → delimitaciones ("lo que no es visión es distracción") → hábito. Crear, editar, **tachar** y eliminar. |
+| **Hoy** | Asistente con *misiones del día*, nivel/XP y racha. Cada misión pide una **prueba** (nota, foto/captura o dato) que se guarda en la **Bitácora**. Al cerrar el día, una frase de cierre (completo o no). |
+| **Sueños** | Cada sueño es un **camino por niveles** (estilo Duolingo): etapas que se desbloquean en orden, con desafío y prueba. "Sembrar mis sueños" carga una plantilla editable (`app/js/data/seed.js`). Metas de las otras áreas: máx. 2 por área; Sueños: 5. |
 | **Finanzas** | Entidades separadas (Personal, KINGDOM, emprendimientos…), ingresos/gastos, activos/pasivos, patrimonio neto, ahorro y % de generosidad, metas financieras. Todo se calcula del registro: siempre al día. |
 | **Enfoque** | Sesiones de 15–60 min a pantalla completa, "primero lo primero" (requiere hábitos del día), lista de distracciones y guía para bloqueo nativo. |
 
 ### Anti-sobrecarga (decisión de diseño)
 
-- Máximo **2 metas activas por área**.
+- Máximo **2 metas activas por área** (5 en Sueños).
 - Empiezas con **3 hábitos activos**; se desbloquea **+1 cada 14 días perfectos** (hasta 7). Ver `js/data/config.js › LIMITS`.
 - Cada hábito pide **disparador** ("después de…") y **versión mínima de 2 minutos** (intenciones de implementación, Gollwitzer; hábitos diminutos, B. J. Fogg).
 
@@ -68,3 +69,10 @@ Regla: `domain/` no toca el DOM; `ui/` no contiene reglas. Cambiar áreas, lími
 
 - Versículos: Reina-Valera 1960 (© Sociedades Bíblicas), uso personal. Para distribuir a terceros, cambiar a versión de dominio público o API licenciada.
 - Frases: autores y obras reales con traducción libre al español; verifica la cita exacta en tu edición antes de publicarla.
+
+
+## Novedades (v2)
+- KINGDOM y otras entidades pueden **bloquearse hasta una fecha** (no cuentan como "disponible hoy"); ingresos nuevos por fuente.
+- Enfoque: botón que lanza un **Atajo de iPhone** (Concentración) y descanso al terminar la sesión.
+- Salud/pulsera: un Atajo puede abrir `…/#/dato?tipo=pasos&valor=8000` y Rumbo registra el dato. Lectura directa de HealthKit requiere la app nativa (Fase 3).
+- Las fotos viven en este dispositivo (IndexedDB) y **no** entran en el respaldo JSON.
