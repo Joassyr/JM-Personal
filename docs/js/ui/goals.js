@@ -6,6 +6,7 @@ import { addEvidence } from '../domain/evidence.js';
 import { activeGoals, canAddGoal, completeStage, createGoal, currentStage, levelsOf, maxGoals, parseStages, progress, removeGoal, setMetricCurrent, stagesToText, toggleComplete, undoStage, updateGoal } from '../domain/goals.js';
 import { seedDreams } from '../domain/seed.js';
 import { openProofSheet } from './proof.js';
+import { openStageEditor } from './stages.js';
 import { addHabit, canAddHabit, habitCap, removeHabit } from '../domain/habits.js';
 import { field, h, lines } from '../lib/dom.js';
 import { daysBetween, fmtShort, todayKey } from '../lib/date.js';
@@ -94,7 +95,7 @@ export function openGoalDetail(id) {
                   onchange: (e) => setMetricCurrent(id, e.target.value) }),
                 h('span', { class: 'muted' }, `de ${g.metric.target} ${g.metric.unit}`)),
               Progress(progress(g))) : null,
-            g.stages.length ? PathMap(g, api) : null,
+            PathMap(g, api),
             g.boundaries.length ? h('div', { class: 'block block--fence' },
               h('p', { class: 'eyebrow' }, 'Fuera de la visión · es distracción'),
               h('ul', { class: 'fence' }, g.boundaries.map((b) => h('li', null, b)))) : null,
@@ -131,7 +132,8 @@ function PathMap(g, api) {
   const cur = currentStage(g);
   let n = 0;
   return h('div', { class: 'block' },
-    h('p', { class: 'eyebrow' }, 'Tu camino · se desbloquea paso a paso'),
+    h('div', { class: 'row row--between' }, h('p', { class: 'eyebrow' }, 'Tu camino · se desbloquea paso a paso'),
+      h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => openStageEditor(g.id) }, icon('edit', 14), g.stages.length ? 'Editar camino' : 'Crear camino')),
     h('div', { class: 'path' },
       levels.map((lv, li) => h('section', { class: `lvl${lv.complete ? ' is-done' : ''}${lv.current ? ' is-cur' : ''}` },
         h('header', { class: 'lvl__head' },
@@ -158,6 +160,7 @@ function openStage(g, st, state) {
       const ev = store.get().evidence.find((e) => e.id === st.evidenceId);
       body.append(
         st.challenge ? h('p', { class: 'lead' }, st.challenge) : null,
+        st.reward ? h('p', { class: 'chip chip--ok' }, `Recompensa: ${st.reward}${state === 'done' && !st.claimed ? ' (reclámala en Premios)' : ''}`) : null,
         state === 'done' ? h('p', { class: 'chip chip--ok' }, `Lograda${ev?.text ? ` · “${ev.text}”` : ''}`) : null,
         h('div', { class: 'row row--between' },
           state === 'done' ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { undoStage(g.id); api.close(); } }, 'Deshacer última etapa') : h('span'),
@@ -221,10 +224,10 @@ export function openGoalWizard(presetArea, editId) {
   const d = editing ? {
     area: editing.area, title: editing.title, purpose: editing.purpose, finish: editing.finish, deadline: editing.deadline,
     useMetric: !!editing.metric, mTarget: editing.metric?.target ?? '', mCurrent: editing.metric?.current ?? 0, mUnit: editing.metric?.unit ?? '',
-    stages: stagesToText(editing.stages), boundaries: editing.boundaries.join('\n'), habit: { name: '', cue: '', minimal: '' },
+    stages: stagesToText(editing.stages), reward: editing.reward || '', boundaries: editing.boundaries.join('\n'), habit: { name: '', cue: '', minimal: '' },
   } : {
     area: presetArea || AREA_IDS.find((a) => canAddGoal(s0, a)) || 'espiritual', title: '', purpose: '', finish: '', deadline: '',
-    useMetric: false, mTarget: '', mCurrent: 0, mUnit: '', stages: '', boundaries: '', habit: { name: '', cue: '', minimal: '' },
+    useMetric: false, mTarget: '', mCurrent: 0, mUnit: '', stages: '', reward: '', boundaries: '', habit: { name: '', cue: '', minimal: '' },
   };
   const steps = ['Sueño', 'Propósito', 'Camino', 'Límites', ...(editing ? [] : ['Sistema'])];
   let step = 0;
@@ -272,15 +275,17 @@ export function openGoalWizard(presetArea, editId) {
           const mu = h('input', { class: 'input', value: d.mUnit, placeholder: 'Unidad: USD, libros, kg…', maxlength: 14 });
           metricBox.append(field('Meta', mt), field('Hoy', mc), field('Unidad', mu));
           const toggle = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: d.useMetric, onchange: (e) => { d.useMetric = e.target.checked; metricBox.hidden = !d.useMetric; } }), h('span', { class: 'switch__ui' }), h('span', null, 'Se mide con un número'));
+          const rw = h('input', { class: 'input', value: d.reward, maxlength: 100, placeholder: 'Ej.: Un viaje' });
           const ms = h('textarea', { class: 'input', rows: 8, placeholder: '# Nivel 1: Fundamento\nEtapa | desafío para lograrla\nOtra etapa | otro desafío\n# Nivel 2: ...', maxlength: 2500 }, d.stages);
           content = h('div', { class: 'form' },
             field('Punto de llegada', finish, 'Concreto y verificable. Sin “mejorar”, con “lograr”.'),
             field('¿Para cuándo?', deadline),
             toggle, metricBox,
-            field('Camino: niveles y etapas', ms, 'Una línea con # abre un nivel; cada etapa: «Título | desafío». Se desbloquean en orden, como un juego.'));
+            field('Recompensa al llegar a la cumbre', rw, 'Algo que te motive: una cena, un viaje, un regalo…'),
+            field('Camino: niveles y etapas', ms, 'Opcional: también puedes crearlo después con el editor. Una línea con # abre un nivel; cada etapa: «Título | desafío | recompensa». Se desbloquean en orden, como un juego.'));
           collect = () => {
             d.finish = finish.value.trim(); d.deadline = deadline.value;
-            d.mTarget = mt.value; d.mCurrent = mc.value; d.mUnit = mu.value.trim(); d.stages = ms.value;
+            d.mTarget = mt.value; d.mCurrent = mc.value; d.mUnit = mu.value.trim(); d.stages = ms.value; d.reward = rw.value.trim();
             if (!d.finish) return fail('Define cómo sabrás que llegaste.'), false;
             if (d.useMetric && !(Number(d.mTarget) > 0)) return fail('Si se mide con número, indica la meta.'), false;
             return true;
@@ -325,7 +330,7 @@ export function openGoalWizard(presetArea, editId) {
         const payload = {
           area: d.area, title: d.title, purpose: d.purpose, finish: d.finish, deadline: d.deadline,
           metric: d.useMetric ? { target: Number(d.mTarget), current: Number(d.mCurrent) || 0, unit: d.mUnit } : null,
-          stages: parseStages(d.stages), boundaries: lines(d.boundaries),
+          reward: d.reward, stages: parseStages(d.stages), boundaries: lines(d.boundaries),
         };
         if (editing) { updateGoal(editId, payload); return; }
         const id = createGoal(payload);

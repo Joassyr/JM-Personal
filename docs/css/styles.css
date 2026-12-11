@@ -6,29 +6,20 @@
    Espaciado en múltiplos de 4px. Movimiento corto y respeta reduced-motion.
    ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #FAF7F2; --bg-2: #F3EEE6; --surface: #FFFDF9; --surface-2: #F7F2EA;
-  --ink: #1C1917; --ink-2: #57534E; --ink-3: #8A847E; --line: #E7E1D8; --line-2: #D6CEC2;
-  --accent: #B45309; --accent-ink: #FFFBF3; --accent-soft: #FBEBD0;
-  --ok: #3F7D58; --warn: #B42318; --pos: #3F7D58;
-  --c-spirit: #B45309; --c-personal: #3F7D58; --c-finance: #3B5B92; --c-dream: #B4344F;
-  --shadow: 0 1px 2px rgb(28 25 23 / .05), 0 8px 24px -12px rgb(28 25 23 / .12);
-  --shadow-lg: 0 24px 60px -20px rgb(28 25 23 / .35);
+  /* Tema "videojuego de mi vida": fondo espacial oscuro, acentos fríos de neón. */
+  --bg: #070B14; --bg-2: #0B1220; --surface: #0F1829; --surface-2: #142038;
+  --ink: #E8F0FF; --ink-2: #9FB0CC; --ink-3: #6B7C99; --line: #1B2A45; --line-2: #2A3E62;
+  --accent: #22D3EE; --accent-ink: #04141A; --accent-soft: #0B2A38;
+  --ok: #34D399; --warn: #FB7185; --pos: #34D399;
+  --c-spirit: #F5C26B; --c-personal: #34D399; --c-finance: #38BDF8; --c-dream: #A78BFA;
+  --glow: 0 0 18px rgb(34 211 238 / .35);
+  --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 10px 30px -14px rgb(0 0 0 / .8);
+  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / .9);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 16px; --r-sm: 10px; --nav-h: 68px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0F0E0D; --bg-2: #161412; --surface: #1A1816; --surface-2: #221F1C;
-    --ink: #F5F1EA; --ink-2: #B5AEA4; --ink-3: #8A847E; --line: #2B2723; --line-2: #3A352F;
-    --accent: #F2A33A; --accent-ink: #1C1206; --accent-soft: #35260F;
-    --ok: #6FBF8B; --warn: #F2877D; --pos: #6FBF8B;
-    --c-spirit: #F2A33A; --c-personal: #6FBF8B; --c-finance: #8FB0EA; --c-dream: #F08AA0;
-    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .6);
-    --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / .8);
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -36,7 +27,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.5; color: var(--ink);
   background: var(--bg);
-  background-image: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%);
+  background-image: radial-gradient(900px 480px at 85% -10%, rgb(34 211 238 / .12), transparent 60%), radial-gradient(700px 420px at -10% 30%, rgb(167 139 250 / .10), transparent 60%), linear-gradient(rgb(255 255 255 / .018) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .018) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px; background-attachment: fixed;
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
 }
@@ -336,3 +328,27 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .log__text { margin: 0; font-family: var(--serif); font-size: 17px; }
 
 @media (prefers-reduced-motion: reduce) { .node--cur .node__btn, .closing { animation: none; } }
+
+
+/* ───── Capa HUD: se siente como un juego ───── */
+.eyebrow { font-family: var(--mono); letter-spacing: .16em; color: var(--accent); }
+.num, .level__t .muted { font-family: var(--mono); }
+.btn--primary { background: linear-gradient(135deg, #22D3EE, #6366F1); color: #04101A; box-shadow: var(--glow); font-weight: 700; }
+.btn--primary:hover:not(:disabled) { filter: brightness(1.1); }
+.card, .level, .closing { border-color: var(--line-2); background: linear-gradient(180deg, var(--surface-2), var(--surface)); }
+.level__badge { background: linear-gradient(135deg, #22D3EE, #6366F1); color: #04101A; box-shadow: var(--glow), 0 0 0 4px var(--accent-soft); font-family: var(--mono); }
+.bar i { box-shadow: 0 0 10px color-mix(in srgb, var(--area, var(--accent)) 60%, transparent); }
+.closing--victoria { background: linear-gradient(160deg, #0B2A38, var(--surface)); border-color: var(--accent); box-shadow: var(--glow); }
+.node--cur .node__btn { background: linear-gradient(135deg, #22D3EE, #6366F1); color: #04101A; border-color: #0891B2; box-shadow: 0 5px 0 #0E4F63, 0 0 0 6px var(--accent-soft), var(--glow); }
+.node--done .node__btn { color: #04101A; }
+.habit.is-done { box-shadow: 0 0 0 1px var(--area), 0 0 18px -6px var(--area); }
+.reward { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--surface); }
+.reward.is-ready { border-color: var(--c-spirit); box-shadow: 0 0 18px -6px var(--c-spirit); }
+.reward.is-claimed { opacity: .6; }
+.reward__main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.reward__at { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.rewards-edit input { width: 100%; }
+.stg { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); }
+.stg__row { display: flex; gap: 6px; align-items: center; }
+.stg__row .input { flex: 1; min-width: 0; }
+.stg--level { border-color: var(--accent); background: var(--accent-soft); }

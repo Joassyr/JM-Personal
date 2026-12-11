@@ -5,6 +5,7 @@ import { pickPhrase } from '../data/phrases.js';
 import { addEvidence } from '../domain/evidence.js';
 import { currentStage } from '../domain/goals.js';
 import { dueHabits, habitCap, isDone, streak, toggleHabit } from '../domain/habits.js';
+import { readyCount } from '../domain/rewards.js';
 import { levelInfo, perfectStreak, totalXp } from '../domain/xp.js';
 import { h } from '../lib/dom.js';
 import { addDays, todayKey } from '../lib/date.js';
@@ -156,7 +157,9 @@ export function Today() {
       h('p', { class: 'cap' }, `Carga diaria: hasta ${cap} misiones activas.`,
         toNext ? ` Faltan ${toNext} días perfectos para desbloquear una más.` : ' Has llegado al máximo.')),
     NextSteps(s),
-    h('a', { class: 'btn btn--ghost link-log', href: '#/bitacora' }, icon('book', 16), 'Mi bitácora de evidencias'));
+    h('div', { class: 'row row--wrap link-log' },
+      h('a', { class: 'btn btn--ghost', href: '#/premios' }, icon('suenos', 16), readyCount(s) ? `Premios (${readyCount(s)} por reclamar)` : 'Premios'),
+      h('a', { class: 'btn btn--ghost', href: '#/bitacora' }, icon('book', 16), 'Bitácora')));
 }
 
 function EmptyToday(s) {

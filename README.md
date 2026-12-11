@@ -15,7 +15,7 @@ python3 -m http.server 8000     # o cualquier servidor estático
 # abrir http://localhost:8000
 ```
 
-En el celular: publícala (GitHub Pages sirve: la carpeta `app/`) y usa **Compartir → Agregar a pantalla de inicio**.
+En el celular: publícala (GitHub Pages sirve: la carpeta `docs/`) y usa **Compartir → Agregar a pantalla de inicio**.
 Sin build, sin dependencias, sin cuentas. Los datos viven en el dispositivo (`localStorage`); respaldo en Ajustes → Exportar.
 
 ### Qué incluye (Fase 1)
@@ -24,7 +24,7 @@ Sin build, sin dependencias, sin cuentas. Los datos viven en el dispositivo (`lo
 |---|---|
 | **Hoy** | Versículo (RVR1960) y frase del día de autores reales; solo los hábitos que tocan hoy; anillo de progreso; "compuerta" de redes. |
 | **Hoy** | Asistente con *misiones del día*, nivel/XP y racha. Cada misión pide una **prueba** (nota, foto/captura o dato) que se guarda en la **Bitácora**. Al cerrar el día, una frase de cierre (completo o no). |
-| **Sueños** | Cada sueño es un **camino por niveles** (estilo Duolingo): etapas que se desbloquean en orden, con desafío y prueba. "Sembrar mis sueños" carga una plantilla editable (`app/js/data/seed.js`). Metas de las otras áreas: máx. 2 por área; Sueños: 5. |
+| **Sueños** | Cada sueño es un **camino por niveles** (estilo Duolingo): etapas que se desbloquean en orden, con desafío y prueba. "Sembrar mis sueños" carga una plantilla editable (`docs/js/data/seed.js`). Metas de las otras áreas: máx. 2 por área; Sueños: 5. |
 | **Finanzas** | Entidades separadas (Personal, KINGDOM, emprendimientos…), ingresos/gastos, activos/pasivos, patrimonio neto, ahorro y % de generosidad, metas financieras. Todo se calcula del registro: siempre al día. |
 | **Enfoque** | Sesiones de 15–60 min a pantalla completa, "primero lo primero" (requiere hábitos del día), lista de distracciones y guía para bloqueo nativo. |
 
@@ -43,7 +43,7 @@ El bloqueo automático real requiere empaquetarla como app nativa (Fase 3).
 ### Estructura (para que otros puedan usarla / contribuir)
 
 ```
-app/
+docs/
   index.html · manifest.webmanifest · sw.js   PWA instalable y offline
   css/styles.css                              tokens de diseño + componentes
   js/

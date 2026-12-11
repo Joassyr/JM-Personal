@@ -6,6 +6,7 @@ import { Finance } from './ui/finance.js';
 import { Focus } from './ui/focus.js';
 import { Dreams } from './ui/goals.js';
 import { Log } from './ui/log.js';
+import { Rewards } from './ui/rewards.js';
 import { maybeOnboard, openSettings } from './ui/settings.js';
 import { Today } from './ui/today.js';
 
@@ -15,6 +16,7 @@ const ROUTES = [
   { id: 'finanzas', label: 'Finanzas', view: Finance },
   { id: 'enfoque', label: 'Enfoque', view: Focus },
   { id: 'bitacora', label: 'Bitácora', view: Log, hidden: true },
+  { id: 'premios', label: 'Premios', view: Rewards, hidden: true },
 ];
 
 const viewEl = document.getElementById('view');

@@ -1,3 +1,4 @@
+// Las recompensas son ideas iniciales: cámbialas desde la app.
 // Plantilla opcional "Mis sueños": se siembra solo si la pides (Sueños → Sembrar mis sueños).
 // Todo es EDITABLE después. Sintaxis de etapas: "# Nivel" abre una sección; "Etapa | desafío".
 // NOTA DE PRIVACIDAD: si este repositorio se hace público, este archivo también lo será.
@@ -15,7 +16,7 @@ export const SEED = {
       deadline: '2027-12-31',
       boundaries: ['No empiezo el día con el teléfono antes de orar', 'No dejo a Dios para "cuando haya tiempo"'],
       stages: `# Fundamento
-7 días seguidos | Tiempo con Dios 7 días seguidos
+7 días seguidos | Tiempo con Dios 7 días seguidos | Tu bebida favorita
 21 días seguidos | Tres semanas sin fallar
 Un mes completo | Todo el mes con tu hábito cumplido
 # Profundidad
@@ -23,7 +24,7 @@ Leer un evangelio completo | Termina Juan, Marcos, Lucas o Mateo
 Orar por alguien cada día | Un mes orando por una persona concreta
 Un ayuno de un día | Con propósito y registro
 # Fruto
-100 días de constancia | Cien días con tu tiempo con Dios
+100 días de constancia | Cien días con tu tiempo con Dios | Una cena especial
 Discipular a una persona | Empieza a caminar con alguien`,
     },
     {
@@ -56,7 +57,7 @@ Tres meses seguidos | Ingresos nuevos tres meses consecutivos
 Ahorro listo para septiembre | Confirma el monto disponible`,
     },
     {
-      key: 'eventos', area: 'suenos', title: 'Eventos y renta de equipo (2027)',
+      key: 'eventos', area: 'suenos', reward: 'Un fin de semana de viaje', title: 'Eventos y renta de equipo (2027)',
       purpose: 'Es el primer peldaño: una empresa propia de organización de eventos con renta de equipo, mientras sigo en Eventum.',
       finish: 'Operando mi propia línea de eventos y renta de equipo, con clientes y utilidades.',
       deadline: '2027-12-31',
@@ -64,14 +65,14 @@ Ahorro listo para septiembre | Confirma el monto disponible`,
       stages: `# Arranque
 Definir la oferta | Qué eventos organizo y qué equipo renta
 Inventario inicial | Qué equipo subrento o compro primero
-Primer cliente propio | Cierra tu primera venta
+Primer cliente propio | Cierra tu primera venta | Comida en tu restaurante favorito
 # Tracción
 Cinco eventos propios | Con registro y evidencia
 Equipo propio rentable | Un equipo que ya se pagó solo
-Decisión de independencia | Evalúa 2028: ¿dejo de depender de Eventum?`,
+Decisión de independencia | Evalúa 2028: ¿dejo de depender de Eventum? | Un viaje`,
     },
     {
-      key: 'fabrica-av', area: 'suenos', title: 'Fábrica de equipos audiovisuales e instrumentos',
+      key: 'fabrica-av', area: 'suenos', reward: 'Un auto de regalo', title: 'Fábrica de equipos audiovisuales e instrumentos',
       purpose: 'Fabricar mis propios equipos audiovisuales e instrumentos, con tienda, productora de eventos y una escuela de música.',
       finish: 'Fábrica operando con tienda de audiovisuales, productora de eventos y escuela de música.',
       deadline: '',

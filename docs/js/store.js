@@ -1,4 +1,5 @@
 // Estado único de la app + persistencia + suscripciones. Todo lo demás son funciones puras sobre `state`.
+import { ensureRewards } from './domain/rewards.js';
 import { adapter } from './sync/index.js';
 
 export const emptyState = () => ({
@@ -8,6 +9,7 @@ export const emptyState = () => ({
   habits: [],         // {id, goalId, name, cue, minimal, proof, days[0-6], active, createdAt}
   evidence: [],       // {id, date, kind:'nota'|'foto'|'dato', habitId?, goalId?, stageId?, title, text?, value?, unit?, imageKey?, createdAt}
   closed: {},         // { 'YYYY-MM-DD': true } días que cerraste a mano (frase de cierre)
+  rewards: [],        // {id, kind:'racha', at(días), title, claimedAt}. Las de etapa/sueño viven en stage.reward / goal.reward
   metrics: {},        // { 'YYYY-MM-DD': { pasos: 8000, sueno: 7.5 } } datos recibidos de Atajos / pulsera
   checkins: {},       // { 'YYYY-MM-DD': { [habitId]: true } }
   perfect: {},        // { 'YYYY-MM-DD': true }  días en que se cumplió TODO lo programado
@@ -40,6 +42,7 @@ function hydrate(saved) {
 }
 
 let state = hydrate(adapter.load());
+ensureRewards(state);
 const listeners = new Set();
 
 export const store = {
@@ -53,6 +56,7 @@ export const store = {
   },
   replace(next) {
     state = hydrate(next);
+    ensureRewards(state);
     adapter.save(state);
     listeners.forEach((l) => l(state));
   },
